@@ -35,6 +35,17 @@ export const routes: Routes = [
           { path: '', pathMatch: 'full', redirectTo: 'usuarios' },
         ],
       },
+      {
+        path: 'coordinador',
+        canActivateChild: [guardaRol('COORDINADOR')],
+        children: [
+          { path: 'convocatorias', title: 'Convocatorias · SGAC', loadComponent: () => import('./paginas/coordinador/convocatorias').then((m) => m.Convocatorias) },
+          { path: 'convocatorias/nueva', title: 'Nueva convocatoria · SGAC', loadComponent: () => import('./paginas/coordinador/convocatoria-editor').then((m) => m.ConvocatoriaEditor) },
+          { path: 'convocatorias/:id/editar', title: 'Editar convocatoria · SGAC', loadComponent: () => import('./paginas/coordinador/convocatoria-editor').then((m) => m.ConvocatoriaEditor) },
+          { path: 'convocatorias/:id', title: 'Convocatoria · SGAC', loadComponent: () => import('./paginas/comun/convocatoria').then((m) => m.PaginaConvocatoria) },
+          { path: '', pathMatch: 'full', redirectTo: 'convocatorias' },
+        ],
+      },
       { path: '**', title: 'Página no encontrada · SGAC', loadComponent: () => import('./paginas/comun/no-encontrada').then((m) => m.NoEncontrada) },
     ],
   },

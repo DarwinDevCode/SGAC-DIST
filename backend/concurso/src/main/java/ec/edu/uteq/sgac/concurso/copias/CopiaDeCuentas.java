@@ -26,6 +26,10 @@ class CopiaDeCuentas {
     this.jdbc = jdbc;
   }
 
+  boolean tiene(int idUsuario) {
+    return jdbc.sql("SELECT EXISTS (SELECT 1 FROM seguridad.usuario WHERE id_usuario = :id)").param("id", idUsuario).query(Boolean.class).single();
+  }
+
   /** Un cambio más antiguo que el que ya se aplicó no hace nada: la cuenta y sus roles viajan siempre completos. */
   @Transactional(propagation = Propagation.MANDATORY)
   void aplicar(Cuenta c, long secuencia) {

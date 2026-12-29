@@ -31,3 +31,6 @@ sgac:
       acceso:
         url: ${SGAC_ACCESO_URL:http://acceso:8080}
         rutas: [sesion, cuentas, docentes, periodos, unidades, carreras, asignaturas, responsables, mantenimiento]
+      concurso:
+        url: ${SGAC_CONCURSO_URL:http://concurso:8080}
+        rutas: [convocatorias]

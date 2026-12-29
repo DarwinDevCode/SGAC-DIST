@@ -111,6 +111,46 @@ public abstract class PruebaDeConcurso {
     return LlavesDePrueba.token(persona("COORDINADOR", carrera), "COORDINADOR", c -> c.claim("carrera", carrera));
   }
 
+  // --- Convocatorias ---
+
+  protected static int modalidad(String nombre) {
+    return PROPIETARIO.sql("SELECT id_modalidad FROM normativa.modalidad WHERE id_version = 1 AND nombre = :n").param("n", nombre).query(Integer.class).single();
+  }
+
+  protected static Map<String, Object> oferta(int asignatura) {
+    return new HashMap<>(Map.of("idAsignatura", asignatura, "idModalidad", modalidad("Docencia"), "horasSemanales", 5, "cupos", 1));
+  }
+
+  /** Edición con todo lo necesario para publicar, salvo las bases. */
+  protected static Map<String, Object> edicion(int periodo, int... asignaturas) {
+    List<Map<String, Object>> ofertas = new ArrayList<>();
+    for (int a : asignaturas) ofertas.add(oferta(a));
+    return new HashMap<>(Map.of("tipo", "ORDINARIA", "idPeriodo", periodo, "inscripcionDesde", HOY.toString(), "inscripcionHasta", HOY.plusDays(7).toString(),
+        "oposicionPrevista", HOY.plusDays(20).toString(), "ofertas", ofertas, "calendario", List.of(), "revision", 0));
+  }
+
+  protected static Map<String, Object> con(Map<String, Object> d, String campo, Object valor) {
+    Map<String, Object> copia = new HashMap<>(d);
+    copia.put(campo, valor);
+    return copia;
+  }
+
+  /** Crea un borrador con bases y devuelve su detalle. */
+  protected JsonNode borradorCompleto(String token, int periodo, int... asignaturas) {
+    var r = enviar("/api/v1/convocatorias", token, edicion(periodo, asignaturas));
+    assertThat(r.estado()).as(r.cuerpo().toString()).isEqualTo(201);
+    var b = subirBases(r.cuerpo().get("id").asInt(), token, "bases.pdf", PDF);
+    assertThat(b.estado()).as(b.cuerpo().toString()).isEqualTo(200);
+    return b.cuerpo();
+  }
+
+  protected JsonNode publicada(String token, int periodo, int... asignaturas) {
+    JsonNode b = borradorCompleto(token, periodo, asignaturas);
+    var r = enviar("/api/v1/convocatorias/" + b.get("id").asInt() + "/publicacion", token, con(edicion(periodo, asignaturas), "revision", b.get("revision").asInt()));
+    assertThat(r.estado()).as(r.cuerpo().toString()).isEqualTo(200);
+    return r.cuerpo();
+  }
+
   // --- Solicitudes ---
 
   public record Respuesta(int estado, JsonNode cuerpo, MockHttpServletResponse original) {

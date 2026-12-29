@@ -13,6 +13,10 @@ spring:
     host: ${RABBITMQ_HOST:rabbitmq}
     username: ${RABBITMQ_USUARIO}
     password: ${RABBITMQ_CLAVE}
+  servlet.multipart:
+    # Límite general; el de cada documento es menor y se comprueba al guardarlo
+    max-file-size: 10MB
+    max-request-size: 11MB
 
 # Sin base no se atiende; sin RabbitMQ sí, porque los eventos esperan en la cola o en la bandeja de salida
 management.endpoint.health.group.readiness.include: readinessState,db
@@ -20,3 +24,9 @@ management.endpoint.health.group.readiness.include: readinessState,db
 sgac:
   seguridad.clave-publica: ${SGAC_JWT_CLAVE_PUBLICA}
   eventos.publica: true
+  acceso:
+    url: ${SGAC_ACCESO_URL:http://acceso:8080}
+    espera: 2s
+  concurso:
+    archivos: ${SGAC_ARCHIVOS:/archivos}
+    tamano-bases: 5MB

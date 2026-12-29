@@ -5,6 +5,7 @@ import static org.awaitility.Awaitility.await;
 
 import ec.edu.uteq.sgac.comun.eventos.Topologia;
 import ec.edu.uteq.sgac.comun.pruebas.Contratos;
+import ec.edu.uteq.sgac.comun.pruebas.LlavesDePrueba;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Map;
@@ -16,7 +17,7 @@ import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import tools.jackson.databind.node.ObjectNode;
 
-/** Copias de Acceso (ADR-005): contrato y orden. */
+/** Copias de Acceso (ADR-005): contrato, orden, repetición y cuentas que aún no llegan. */
 class CopiasTest extends PruebaDeConcurso {
   @Autowired RabbitTemplate rabbit;
 
@@ -54,6 +55,41 @@ class CopiasTest extends PruebaDeConcurso {
           JOIN academico.carrera c USING (id_carrera) JOIN academico.unidad_academica u USING (id_unidad) JOIN academico.periodo_academico p USING (id_periodo)
          WHERE r.id_responsable = """ + " " + responsable)).isEqualTo("Nombre nuevo/Carrera/Unidad/P" + periodo);
     assertThat(rabbit.receive(Topologia.COLA_CONCURSO + Topologia.DESCARTES)).as("ningún evento se descarta").isNull();
+  }
+
+  @Test
+  @DisplayName("Si la cuenta aún no llega, se pide a Acceso con el token de la persona y la operación continúa")
+  void cuentaReciente() {
+    int carrera = carrera();
+    int periodo = periodo();
+    int id = numero();
+    String token = LlavesDePrueba.token(id, "COORDINADOR", c -> c.claim("carrera", carrera));
+    ACCESO.responder(200, cuenta(id, "Recién creada").toString(), 0);
+    int antes = ACCESO.recibidas();
+    assertThat(enviar("/api/v1/convocatorias", token, edicion(periodo)).estado()).isEqualTo(201);
+    assertThat(ACCESO.recibidas()).isEqualTo(antes + 1);
+    assertThat(ACCESO.ultimaAutorizacion()).isEqualTo("Bearer " + token);
+    assertThat(texto("SELECT nombres FROM seguridad.usuario WHERE id_usuario = " + id)).isEqualTo("Recién creada");
+    assertThat(enviar("/api/v1/convocatorias", token, edicion(periodo)).estado()).isEqualTo(201);
+    assertThat(ACCESO.recibidas()).as("la segunda vez usa la copia").isEqualTo(antes + 1);
+
+    publicarCuenta(id, 1, "Con su evento");
+    testigo();
+    assertThat(texto("SELECT nombres FROM seguridad.usuario WHERE id_usuario = " + id)).isEqualTo("Con su evento");
+  }
+
+  @Test
+  @DisplayName("Si Acceso no responde, solo se rechaza la operación de esa persona")
+  void accesoDetenido() {
+    int carrera = carrera();
+    int periodo = periodo();
+    ACCESO.responder(503, "{}", 0);
+    String nueva = LlavesDePrueba.token(numero(), "COORDINADOR", c -> c.claim("carrera", carrera));
+    var r = enviar("/api/v1/convocatorias", nueva, edicion(periodo));
+    assertThat(r.estado()).isEqualTo(503);
+    assertThat(r.detalle()).startsWith("Tu cuenta es reciente");
+    assertThat(obtener("/api/v1/convocatorias", nueva).estado()).as("leer no necesita la copia").isEqualTo(200);
+    assertThat(enviar("/api/v1/convocatorias", coordinador(carrera), edicion(periodo)).estado()).isEqualTo(201);
   }
 
   private static Map<String, Object> asignatura(int id, int carrera, String nombre) {

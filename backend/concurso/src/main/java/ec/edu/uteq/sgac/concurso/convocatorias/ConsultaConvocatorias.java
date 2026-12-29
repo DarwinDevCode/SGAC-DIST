@@ -1,0 +1,121 @@
+package ec.edu.uteq.sgac.concurso.convocatorias;
+
+import ec.edu.uteq.sgac.comun.errores.ReglaException;
+import ec.edu.uteq.sgac.comun.seguridad.UsuarioActual;
+import ec.edu.uteq.sgac.concurso.archivos.Archivos;
+import ec.edu.uteq.sgac.concurso.normativa.Versiones;
+import io.swagger.v3.oas.annotations.media.Schema;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Lectura de las convocatorias, limitada a lo que puede ver cada rol. */
+@Service
+public class ConsultaConvocatorias {
+
+  /** Las tres del modelo, más la inscripción abierta o cerrada, que depende de la fecha. */
+  @Schema(name = "EtapaConvocatoria", enumAsRef = true)
+  public enum Etapa { BORRADOR, PUBLICADA, INSCRIPCION_ABIERTA, INSCRIPCION_CERRADA, RESULTADOS_PUBLICADOS }
+
+  @Schema(name = "TipoConvocatoria", enumAsRef = true)
+  public enum Tipo { ORDINARIA, EXTRAORDINARIA }
+
+  @Schema(name = "ResumenConvocatoria")
+  public record Resumen(int id, String nombre, Tipo tipo, Etapa etapa, int idPeriodo, String periodo, int idCarrera, String carrera,
+      @Schema(nullable = true) LocalDate inscripcionDesde, @Schema(nullable = true) LocalDate inscripcionHasta, List<AsignaturaOfertada> asignaturas) {}
+
+  @Schema(name = "AsignaturaOfertada")
+  public record AsignaturaOfertada(String nombre, int cupos) {}
+
+  @Schema(name = "Convocatoria")
+  public record Detalle(int id, String nombre, Tipo tipo, Etapa etapa, int idPeriodo, String periodo, int idCarrera, String carrera,
+      @Schema(nullable = true) LocalDate inscripcionDesde, @Schema(nullable = true) LocalDate inscripcionHasta, @Schema(nullable = true) LocalDate oposicionPrevista,
+      @Schema(nullable = true) OffsetDateTime publicadaEn, Versiones.Version version, List<Oferta> ofertas, List<Actividad> calendario,
+      @Schema(nullable = true) Bases bases, int revision) {}
+
+  @Schema(name = "EstadoOferta", enumAsRef = true)
+  public enum EstadoOferta { ACTIVA, RETIRADA, CONSOLIDADA, DESIERTA }
+
+  @Schema(name = "Oferta")
+  public record Oferta(int id, int idAsignatura, String codigo, String asignatura, int idModalidad, String modalidad, BigDecimal horasSemanales, int cupos,
+      EstadoOferta estado, @Schema(nullable = true) String docente) {}
+
+  @Schema(name = "ActividadCalendario")
+  public record Actividad(String nombre, LocalDate fecha) {}
+
+  @Schema(name = "Bases")
+  public record Bases(String nombre, long tamano) {}
+
+  private record Fila(int id, String nombre, Tipo tipo, Etapa etapa, int idPeriodo, String periodo, int idCarrera, String carrera, LocalDate inscripcionDesde,
+      LocalDate inscripcionHasta, LocalDate oposicionPrevista, OffsetDateTime publicadaEn, int idVersion, String bases, Long tamanoBases, Integer idArchivoBases, int revision) {}
+
+  private static final String CONVOCATORIAS = """
+      SELECT c.id_convocatoria AS id, c.nombre, c.tipo,
+             CASE WHEN e.etapa = 'PUBLICADA' AND soporte.fn_fecha_local() >= c.inscripcion_desde THEN 'INSCRIPCION_ABIERTA' ELSE e.etapa END AS etapa,
+             c.id_periodo, p.nombre AS periodo, c.id_carrera, k.nombre AS carrera, c.inscripcion_desde, c.inscripcion_hasta, c.oposicion_prevista,
+             c.publicada_en, c.id_version, a.nombre_original AS bases, a.tamano_bytes AS tamano_bases, c.id_archivo_bases, c.revision
+        FROM seleccion.convocatoria c JOIN seleccion.v_etapa_convocatoria e USING (id_convocatoria)
+        JOIN academico.periodo_academico p ON p.id_periodo = c.id_periodo JOIN academico.carrera k ON k.id_carrera = c.id_carrera
+        LEFT JOIN soporte.archivo a ON a.id_archivo = c.id_archivo_bases
+       WHERE c.id_carrera = :carrera""";
+
+  private final JdbcClient jdbc;
+  private final Versiones versiones;
+  private final Archivos archivos;
+
+  ConsultaConvocatorias(JdbcClient jdbc, Versiones versiones, Archivos archivos) {
+    this.jdbc = jdbc;
+    this.versiones = versiones;
+    this.archivos = archivos;
+  }
+
+  @Transactional(readOnly = true)
+  public List<Resumen> listar() {
+    List<Fila> filas = jdbc.sql(CONVOCATORIAS + " ORDER BY c.inscripcion_desde DESC NULLS FIRST, c.id_convocatoria DESC")
+        .param("carrera", UsuarioActual.obligatorio().idCarrera()).query(Fila.class).list();
+    if (filas.isEmpty()) return List.of();
+    record Ofertada(int idConvocatoria, String nombre, int cupos) {}
+    Map<Integer, List<AsignaturaOfertada>> asignaturas = jdbc.sql("""
+        SELECT o.id_convocatoria, a.nombre, o.cupos FROM seleccion.oferta o JOIN academico.asignatura a USING (id_asignatura)
+         WHERE o.id_convocatoria IN (:ids) AND o.estado <> 'RETIRADA' ORDER BY a.nombre""")
+        .param("ids", filas.stream().map(Fila::id).toList()).query(Ofertada.class).stream()
+        .collect(Collectors.groupingBy(Ofertada::idConvocatoria, Collectors.mapping(o -> new AsignaturaOfertada(o.nombre(), o.cupos()), Collectors.toList())));
+    return filas.stream().map(f -> new Resumen(f.id(), f.nombre(), f.tipo(), f.etapa(), f.idPeriodo(), f.periodo(), f.idCarrera(), f.carrera(),
+        f.inscripcionDesde(), f.inscripcionHasta(), asignaturas.getOrDefault(f.id(), List.of()))).toList();
+  }
+
+  @Transactional(readOnly = true)
+  public Detalle obtener(int id) {
+    Fila f = visible(id);
+    List<Oferta> ofertas = jdbc.sql("""
+        SELECT o.id_oferta AS id, o.id_asignatura, a.codigo, a.nombre AS asignatura, o.id_modalidad, m.nombre AS modalidad, o.horas_semanales, o.cupos, o.estado,
+               (SELECT concat_ws(' ', u.titulo, u.nombres, u.apellidos) FROM academico.responsable_asignatura r JOIN seguridad.usuario u ON u.id_usuario = r.id_docente
+                 WHERE r.id_asignatura = o.id_asignatura AND r.id_periodo = :periodo LIMIT 1) AS docente
+          FROM seleccion.oferta o JOIN academico.asignatura a USING (id_asignatura) JOIN normativa.modalidad m USING (id_modalidad)
+         WHERE o.id_convocatoria = :id ORDER BY a.nombre, o.id_oferta""").param("id", id).param("periodo", f.idPeriodo()).query(Oferta.class).list();
+    List<Actividad> calendario = jdbc.sql("SELECT nombre, fecha FROM seleccion.actividad_calendario WHERE id_convocatoria = :id ORDER BY fecha, nombre")
+        .param("id", id).query(Actividad.class).list();
+    return new Detalle(f.id(), f.nombre(), f.tipo(), f.etapa(), f.idPeriodo(), f.periodo(), f.idCarrera(), f.carrera(), f.inscripcionDesde(), f.inscripcionHasta(),
+        f.oposicionPrevista(), f.publicadaEn(), versiones.obtener(f.idVersion()), ofertas, calendario,
+        f.bases() == null ? null : new Bases(f.bases(), f.tamanoBases()), f.revision());
+  }
+
+  @Transactional(readOnly = true)
+  public Archivos.Contenido bases(int id) {
+    Fila f = visible(id);
+    if (f.idArchivoBases() == null) throw ReglaException.noEncontrado("La convocatoria aún no tiene bases.");
+    return archivos.leer(f.idArchivoBases());
+  }
+
+  /** Lo que la persona no puede ver se informa igual que lo que no existe. */
+  private Fila visible(int id) {
+    return jdbc.sql(CONVOCATORIAS + " AND c.id_convocatoria = :id").param("carrera", UsuarioActual.obligatorio().idCarrera()).param("id", id)
+        .query(Fila.class).optional().orElseThrow(() -> ReglaException.noEncontrado("La convocatoria no existe o no puedes verla."));
+  }
+}

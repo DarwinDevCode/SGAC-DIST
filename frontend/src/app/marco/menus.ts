@@ -15,7 +15,7 @@ export const MENUS: Record<CodigoRol, GrupoMenu[]> = {
     MI_CUENTA,
   ],
   GESTOR_NORMATIVO: [MI_CUENTA],
-  COORDINADOR: [MI_CUENTA],
+  COORDINADOR: [{ items: [i('Convocatorias', '/coordinador/convocatorias', 'megaphone')] }, MI_CUENTA],
   DECANO: [MI_CUENTA],
   DOCENTE: [MI_CUENTA],
   ESTUDIANTE: [MI_CUENTA],

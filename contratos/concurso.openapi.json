@@ -1,0 +1,828 @@
+{
+  "components" : {
+    "schemas" : {
+      "ActividadCalendario" : {
+        "properties" : {
+          "fecha" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "nombre" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "fecha", "nombre" ],
+        "type" : "object"
+      },
+      "AsignaturaDisponible" : {
+        "properties" : {
+          "codigo" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "responsables" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ResponsableDisponible"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "codigo", "id", "nombre", "responsables" ],
+        "type" : "object"
+      },
+      "AsignaturaOfertada" : {
+        "properties" : {
+          "cupos" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "nombre" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "cupos", "nombre" ],
+        "type" : "object"
+      },
+      "Bases" : {
+        "properties" : {
+          "nombre" : {
+            "type" : "string"
+          },
+          "tamano" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "nombre", "tamano" ],
+        "type" : "object"
+      },
+      "CierrePropuesto" : {
+        "properties" : {
+          "hasta" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "noLaborables" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DiaNoLaborable"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "hasta", "noLaborables" ],
+        "type" : "object"
+      },
+      "Convocatoria" : {
+        "properties" : {
+          "bases" : {
+            "$ref" : "#/components/schemas/Bases",
+            "type" : "null"
+          },
+          "calendario" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ActividadCalendario"
+            },
+            "type" : "array"
+          },
+          "carrera" : {
+            "type" : "string"
+          },
+          "etapa" : {
+            "$ref" : "#/components/schemas/EtapaConvocatoria"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "idCarrera" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "idPeriodo" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "inscripcionDesde" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "inscripcionHasta" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "ofertas" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Oferta"
+            },
+            "type" : "array"
+          },
+          "oposicionPrevista" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "periodo" : {
+            "type" : "string"
+          },
+          "publicadaEn" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "revision" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "tipo" : {
+            "$ref" : "#/components/schemas/TipoConvocatoria"
+          },
+          "version" : {
+            "$ref" : "#/components/schemas/VersionNormativa"
+          }
+        },
+        "required" : [ "bases", "calendario", "carrera", "etapa", "id", "idCarrera", "idPeriodo", "inscripcionDesde", "inscripcionHasta", "nombre", "ofertas", "oposicionPrevista", "periodo", "publicadaEn", "revision", "tipo", "version" ],
+        "type" : "object"
+      },
+      "DiaNoLaborable" : {
+        "properties" : {
+          "descripcion" : {
+            "type" : "string"
+          },
+          "desde" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "hasta" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "descripcion", "desde", "hasta" ],
+        "type" : "object"
+      },
+      "DocumentoExigido" : {
+        "properties" : {
+          "formatos" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "obligatorio" : {
+            "type" : "boolean"
+          },
+          "tamanoMaximoKb" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "formatos", "id", "nombre", "obligatorio", "tamanoMaximoKb" ],
+        "type" : "object"
+      },
+      "EdicionActividad" : {
+        "properties" : {
+          "fecha" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "nombre" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "fecha", "nombre" ],
+        "type" : "object"
+      },
+      "EdicionConvocatoria" : {
+        "properties" : {
+          "calendario" : {
+            "items" : {
+              "$ref" : "#/components/schemas/EdicionActividad"
+            },
+            "type" : "array"
+          },
+          "idPeriodo" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "inscripcionDesde" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "inscripcionHasta" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "ofertas" : {
+            "items" : {
+              "$ref" : "#/components/schemas/EdicionOferta"
+            },
+            "type" : "array"
+          },
+          "oposicionPrevista" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "revision" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "tipo" : {
+            "$ref" : "#/components/schemas/TipoConvocatoria",
+            "type" : "null"
+          }
+        },
+        "required" : [ "calendario", "idPeriodo", "inscripcionDesde", "inscripcionHasta", "ofertas", "oposicionPrevista", "revision", "tipo" ],
+        "type" : "object"
+      },
+      "EdicionOferta" : {
+        "properties" : {
+          "cupos" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "horasSemanales" : {
+            "type" : [ "number", "null" ]
+          },
+          "idAsignatura" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "idModalidad" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "required" : [ "cupos", "horasSemanales", "idAsignatura", "idModalidad" ],
+        "type" : "object"
+      },
+      "EstadoOferta" : {
+        "enum" : [ "ACTIVA", "RETIRADA", "CONSOLIDADA", "DESIERTA" ],
+        "type" : "string"
+      },
+      "EtapaConvocatoria" : {
+        "enum" : [ "BORRADOR", "PUBLICADA", "INSCRIPCION_ABIERTA", "INSCRIPCION_CERRADA", "RESULTADOS_PUBLICADOS" ],
+        "type" : "string"
+      },
+      "Modalidad" : {
+        "properties" : {
+          "horasMax" : {
+            "type" : "number"
+          },
+          "horasMin" : {
+            "type" : "number"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "nombre" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "horasMax", "horasMin", "id", "nombre" ],
+        "type" : "object"
+      },
+      "Oferta" : {
+        "properties" : {
+          "asignatura" : {
+            "type" : "string"
+          },
+          "codigo" : {
+            "type" : "string"
+          },
+          "cupos" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "docente" : {
+            "type" : [ "string", "null" ]
+          },
+          "estado" : {
+            "$ref" : "#/components/schemas/EstadoOferta"
+          },
+          "horasSemanales" : {
+            "type" : "number"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "idAsignatura" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "idModalidad" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "modalidad" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "asignatura", "codigo", "cupos", "docente", "estado", "horasSemanales", "id", "idAsignatura", "idModalidad", "modalidad" ],
+        "type" : "object"
+      },
+      "OpcionesConvocatoria" : {
+        "properties" : {
+          "asignaturas" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AsignaturaDisponible"
+            },
+            "type" : "array"
+          },
+          "periodos" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PeriodoDisponible"
+            },
+            "type" : "array"
+          },
+          "version" : {
+            "$ref" : "#/components/schemas/VersionNormativa",
+            "type" : "null"
+          }
+        },
+        "required" : [ "asignaturas", "periodos", "version" ],
+        "type" : "object"
+      },
+      "PeriodoDisponible" : {
+        "properties" : {
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "vigente" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "id", "nombre", "vigente" ],
+        "type" : "object"
+      },
+      "Requisito" : {
+        "properties" : {
+          "descripcion" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "literal" : {
+            "type" : "string"
+          },
+          "obligatorio" : {
+            "type" : "boolean"
+          },
+          "soloPracticaLaboral" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "descripcion", "id", "literal", "obligatorio", "soloPracticaLaboral" ],
+        "type" : "object"
+      },
+      "ResponsableDisponible" : {
+        "properties" : {
+          "docente" : {
+            "type" : "string"
+          },
+          "idPeriodo" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "docente", "idPeriodo" ],
+        "type" : "object"
+      },
+      "ResumenConvocatoria" : {
+        "properties" : {
+          "asignaturas" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AsignaturaOfertada"
+            },
+            "type" : "array"
+          },
+          "carrera" : {
+            "type" : "string"
+          },
+          "etapa" : {
+            "$ref" : "#/components/schemas/EtapaConvocatoria"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "idCarrera" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "idPeriodo" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "inscripcionDesde" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "inscripcionHasta" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "periodo" : {
+            "type" : "string"
+          },
+          "tipo" : {
+            "$ref" : "#/components/schemas/TipoConvocatoria"
+          }
+        },
+        "required" : [ "asignaturas", "carrera", "etapa", "id", "idCarrera", "idPeriodo", "inscripcionDesde", "inscripcionHasta", "nombre", "periodo", "tipo" ],
+        "type" : "object"
+      },
+      "TipoConvocatoria" : {
+        "enum" : [ "ORDINARIA", "EXTRAORDINARIA" ],
+        "type" : "string"
+      },
+      "VersionNormativa" : {
+        "properties" : {
+          "diasInscripcion" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "documentos" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DocumentoExigido"
+            },
+            "type" : "array"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "modalidades" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Modalidad"
+            },
+            "type" : "array"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "requisitos" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Requisito"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "diasInscripcion", "documentos", "id", "modalidades", "nombre", "requisitos" ],
+        "type" : "object"
+      }
+    },
+    "securitySchemes" : {
+      "token" : {
+        "bearerFormat" : "JWT",
+        "scheme" : "bearer",
+        "type" : "http"
+      }
+    }
+  },
+  "info" : {
+    "title" : "SGAC · concurso",
+    "version" : "v1"
+  },
+  "openapi" : "3.1.0",
+  "paths" : {
+    "/api/v1/convocatorias" : {
+      "get" : {
+        "operationId" : "listar",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ResumenConvocatoria"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Convocatorias" ]
+      },
+      "post" : {
+        "operationId" : "crear",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EdicionConvocatoria"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Convocatoria"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "Convocatorias" ]
+      }
+    },
+    "/api/v1/convocatorias/cierre-propuesto" : {
+      "get" : {
+        "operationId" : "cierrePropuesto",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "desde",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CierrePropuesto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Convocatorias" ]
+      }
+    },
+    "/api/v1/convocatorias/comprobacion" : {
+      "post" : {
+        "operationId" : "comprobar",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "conBases",
+          "required" : true,
+          "schema" : {
+            "type" : "boolean"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EdicionConvocatoria"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "Convocatorias" ]
+      }
+    },
+    "/api/v1/convocatorias/opciones" : {
+      "get" : {
+        "operationId" : "opciones",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OpcionesConvocatoria"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Convocatorias" ]
+      }
+    },
+    "/api/v1/convocatorias/{id}" : {
+      "delete" : {
+        "operationId" : "descartar",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "Convocatorias" ]
+      },
+      "get" : {
+        "operationId" : "obtener",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Convocatoria"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Convocatorias" ]
+      },
+      "put" : {
+        "operationId" : "guardar",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EdicionConvocatoria"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Convocatoria"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Convocatorias" ]
+      }
+    },
+    "/api/v1/convocatorias/{id}/bases" : {
+      "get" : {
+        "operationId" : "bases",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/pdf" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Convocatorias" ]
+      },
+      "put" : {
+        "operationId" : "cambiarBases",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "archivo" : {
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "required" : [ "archivo" ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Convocatoria"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Convocatorias" ]
+      }
+    },
+    "/api/v1/convocatorias/{id}/publicacion" : {
+      "post" : {
+        "operationId" : "publicar",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EdicionConvocatoria"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Convocatoria"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Convocatorias" ]
+      }
+    }
+  },
+  "security" : [ {
+    "token" : [ ]
+  } ],
+  "servers" : [ {
+    "description" : "Generated server url",
+    "url" : "http://localhost"
+  } ]
+}

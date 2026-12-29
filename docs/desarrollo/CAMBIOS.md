@@ -16,6 +16,9 @@ Los documentos de las fases A y B quedaron congelados el 28/12/2026. Cuando una 
 | 28/12/2026 | **Regla propuesta, por confirmar con el tutor:** dos períodos académicos no se cruzan en sus fechas | La ERS no lo dice. Con períodos cruzados no se sabría a cuál pertenece una fecha | DIS-01 CU-07, BD-07 (Acceso, migración V3) |
 | 28/12/2026 | Contraseña: de 8 a 128 caracteres; no puede contener la cédula ni la parte del correo anterior a la arroba | Mínimo confirmado por el responsable. Son los primeros datos que probaría quien conoce a la persona | PA-12 |
 | 28/12/2026 | **OP-7 resuelta:** la interfaz usa el verde institucional y Open Sans, como el cascarón y DIS-04 v3.0, no el azul e IBM Plex Sans de DIS-02 | Los colores se midieron el 22/12/2026 en el sitio web de la UTEQ (`#025A27`, `#008B3A`, `#ECB932`). No se encontró un manual de marca; falta que el tutor lo confirme | DIS-02 OP-7, DIS-04 §2 |
+| 28/12/2026 | En la base de Concurso, las copias de Acceso no tienen claves foráneas ni unicidad entre ellas | Los eventos pueden llegar en otro orden: una asignatura antes que su carrera. Las tablas propias sí apuntan a las copias | BD-07 (Concurso, migración V1) |
+| 28/12/2026 | Una convocatoria se puede publicar aunque la inscripción empiece ese mismo día o antes; no, si el plazo ya terminó | La ERS solo exige que el fin no sea anterior al inicio. Nadie podría inscribirse en un plazo terminado | DIS-01 CU-13 |
+| 28/12/2026 | «Documento de aprobación», que estaba en el cascarón, no se incluye al preparar la convocatoria | No consta en la ERS ni en el modelo de datos | DIS-04 |
 
 ## Piezas distribuidas: qué necesita el SGAC en producción
 
@@ -41,3 +44,4 @@ No detienen el desarrollo. Mientras no haya respuesta, se aplica lo indicado.
 | ¿Debe comprobarse el correo de quien se registra? Haría falta un servicio de envío autorizado (S10) | No se comprueba |
 | ¿Dos períodos académicos pueden cruzarse en sus fechas? | No se permite |
 | ¿Se aprueban los colores del sitio web de la UTEQ y Open Sans para la interfaz? | Se usan |
+| ¿Cuáles son el número, la fecha y la vigencia de la resolución que aprueba el reglamento? Sin ellos no puede activarse (RN-26) ni publicarse una convocatoria | Queda en borrador. Con datos ficticios se activa con una resolución de demostración |

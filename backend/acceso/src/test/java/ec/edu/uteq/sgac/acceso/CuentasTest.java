@@ -174,6 +174,18 @@ class CuentasTest extends PruebaDeAcceso {
   }
 
   @Test
+  @DisplayName("Otro servicio obtiene la cuenta de quien hace la solicitud, con su token y sin su cédula; nunca la de otra persona")
+  void consultaInterna() {
+    int id = idDe(estudiante());
+    var r = obtener("/interno/cuentas/" + id, LlavesDePrueba.token(id, "ESTUDIANTE"));
+    assertThat(r.estado()).isEqualTo(200);
+    assertThat(r.cuerpo().get("idUsuario").asInt()).isEqualTo(id);
+    assertThat(r.cuerpo().get("roles")).hasSize(1);
+    assertThat(r.cuerpo().toString()).doesNotContain("cedula", "clave");
+    assertThat(obtener("/interno/cuentas/" + id, admin).estado()).isEqualTo(403);
+  }
+
+  @Test
   @DisplayName("La base rechaza un ámbito que no corresponde al rol, aunque el servicio no lo detecte")
   void ambitoEnLaBase() {
     assertThatThrownBy(() -> PROPIETARIO.sql("INSERT INTO seguridad.usuario_rol (id_usuario, id_rol) SELECT :id, id_rol FROM seguridad.rol WHERE codigo = 'DECANO'")
