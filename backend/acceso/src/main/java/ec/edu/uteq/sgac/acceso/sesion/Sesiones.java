@@ -73,7 +73,7 @@ class Sesiones {
   Sesion cambiarClave(int idUsuario, String actual, String nueva, String confirmacion) {
     Credencial c = repositorio.credencial(idUsuario).filter(Credencial::activa).orElseThrow(() -> rechazo(VENCIDA));
     var errores = new Errores();
-    claves.validar(errores, nueva, confirmacion);
+    claves.validar(errores, nueva, confirmacion, c.cedula(), c.correo());
     errores.si(actual == null || actual.isEmpty(), "actual", "Escribe tu contraseña actual.");
     errores.lanzar();
     // Cuenta como intento de ingreso: con una sesión ajena abierta no se puede adivinar la contraseña sin límite

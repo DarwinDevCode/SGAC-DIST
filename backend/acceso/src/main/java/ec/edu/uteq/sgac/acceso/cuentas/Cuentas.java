@@ -30,6 +30,11 @@ public class Cuentas {
   @Schema(name = "NuevoRol")
   public record NuevoRol(String rol, @Schema(nullable = true) Integer idUnidad, @Schema(nullable = true) Integer idCarrera) {}
 
+  /**
+   * El correo no se verifica (S10; riesgo aceptado en CAMBIOS.md). Cuando haya un servidor de correo, la cuenta empezará PENDIENTE:
+   * el modelo ya admite ese estado con contraseña definida y con él no se puede ingresar.
+   */
+  private static final String ESTADO_AL_REGISTRARSE = RepositorioCuentas.ACTIVO;
   private static final String NO_EXISTE = "La cuenta no existe.";
 
   private final RepositorioCuentas repositorio;
@@ -49,9 +54,9 @@ public class Cuentas {
   @Transactional
   public void registrarEstudiante(DatosCuenta d, String clave, String confirmacion) {
     Errores e = validar(d, null);
-    claves.validar(e, clave, confirmacion);
+    claves.validar(e, clave, confirmacion, d.cedula(), d.correo());
     e.lanzar();
-    int id = repositorio.crear(d, claves.derivar(clave), false);
+    int id = repositorio.crear(d, claves.derivar(clave), false, ESTADO_AL_REGISTRARSE);
     repositorio.registrarEstudiante(id);
     repositorio.asignarRol(id, Roles.ESTUDIANTE, null, null, null);
     eventos.publicar(id);
@@ -81,7 +86,7 @@ public class Cuentas {
   @Transactional
   public int crear(DatosCuenta d, String clave, boolean debeCambiarla) {
     validar(d, null).lanzar();
-    int id = repositorio.crear(d, claves.derivar(clave), debeCambiarla);
+    int id = repositorio.crear(d, claves.derivar(clave), debeCambiarla, RepositorioCuentas.ACTIVO);
     eventos.publicar(id);
     return id;
   }

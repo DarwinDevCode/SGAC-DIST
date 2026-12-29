@@ -50,7 +50,7 @@ export class CambiarClave {
 
   protected minimo(): string {
     const c = this.configuracion.datos();
-    return c ? `Mínimo ${c.longitudMinimaClave} caracteres` : '';
+    return c ? `Mínimo ${c.longitudMinimaClave} caracteres, sin tu cédula ni tu usuario de correo` : '';
   }
 
   protected guardar(): void {

@@ -2,6 +2,7 @@ package ec.edu.uteq.sgac.acceso.cuentas;
 
 import ec.edu.uteq.sgac.comun.errores.Errores;
 import java.security.SecureRandom;
+import java.util.Locale;
 import java.util.concurrent.Semaphore;
 import java.util.function.Supplier;
 import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
@@ -58,14 +59,22 @@ public class Claves {
     return s.toString();
   }
 
-  public void validar(Errores e, String clave, String confirmacion) {
+  /** La cédula y el correo son datos que otras personas conocen: una contraseña que los contenga se adivina. */
+  public void validar(Errores e, String clave, String confirmacion, String cedula, String correo) {
     boolean vacia = clave == null || clave.isBlank();
     e.si(vacia, "clave", "Escribe una contraseña.");
     if (!vacia) {
       e.si(clave.length() < longitudMinima, "clave", "Usa al menos " + longitudMinima + " caracteres.");
       e.si(clave.length() > LONGITUD_MAXIMA, "clave", "Usa como máximo " + LONGITUD_MAXIMA + " caracteres.");
+      e.si(contiene(clave, cedula), "clave", "La contraseña no puede contener tu cédula.");
+      e.si(contiene(clave, correo == null ? null : correo.split("@", 2)[0]), "clave", "La contraseña no puede contener tu usuario de correo.");
     }
     e.si(confirmacion == null || confirmacion.isEmpty(), "confirmacion", "Confirma la contraseña.");
     e.si(!vacia && !clave.equals(confirmacion), "confirmacion", "Las contraseñas no coinciden.");
+  }
+
+  private static boolean contiene(String clave, String dato) {
+    // Un dato de una o dos letras aparecería en casi cualquier contraseña
+    return dato != null && dato.strip().length() > 2 && clave.toLowerCase(Locale.ROOT).contains(dato.strip().toLowerCase(Locale.ROOT));
   }
 }

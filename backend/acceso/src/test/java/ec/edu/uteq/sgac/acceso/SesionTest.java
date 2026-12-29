@@ -93,6 +93,8 @@ class SesionTest extends PruebaDeAcceso {
     assertThat(cambiar("/api/v1/sesion/clave", token, Map.of("actual", "no-es", "clave", "nueva-segura", "confirmacion", "nueva-segura")).error("actual")).isNotEmpty();
     assertThat(cambiar("/api/v1/sesion/clave", token, Map.of("actual", temporal, "clave", temporal, "confirmacion", temporal)).error("clave")).contains("distinta");
     assertThat(cambiar("/api/v1/sesion/clave", token, Map.of("actual", temporal, "clave", "corta", "confirmacion", "corta")).error("clave")).contains("8");
+    String usuario = correo.split("@")[0];
+    assertThat(cambiar("/api/v1/sesion/clave", token, Map.of("actual", temporal, "clave", "x-" + usuario, "confirmacion", "x-" + usuario)).error("clave")).contains("correo");
     var nueva = cambiar("/api/v1/sesion/clave", token, Map.of("actual", temporal, "clave", "nueva-segura", "confirmacion", "nueva-segura"));
     assertThat(nueva.cuerpo().get("debeCambiarClave").asBoolean()).isFalse();
     assertThat(nueva.cuerpo().get("roles")).hasSize(1);

@@ -33,7 +33,7 @@ class CuentasTest extends PruebaDeAcceso {
 
   @ParameterizedTest
   @CsvSource(delimiter = '|', value = {"correo|alguien@gmail.com|uteq.edu.ec", "correo|alguien@uteq.edu.ec.otro.com|uteq.edu.ec", "correo|sin-arroba|válido",
-      "cedula|12 34|cédula", "nombres|' '|nombres", "clave|corta|8", "confirmacion|otra|coinciden"})
+      "cedula|12 34|cédula", "nombres|' '|nombres", "clave|corta|8", "clave|mia-1300000001|cédula", "clave|Soy.ANA.VERA.99|correo", "confirmacion|otra|coinciden"})
   @DisplayName("El registro rechaza los datos inválidos e indica el campo")
   void registroInvalido(String campo, String valor, String mensaje) {
     Map<String, String> d = new HashMap<>(Map.of("cedula", "1300000001", "nombres", "Ana", "apellidos", "Vera", "correo", "ana.vera@uteq.edu.ec", "clave", CLAVE, "confirmacion", CLAVE));
@@ -41,6 +41,29 @@ class CuentasTest extends PruebaDeAcceso {
     var r = enviar("/api/v1/cuentas/estudiantes", null, d);
     assertThat(r.estado()).isEqualTo(400);
     assertThat(r.error(campo)).contains(mensaje);
+  }
+
+  @Test
+  @DisplayName("Admite contraseñas de 64 caracteres o más, con espacios y tildes")
+  void claveLarga() {
+    String correo = "larga" + numero() + "@uteq.edu.ec";
+    String clave = "una frase larga con tildes: canción, ñandú y árbol. ".repeat(2).strip();
+    assertThat(clave.length()).isGreaterThan(64);
+    assertThat(enviar("/api/v1/cuentas/estudiantes", null, Map.of("cedula", "13900" + numero(), "nombres", "Ana", "apellidos", "Vera", "correo", correo,
+        "clave", clave, "confirmacion", clave)).estado()).isEqualTo(201);
+    assertThat(ingresar(correo, clave).estado()).isEqualTo(200);
+  }
+
+  @Test
+  @DisplayName("Una cuenta pendiente, aunque tenga contraseña, no ingresa ni renueva hasta activarse")
+  void cuentaPendiente() {
+    String correo = estudiante();
+    var renovacion = ingresar(correo, CLAVE).original().getCookie("sgac_renovacion");
+    PROPIETARIO.sql("UPDATE seguridad.usuario SET estado = 'PENDIENTE' WHERE correo = :c").param("c", correo).update();
+    assertThat(ingresar(correo, CLAVE).estado()).isEqualTo(401);
+    assertThat(pedir(HttpMethod.POST, "/api/v1/sesion/renovacion", null, null, renovacion).estado()).isEqualTo(401);
+    assertThat(cambiar("/api/v1/cuentas/" + idDe(correo) + "/estado", admin, Map.of("activa", true)).estado()).isEqualTo(200);
+    assertThat(ingresar(correo, CLAVE).estado()).isEqualTo(200);
   }
 
   @Test

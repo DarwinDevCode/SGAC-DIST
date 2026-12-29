@@ -22,7 +22,7 @@ public class RepositorioCuentas {
   public static final String INACTIVO = "INACTIVO";
 
   /** Fila de la cuenta, con los datos que solo necesita el ingreso. */
-  public record Credencial(int id, String nombres, String apellidos, String correo, String claveDerivada, boolean debeCambiarClave,
+  public record Credencial(int id, String cedula, String nombres, String apellidos, String correo, String claveDerivada, boolean debeCambiarClave,
       String estado) {
     public boolean activa() {
       return ACTIVO.equals(estado);
@@ -32,7 +32,7 @@ public class RepositorioCuentas {
   record Fila(int id, String cedula, String nombres, String apellidos, String correo, String estado, boolean debeCambiarClave) {}
 
   private static final String COLUMNAS_CREDENCIAL =
-      "id_usuario, nombres, apellidos, correo, clave_hash, debe_cambiar_clave, estado";
+      "id_usuario, cedula, nombres, apellidos, correo, clave_hash, debe_cambiar_clave, estado";
   /** Compara sin distinguir mayúsculas ni tildes. */
   private static final String SIN_TILDES = "translate(lower(%s), 'áéíóúüñ', 'aeiouun')";
 
@@ -151,12 +151,12 @@ public class RepositorioCuentas {
     return new Pagina<>(filas, pagina, tamano, total);
   }
 
-  int crear(DatosCuenta d, String claveDerivada, boolean debeCambiarClave) {
+  int crear(DatosCuenta d, String claveDerivada, boolean debeCambiarClave, String estado) {
     return jdbc.sql("""
         INSERT INTO seguridad.usuario (cedula, nombres, apellidos, correo, clave_hash, debe_cambiar_clave, estado)
-        VALUES (:cedula, :nombres, :apellidos, :correo, :clave, :cambiar, 'ACTIVO') RETURNING id_usuario""")
+        VALUES (:cedula, :nombres, :apellidos, :correo, :clave, :cambiar, :estado) RETURNING id_usuario""")
         .param("cedula", d.cedula()).param("nombres", d.nombres()).param("apellidos", d.apellidos()).param("correo", d.correo())
-        .param("clave", claveDerivada).param("cambiar", debeCambiarClave).query(Integer.class).single();
+        .param("clave", claveDerivada).param("cambiar", debeCambiarClave).param("estado", estado).query(Integer.class).single();
   }
 
   void actualizar(int id, DatosCuenta d) {
@@ -226,7 +226,7 @@ public class RepositorioCuentas {
   }
 
   private static Credencial credencial(ResultSet f, int i) throws SQLException {
-    return new Credencial(f.getInt(1), f.getString(2), f.getString(3), f.getString(4), f.getString(5), f.getBoolean(6), f.getString(7));
+    return new Credencial(f.getInt(1), f.getString(2), f.getString(3), f.getString(4), f.getString(5), f.getString(6), f.getBoolean(7), f.getString(8));
   }
 
   private static Fila fila(ResultSet f, int i) throws SQLException {

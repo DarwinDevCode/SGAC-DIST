@@ -47,7 +47,7 @@ export class CrearCuenta {
       { id: 'apellidos', texto: 'Apellidos', tipo: 'text', auto: 'family-name' },
       { id: 'cedula', texto: 'Cédula', tipo: 'text', auto: 'off', doble: true },
       { id: 'correo', texto: 'Correo institucional', tipo: 'email', auto: 'email', doble: true, ayuda: c && `Termina en @${c.dominioCorreo}` },
-      { id: 'clave', texto: 'Contraseña', tipo: 'password', auto: 'new-password', ayuda: c && `Mínimo ${c.longitudMinimaClave} caracteres` },
+      { id: 'clave', texto: 'Contraseña', tipo: 'password', auto: 'new-password', ayuda: c && `Mínimo ${c.longitudMinimaClave} caracteres, sin tu cédula ni tu usuario de correo` },
       { id: 'confirmacion', texto: 'Confirmar contraseña', tipo: 'password', auto: 'new-password' },
     ];
   });
