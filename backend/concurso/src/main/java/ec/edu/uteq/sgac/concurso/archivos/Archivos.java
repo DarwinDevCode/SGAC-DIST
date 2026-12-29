@@ -3,12 +3,15 @@ package ec.edu.uteq.sgac.concurso.archivos;
 import ec.edu.uteq.sgac.comun.errores.ReglaException;
 import ec.edu.uteq.sgac.comun.seguridad.UsuarioActual;
 import java.io.InputStream;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -29,14 +32,24 @@ public class Archivos {
 
   /** Formatos que se reconocen, con los primeros bytes que los identifican. */
   public enum Formato {
-    PDF("application/pdf", "%PDF-".getBytes(StandardCharsets.US_ASCII));
+    PDF("application/pdf", "%PDF-".getBytes(StandardCharsets.US_ASCII), "pdf"),
+    JPG("image/jpeg", new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF}, "jpg", "jpeg"),
+    PNG("image/png", new byte[] {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'}, "png");
 
     final String tipoMime;
     private final byte[] firma;
+    private final List<String> extensiones;
 
-    Formato(String tipoMime, byte[] firma) {
+    Formato(String tipoMime, byte[] firma, String... extensiones) {
       this.tipoMime = tipoMime;
       this.firma = firma;
+      this.extensiones = List.of(extensiones);
+    }
+
+    /** Un nombre sin extensión se admite: algunos teléfonos los generan así. */
+    boolean corresponde(String nombre) {
+      int punto = nombre.lastIndexOf('.');
+      return punto < 0 || extensiones.contains(nombre.substring(punto + 1).toLowerCase(Locale.ROOT));
     }
 
     boolean reconoce(byte[] contenido) {
@@ -65,16 +78,18 @@ public class Archivos {
   @Transactional(propagation = Propagation.MANDATORY)
   public int guardar(String carpeta, String nombre, byte[] contenido, List<Formato> admitidos, DataSize maximo, String campo) {
     if (contenido.length == 0) throw rechazo(campo, "El archivo está vacío.");
-    if (contenido.length > maximo.toBytes()) throw rechazo(campo, "El archivo supera el máximo de " + maximo.toMegabytes() + " MB.");
+    if (contenido.length > maximo.toBytes()) throw rechazo(campo, "El archivo supera el máximo de " + enMegabytes(maximo) + " MB.");
     Formato formato = admitidos.stream().filter(f -> f.reconoce(contenido)).findFirst()
         .orElseThrow(() -> rechazo(campo, "El archivo no es un " + String.join(" o ", admitidos.stream().map(Enum::name).toList()) + " válido."));
+    String nombreFinal = nombreSeguro(nombre);
+    if (!formato.corresponde(nombreFinal)) throw rechazo(campo, "El contenido del archivo es " + formato + " y no corresponde a su extensión.");
     String clave = carpeta + "/" + UUID.randomUUID();
     alTerminar(TransactionSynchronization.STATUS_ROLLED_BACK, clave);
     almacen.guardar(clave, contenido);
     return jdbc.sql("""
         INSERT INTO soporte.archivo (clave, nombre_original, tipo_mime, tamano_bytes, sha256, id_subido_por)
         VALUES (:clave, :nombre, :tipo, :tamano, :huella, :usuario) RETURNING id_archivo""")
-        .param("clave", clave).param("nombre", nombreSeguro(nombre)).param("tipo", formato.tipoMime).param("tamano", contenido.length)
+        .param("clave", clave).param("nombre", nombreFinal).param("tipo", formato.tipoMime).param("tamano", contenido.length)
         .param("huella", huella(contenido)).param("usuario", UsuarioActual.obligatorio().id()).query(Integer.class).single();
   }
 
@@ -108,6 +123,10 @@ public class Archivos {
         }
       }
     });
+  }
+
+  private static String enMegabytes(DataSize d) {
+    return BigDecimal.valueOf(d.toKilobytes()).divide(BigDecimal.valueOf(1024), 1, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString().replace('.', ',');
   }
 
   private static ReglaException rechazo(String campo, String mensaje) {

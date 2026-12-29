@@ -16,7 +16,8 @@ spring:
   servlet.multipart:
     # Límite general; el de cada documento es menor y se comprueba al guardarlo
     max-file-size: 10MB
-    max-request-size: 11MB
+    # Una postulación lleva todos sus documentos: hoy, cuatro de 5 MB
+    max-request-size: 26MB
 
 # Sin base no se atiende; sin RabbitMQ sí, porque los eventos esperan en la cola o en la bandeja de salida
 management.endpoint.health.group.readiness.include: readinessState,db

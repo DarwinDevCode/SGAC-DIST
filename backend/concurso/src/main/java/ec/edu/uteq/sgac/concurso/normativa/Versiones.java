@@ -24,7 +24,7 @@ public class Versiones {
   public record Documento(int id, String nombre, boolean obligatorio, int tamanoMaximoKb, List<String> formatos) {}
 
   @Schema(name = "Modalidad")
-  public record Modalidad(int id, String nombre, BigDecimal horasMin, BigDecimal horasMax) {}
+  public record Modalidad(int id, String nombre, BigDecimal horasMin, BigDecimal horasMax, boolean practicaLaboral) {}
 
   private static final String CATEDRA = "CATEDRA";
 
@@ -55,7 +55,7 @@ public class Versiones {
           FROM normativa.tipo_documento d JOIN normativa.formato_documento f USING (id_tipo_documento)
          WHERE d.id_version = :id GROUP BY d.id_tipo_documento ORDER BY d.orden, d.nombre""").param("id", id)
         .query((f, i) -> new Documento(f.getInt(1), f.getString(2), f.getBoolean(3), f.getInt(4), List.of((String[]) f.getArray(5).getArray()))).list();
-    List<Modalidad> modalidades = jdbc.sql("SELECT id_modalidad AS id, nombre, horas_min, horas_max FROM normativa.modalidad WHERE id_version = :id ORDER BY id_modalidad")
+    List<Modalidad> modalidades = jdbc.sql("SELECT id_modalidad AS id, nombre, horas_min, horas_max, practica_laboral FROM normativa.modalidad WHERE id_version = :id ORDER BY id_modalidad")
         .param("id", id).query(Modalidad.class).list();
     return jdbc.sql("SELECT nombre, dias_inscripcion FROM normativa.version_normativa WHERE id_version = :id").param("id", id)
         .query((f, i) -> new Version(id, f.getString(1), f.getInt(2), requisitos, documentos, modalidades)).single();

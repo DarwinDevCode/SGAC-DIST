@@ -6,7 +6,7 @@ import type { Convocatoria, OpcionesConvocatoria } from '../../api/tipos';
 import { Confirmacion } from '../../ui/confirmacion';
 import { ConvocatoriaEditor } from './convocatoria-editor';
 
-const VERSION = { id: 1, nombre: 'Reglamento', diasInscripcion: 5, requisitos: [], documentos: [], modalidades: [{ id: 3, nombre: 'Docencia', horasMin: 5, horasMax: 10 }] };
+const VERSION = { id: 1, nombre: 'Reglamento', diasInscripcion: 5, requisitos: [], documentos: [], modalidades: [{ id: 3, nombre: 'Docencia', horasMin: 5, horasMax: 10, practicaLaboral: false }] };
 const OPCIONES: OpcionesConvocatoria = {
   version: VERSION, periodos: [{ id: 2, nombre: '2026-2027 (II)', vigente: true }],
   asignaturas: [

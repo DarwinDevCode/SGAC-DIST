@@ -1,0 +1,105 @@
+package ec.edu.uteq.sgac.concurso.postulaciones;
+
+import ec.edu.uteq.sgac.comun.datos.Pagina;
+import ec.edu.uteq.sgac.comun.errores.ReglaException;
+import ec.edu.uteq.sgac.comun.seguridad.UsuarioActual;
+import ec.edu.uteq.sgac.concurso.archivos.Archivos;
+import io.swagger.v3.oas.annotations.media.Schema;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.List;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Seguimiento de las postulaciones propias (CU-17; RF-017). Nadie ve por aquí las de otra persona. */
+@Service
+public class ConsultaPostulaciones {
+
+  @Schema(name = "EstadoPostulacion", enumAsRef = true)
+  public enum Estado { ENVIADA, ADMITIDA, NO_ADMITIDA, DESISTIDA, ANULADA, CALIFICADA, NO_SE_PRESENTO, GANADORA, NO_GANADORA, DESIERTA }
+
+  @Schema(name = "EstadoDocumento", enumAsRef = true)
+  public enum EstadoDocumento { PENDIENTE, APROBADO, OBSERVADO }
+
+  @Schema(name = "ResumenPostulacion")
+  public record Resumen(int id, String asignatura, String convocatoria, String carrera, Estado estado, OffsetDateTime enviadaEn) {}
+
+  /** Los datos académicos son declarados: nadie los ha comprobado en el SGA (RN-19). */
+  @Schema(name = "Postulacion")
+  public record Detalle(int id, Estado estado, @Schema(nullable = true) String motivoEstado, OffsetDateTime enviadaEn, int idConvocatoria, String convocatoria,
+      LocalDate inscripcionHasta, String asignatura, @Schema(nullable = true) String docente, Declarados declarados, List<Documento> documentos, List<Cambio> historial) {}
+
+  @Schema(name = "DatosDeclarados")
+  public record Declarados(String carrera, int semestre, BigDecimal porcentajeMalla, BigDecimal calificacion, BigDecimal horasDisponibles, boolean practicaLaboral) {}
+
+  @Schema(name = "DocumentoPresentado")
+  public record Documento(int id, String tipo, String nombre, long tamano, EstadoDocumento estado, @Schema(nullable = true) String observacion) {}
+
+  @Schema(name = "CambioDeEstado")
+  public record Cambio(Estado estado, OffsetDateTime fecha) {}
+
+  private record Fila(int id, Estado estado, String motivoEstado, OffsetDateTime enviadaEn, int idConvocatoria, String convocatoria, LocalDate inscripcionHasta,
+      String asignatura, String docente, String carrera, int semestre, BigDecimal porcentajeMalla, BigDecimal calificacion, BigDecimal horasDisponibles, boolean practicaLaboral) {}
+
+  private final JdbcClient jdbc;
+  private final Archivos archivos;
+
+  ConsultaPostulaciones(JdbcClient jdbc, Archivos archivos) {
+    this.jdbc = jdbc;
+    this.archivos = archivos;
+  }
+
+  @Transactional(readOnly = true)
+  public Pagina<Resumen> listar(int pagina, int tamano) {
+    int numero = Math.max(0, pagina);
+    int filas = Pagina.tamanoValido(tamano);
+    int estudiante = UsuarioActual.obligatorio().id();
+    long total = jdbc.sql("SELECT count(*) FROM seleccion.postulacion WHERE id_estudiante = :id").param("id", estudiante).query(Long.class).single();
+    var contenido = jdbc.sql("""
+        SELECT p.id_postulacion AS id, a.nombre AS asignatura, c.nombre AS convocatoria, k.nombre AS carrera, p.estado, p.enviada_en
+          FROM seleccion.postulacion p JOIN seleccion.oferta o USING (id_oferta) JOIN academico.asignatura a USING (id_asignatura)
+          JOIN seleccion.convocatoria c USING (id_convocatoria) JOIN academico.carrera k ON k.id_carrera = c.id_carrera
+         WHERE p.id_estudiante = :id ORDER BY p.enviada_en DESC, p.id_postulacion DESC LIMIT :filas OFFSET :desde""")
+        .param("id", estudiante).param("filas", filas).param("desde", (long) numero * filas).query(Resumen.class).list();
+    return new Pagina<>(contenido, numero, filas, total);
+  }
+
+  @Transactional(readOnly = true)
+  public Detalle obtener(int id) {
+    Fila f = jdbc.sql("""
+        SELECT p.id_postulacion AS id, p.estado, p.motivo_estado, p.enviada_en, c.id_convocatoria, c.nombre AS convocatoria, c.inscripcion_hasta, a.nombre AS asignatura,
+               (SELECT concat_ws(' ', u.titulo, u.nombres, u.apellidos) FROM academico.responsable_asignatura r JOIN seguridad.usuario u ON u.id_usuario = r.id_docente
+                 WHERE r.id_asignatura = o.id_asignatura AND r.id_periodo = c.id_periodo LIMIT 1) AS docente,
+               k.nombre AS carrera, p.semestre, p.porcentaje_malla, p.calificacion_asignatura AS calificacion, p.horas_disponibles, p.practica_laboral
+          FROM seleccion.postulacion p JOIN seleccion.oferta o USING (id_oferta) JOIN academico.asignatura a USING (id_asignatura)
+          JOIN seleccion.convocatoria c USING (id_convocatoria) JOIN academico.carrera k ON k.id_carrera = p.id_carrera
+         WHERE p.id_postulacion = :id AND p.id_estudiante = :estudiante""")
+        .param("id", id).param("estudiante", UsuarioActual.obligatorio().id()).query(Fila.class).optional().orElseThrow(ConsultaPostulaciones::noExiste);
+    var documentos = jdbc.sql("""
+        SELECT d.id_documento AS id, t.nombre AS tipo, a.nombre_original AS nombre, a.tamano_bytes AS tamano, d.estado, d.observacion
+          FROM seleccion.documento_postulacion d JOIN normativa.tipo_documento t USING (id_tipo_documento) JOIN soporte.archivo a USING (id_archivo)
+         WHERE d.id_postulacion = :id AND d.vigente ORDER BY t.orden, t.nombre""").param("id", id).query(Documento.class).list();
+    // La auditoría ya guarda cada cambio con su fecha (RNF-003)
+    var historial = jdbc.sql("""
+        SELECT valor_nuevo->>'estado' AS estado, ocurrido_en AS fecha FROM soporte.auditoria
+         WHERE tabla = 'seleccion.postulacion' AND id_registro = :id::text AND jsonb_exists(valor_nuevo, 'estado') ORDER BY id_auditoria DESC""")
+        .param("id", id).query(Cambio.class).list();
+    return new Detalle(f.id(), f.estado(), f.motivoEstado(), f.enviadaEn(), f.idConvocatoria(), f.convocatoria(), f.inscripcionHasta(), f.asignatura(), f.docente(),
+        new Declarados(f.carrera(), f.semestre(), f.porcentajeMalla(), f.calificacion(), f.horasDisponibles(), f.practicaLaboral()), documentos, historial);
+  }
+
+  @Transactional(readOnly = true)
+  public Archivos.Contenido documento(int id, int idDocumento) {
+    return archivos.leer(jdbc.sql("""
+        SELECT d.id_archivo FROM seleccion.documento_postulacion d JOIN seleccion.postulacion p USING (id_postulacion)
+         WHERE d.id_documento = :documento AND p.id_postulacion = :id AND p.id_estudiante = :estudiante""")
+        .param("documento", idDocumento).param("id", id).param("estudiante", UsuarioActual.obligatorio().id()).query(Integer.class).optional()
+        .orElseThrow(ConsultaPostulaciones::noExiste));
+  }
+
+  private static ReglaException noExiste() {
+    return ReglaException.noEncontrado("La postulación no existe o no puedes verla.");
+  }
+}

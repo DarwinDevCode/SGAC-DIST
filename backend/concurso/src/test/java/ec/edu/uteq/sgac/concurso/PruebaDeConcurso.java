@@ -8,7 +8,10 @@ import ec.edu.uteq.sgac.comun.pruebas.Contratos;
 import ec.edu.uteq.sgac.comun.pruebas.Infraestructura;
 import ec.edu.uteq.sgac.comun.pruebas.LlavesDePrueba;
 import ec.edu.uteq.sgac.comun.pruebas.ServicioDePrueba;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -116,6 +119,12 @@ public abstract class PruebaDeConcurso {
         .param("id", numero()).param("asignatura", asignatura).param("periodo", periodo).param("docente", docente).update();
   }
 
+  protected int estudiante(Integer carrera) {
+    int id = persona("ESTUDIANTE", null);
+    PROPIETARIO.sql("INSERT INTO academico.estudiante VALUES (:id, :carrera, 1)").param("id", id).param("carrera", carrera).update();
+    return id;
+  }
+
   protected String coordinador(int carrera) {
     return LlavesDePrueba.token(persona("COORDINADOR", carrera), "COORDINADOR", c -> c.claim("carrera", carrera));
   }
@@ -170,6 +179,21 @@ public abstract class PruebaDeConcurso {
     var r = enviar("/api/v1/convocatorias/" + b.get("id").asInt() + "/publicacion", token, con(edicion(periodo, asignaturas), "revision", b.get("revision").asInt()));
     assertThat(r.estado()).as(r.cuerpo().toString()).isEqualTo(200);
     return r.cuerpo();
+  }
+
+  /** Cambia lo que el sistema no permite, para situar una prueba en otro momento. Los disparadores se omiten solo en esta transacción. */
+  protected static void forzar(String sentencia) {
+    PROPIETARIO.sql("BEGIN; SET LOCAL session_replication_role = replica; " + sentencia + "; COMMIT").update();
+  }
+
+  protected static long archivosEn(String carpeta) {
+    Path raiz = Path.of("target", "archivos-de-prueba", carpeta);
+    if (!Files.exists(raiz)) return 0;
+    try (var s = Files.list(raiz)) {
+      return s.count();
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
   }
 
   // --- Eventos de Acceso ---
@@ -233,7 +257,7 @@ public abstract class PruebaDeConcurso {
     return ejecutar(s, token);
   }
 
-  private Respuesta ejecutar(AbstractMockHttpServletRequestBuilder<?> s, String token) {
+  protected Respuesta ejecutar(AbstractMockHttpServletRequestBuilder<?> s, String token) {
     try {
       if (token != null) s.header("Authorization", "Bearer " + token);
       var r = mvc.perform(s).andReturn().getResponse();

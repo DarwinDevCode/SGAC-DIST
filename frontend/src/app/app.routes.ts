@@ -52,6 +52,7 @@ export const routes: Routes = [
         children: [
           { path: 'convocatorias', title: 'Convocatorias · SGAC', loadComponent: () => import('./paginas/estudiante/convocatorias').then((m) => m.ConvocatoriasPublicadas) },
           { path: 'convocatorias/:id', title: 'Convocatoria · SGAC', loadComponent: () => import('./paginas/comun/convocatoria').then((m) => m.PaginaConvocatoria) },
+          { path: 'convocatorias/:id/postular/:idOferta', title: 'Postular · SGAC', loadComponent: () => import('./paginas/estudiante/postular').then((m) => m.Postular) },
           { path: '', pathMatch: 'full', redirectTo: 'convocatorias' },
         ],
       },

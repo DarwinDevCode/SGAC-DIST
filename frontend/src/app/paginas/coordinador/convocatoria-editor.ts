@@ -109,7 +109,7 @@ import { textoDeRuta } from '../../ui/parametro';
 
         <section class="seccion bloque" aria-labelledby="t-docs">
           <h2 id="t-docs">Documentos</h2>
-          <app-adjunto para="bases" etiqueta="Bases del concurso" formato="PDF" [maximoMb]="5" [archivo]="bases()" [error]="error('bases')" (elegido)="archivo.set($event); corregido('bases')" />
+          <app-adjunto para="bases" etiqueta="Bases del concurso" [formatos]="['PDF']" [maximoMb]="5" [archivo]="bases()" [error]="error('bases')" (elegido)="archivo.set($event); corregido('bases')" />
         </section>
 
         <div class="barra-acciones">

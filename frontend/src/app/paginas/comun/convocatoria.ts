@@ -3,6 +3,7 @@ import { Component, computed, effect, inject, input, untracked } from '@angular/
 import { Router, RouterLink } from '@angular/router';
 import { Consulta } from '../../api/consulta';
 import { ApiConvocatorias } from '../../api/convocatorias';
+import { ApiPostulaciones } from '../../api/postulaciones';
 import { leerProblema } from '../../api/problema';
 import type { Convocatoria } from '../../api/tipos';
 import { descargar } from '../../ui/archivos';
@@ -29,6 +30,7 @@ import { textoDeRuta } from '../../ui/parametro';
           @if (c.etapa === 'BORRADOR') { <a class="btn btn-primario" [routerLink]="[lista, c.id, 'editar']">Editar borrador</a> }
         </div>
       </div>
+      @if (condiciones.datos()?.motivo; as motivo) { <div class="franja tono-info aviso-inscripcion"><app-icono nombre="info" /><p>{{ motivo }}</p></div> }
       <div class="rejilla-principal">
         <div class="pila contenido-max">
           <section class="hoja" aria-labelledby="t-oferta">
@@ -36,7 +38,7 @@ import { textoDeRuta } from '../../ui/parametro';
             <div class="tabla-contenedor">
               <table class="tabla tabla-tarjetas">
                 <caption class="sr-only">Asignaturas de la convocatoria</caption>
-                <thead><tr><th scope="col">Asignatura</th><th scope="col">Modalidad</th><th scope="col" class="num">Horas semanales</th><th scope="col" class="num">Cupos</th></tr></thead>
+                <thead><tr><th scope="col">Asignatura</th><th scope="col">Modalidad</th><th scope="col" class="num">Horas semanales</th><th scope="col" class="num">Cupos</th>@if (admite()) { <th scope="col"><span class="sr-only">Postular</span></th> }</tr></thead>
                 <tbody>
                   @for (o of c.ofertas; track o.id) {
                     <tr>
@@ -44,8 +46,9 @@ import { textoDeRuta } from '../../ui/parametro';
                       <td data-etiqueta="Modalidad">{{ o.modalidad }}</td>
                       <td data-etiqueta="Horas" class="num">{{ o.horasSemanales | number }} h</td>
                       <td data-etiqueta="Cupos" class="num">{{ o.cupos }}</td>
+                      @if (admite()) { <td class="acciones">@if (o.estado === 'ACTIVA') { <a class="btn btn-primario btn-pequeno" [routerLink]="[lista, c.id, 'postular', o.id]" [attr.aria-label]="'Postular a ' + o.asignatura">Postular</a> }</td> }
                     </tr>
-                  } @empty { <tr><td colspan="4" class="texto-sec">Sin asignaturas.</td></tr> }
+                  } @empty { <tr><td colspan="5" class="texto-sec">Sin asignaturas.</td></tr> }
                 </tbody>
               </table>
             </div>
@@ -83,6 +86,7 @@ import { textoDeRuta } from '../../ui/parametro';
     } @else { <app-espera [consulta]="consulta" /> }
   `,
   styles: `
+    .aviso-inscripcion { margin-bottom: var(--e5); }
     .opcional { font-weight: 400; }
     .documentos { font-size: var(--t-dato); }
     .documentos > li { padding-block: 9px; }
@@ -91,9 +95,13 @@ import { textoDeRuta } from '../../ui/parametro';
 export class PaginaConvocatoria {
   readonly id = input('', { transform: textoDeRuta });
   private readonly api = inject(ApiConvocatorias);
+  private readonly postulaciones = inject(ApiPostulaciones);
   private readonly mensajes = inject(Mensajes);
   protected readonly lista = `/${inject(Router).url.split('/')[1]}/convocatorias`;
   protected readonly consulta = new Consulta(() => this.api.obtener(this.id()));
+  /** Si quien consulta es estudiante y la inscripción está abierta, se le indica si puede postular. */
+  protected readonly condiciones = new Consulta(() => this.postulaciones.condiciones(this.id()));
+  protected readonly admite = computed(() => !!this.condiciones.datos() && !this.condiciones.datos()!.motivo);
   /** Las de la convocatoria junto con las demás actividades, en orden. Las que aún no se definen van al final. */
   protected readonly fechas = computed(() => {
     const c = this.consulta.datos();
@@ -102,7 +110,13 @@ export class PaginaConvocatoria {
     return [...propias, ...c.calendario].sort((a, b) => (a.fecha ?? '9').localeCompare(b.fecha ?? '9'));
   });
 
-  constructor() { effect(() => { if (this.id()) untracked(() => this.consulta.cargar()); }); }
+  constructor() {
+    effect(() => { if (this.id()) untracked(() => this.consulta.cargar()); });
+    effect(() => {
+      const abierta = this.consulta.datos()?.etapa === 'INSCRIPCION_ABIERTA';
+      if (abierta && this.lista.startsWith('/estudiante/')) untracked(() => this.condiciones.cargar());
+    });
+  }
 
   protected bajarBases(c: Convocatoria): void {
     this.api.bases(c.id).subscribe({

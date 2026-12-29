@@ -47,7 +47,9 @@ services:
     ports:
       - "${PUERTO_HTTPS:-8443}:8443"
       - "${PUERTO_HTTP:-8088}:8080"
-    volumes: ["tls:/tls:ro"]
+    # Los archivos que se reciben pasan por el disco: en memoria no cabrían los de muchas personas a la vez
+    tmpfs: []
+    volumes: ["tls:/tls:ro", "/tmp"]
     networks: [entrada]
     depends_on:
       llaves: { condition: service_completed_successfully }
@@ -102,7 +104,8 @@ services:
       RABBITMQ_CLAVE: ${RABBITMQ_CLAVE:?Ejecuta infra/preparar.ps1}
       <<: *observabilidad
       SGAC_JWT_CLAVE_PUBLICA: file:/llaves/publica.pem
-    volumes: ["clave-publica:/llaves:ro", "archivos-concurso:/archivos"]
+    tmpfs: []
+    volumes: ["clave-publica:/llaves:ro", "archivos-concurso:/archivos", "/tmp"]
     networks: [servicios, datos-concurso]
     depends_on:
       llaves: { condition: service_completed_successfully }

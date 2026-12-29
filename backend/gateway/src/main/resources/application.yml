@@ -33,4 +33,4 @@ sgac:
         rutas: [sesion, cuentas, docentes, periodos, unidades, carreras, asignaturas, responsables, mantenimiento]
       concurso:
         url: ${SGAC_CONCURSO_URL:http://concurso:8080}
-        rutas: [convocatorias]
+        rutas: [convocatorias, postulaciones]

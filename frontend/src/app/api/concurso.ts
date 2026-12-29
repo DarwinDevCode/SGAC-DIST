@@ -11,7 +11,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["listar"];
+        get: operations["listar_1"];
         put?: never;
         post: operations["crear"];
         delete?: never;
@@ -116,6 +116,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/postulaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listar"];
+        put?: never;
+        post: operations["enviar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/postulaciones/condiciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["condiciones"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/postulaciones/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["obtener_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/postulaciones/{id}/documentos/{idDocumento}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["documento"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -142,10 +206,28 @@ export interface components {
             /** Format: int64 */
             tamano: number;
         };
+        CambioDeEstado: {
+            estado: components["schemas"]["EstadoPostulacion"];
+            /** Format: date-time */
+            fecha: string;
+        };
+        CarreraActiva: {
+            /** Format: int32 */
+            id: number;
+            nombre: string;
+        };
         CierrePropuesto: {
             /** Format: date */
             hasta: string;
             noLaborables: components["schemas"]["DiaNoLaborable"][];
+        };
+        CondicionesDeInscripcion: {
+            carreras: components["schemas"]["CarreraActiva"][];
+            /** Format: int32 */
+            idCarrera: number | null;
+            /** Format: int32 */
+            idPostulacion: number | null;
+            motivo: string | null;
         };
         Convocatoria: {
             bases: components["schemas"]["Bases"];
@@ -174,6 +256,28 @@ export interface components {
             tipo: components["schemas"]["TipoConvocatoria"];
             version: components["schemas"]["VersionNormativa"];
         };
+        DatosDeclarados: {
+            calificacion: number;
+            carrera: string;
+            horasDisponibles: number;
+            porcentajeMalla: number;
+            practicaLaboral: boolean;
+            /** Format: int32 */
+            semestre: number;
+        };
+        DatosPostulacion: {
+            calificacion: number | null;
+            documentos: number[];
+            horasDisponibles: number | null;
+            /** Format: int32 */
+            idCarrera: number | null;
+            /** Format: int32 */
+            idOferta: number;
+            porcentajeMalla: number | null;
+            practicaLaboral: boolean;
+            /** Format: int32 */
+            semestre: number | null;
+        };
         DiaNoLaborable: {
             descripcion: string;
             /** Format: date */
@@ -189,6 +293,16 @@ export interface components {
             obligatorio: boolean;
             /** Format: int32 */
             tamanoMaximoKb: number;
+        };
+        DocumentoPresentado: {
+            estado: components["schemas"]["EstadoDocumento"];
+            /** Format: int32 */
+            id: number;
+            nombre: string;
+            observacion: string | null;
+            /** Format: int64 */
+            tamano: number;
+            tipo: string;
         };
         EdicionActividad: {
             /** Format: date */
@@ -220,7 +334,11 @@ export interface components {
             idModalidad: number | null;
         };
         /** @enum {string} */
+        EstadoDocumento: "PENDIENTE" | "APROBADO" | "OBSERVADO";
+        /** @enum {string} */
         EstadoOferta: "ACTIVA" | "RETIRADA" | "CONSOLIDADA" | "DESIERTA";
+        /** @enum {string} */
+        EstadoPostulacion: "ENVIADA" | "ADMITIDA" | "NO_ADMITIDA" | "DESISTIDA" | "ANULADA" | "CALIFICADA" | "NO_SE_PRESENTO" | "GANADORA" | "NO_GANADORA" | "DESIERTA";
         /** @enum {string} */
         EtapaConvocatoria: "BORRADOR" | "PUBLICADA" | "INSCRIPCION_ABIERTA" | "INSCRIPCION_CERRADA" | "RESULTADOS_PUBLICADOS";
         Modalidad: {
@@ -229,6 +347,7 @@ export interface components {
             /** Format: int32 */
             id: number;
             nombre: string;
+            practicaLaboral: boolean;
         };
         Oferta: {
             asignatura: string;
@@ -251,11 +370,38 @@ export interface components {
             periodos: components["schemas"]["PeriodoDisponible"][];
             version: components["schemas"]["VersionNormativa"];
         };
+        PaginaResumenPostulacion: {
+            contenido: components["schemas"]["ResumenPostulacion"][];
+            /** Format: int32 */
+            pagina: number;
+            /** Format: int32 */
+            tamano: number;
+            /** Format: int64 */
+            total: number;
+        };
         PeriodoDisponible: {
             /** Format: int32 */
             id: number;
             nombre: string;
             vigente: boolean;
+        };
+        Postulacion: {
+            asignatura: string;
+            convocatoria: string;
+            declarados: components["schemas"]["DatosDeclarados"];
+            docente: string | null;
+            documentos: components["schemas"]["DocumentoPresentado"][];
+            /** Format: date-time */
+            enviadaEn: string;
+            estado: components["schemas"]["EstadoPostulacion"];
+            historial: components["schemas"]["CambioDeEstado"][];
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            idConvocatoria: number;
+            /** Format: date */
+            inscripcionHasta: string;
+            motivoEstado: string | null;
         };
         Requisito: {
             descripcion: string;
@@ -288,6 +434,16 @@ export interface components {
             periodo: string;
             tipo: components["schemas"]["TipoConvocatoria"];
         };
+        ResumenPostulacion: {
+            asignatura: string;
+            carrera: string;
+            convocatoria: string;
+            /** Format: date-time */
+            enviadaEn: string;
+            estado: components["schemas"]["EstadoPostulacion"];
+            /** Format: int32 */
+            id: number;
+        };
         /** @enum {string} */
         TipoConvocatoria: "ORDINARIA" | "EXTRAORDINARIA";
         VersionNormativa: {
@@ -309,7 +465,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    listar: {
+    listar_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -560,6 +716,123 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Convocatoria"];
+                };
+            };
+        };
+    };
+    listar: {
+        parameters: {
+            query?: {
+                pagina?: number;
+                tamano?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaginaResumenPostulacion"];
+                };
+            };
+        };
+    };
+    enviar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    archivos?: string[];
+                    datos: components["schemas"]["DatosPostulacion"];
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Postulacion"];
+                };
+            };
+        };
+    };
+    condiciones: {
+        parameters: {
+            query: {
+                idConvocatoria: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CondicionesDeInscripcion"];
+                };
+            };
+        };
+    };
+    obtener_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Postulacion"];
+                };
+            };
+        };
+    };
+    documento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                idDocumento: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
                 };
             };
         };

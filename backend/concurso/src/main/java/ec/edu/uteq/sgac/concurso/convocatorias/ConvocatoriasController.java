@@ -1,19 +1,16 @@
 package ec.edu.uteq.sgac.concurso.convocatorias;
 
 import ec.edu.uteq.sgac.comun.seguridad.UsuarioActual;
+import ec.edu.uteq.sgac.concurso.archivos.Descarga;
 import ec.edu.uteq.sgac.concurso.normativa.DiasLaborables;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
-import org.springframework.core.io.InputStreamResource;
 import org.springframework.core.io.Resource;
-import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -110,9 +107,6 @@ class ConvocatoriasController {
   @PreAuthorize("hasAnyRole('COORDINADOR', 'ESTUDIANTE')")
   @ApiResponse(responseCode = "200", content = @Content(mediaType = "application/pdf", schema = @Schema(type = "string", format = "binary")))
   ResponseEntity<Resource> bases(@PathVariable int id) {
-    var c = consulta.bases(id);
-    return ResponseEntity.ok().contentType(MediaType.parseMediaType(c.tipoMime())).contentLength(c.tamano())
-        .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(c.nombre(), StandardCharsets.UTF_8).build().toString())
-        .body(new InputStreamResource(c.datos()));
+    return Descarga.de(consulta.bases(id));
   }
 }

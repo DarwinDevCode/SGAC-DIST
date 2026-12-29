@@ -62,6 +62,32 @@
         "required" : [ "nombre", "tamano" ],
         "type" : "object"
       },
+      "CambioDeEstado" : {
+        "properties" : {
+          "estado" : {
+            "$ref" : "#/components/schemas/EstadoPostulacion"
+          },
+          "fecha" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "estado", "fecha" ],
+        "type" : "object"
+      },
+      "CarreraActiva" : {
+        "properties" : {
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "nombre" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "nombre" ],
+        "type" : "object"
+      },
       "CierrePropuesto" : {
         "properties" : {
           "hasta" : {
@@ -76,6 +102,29 @@
           }
         },
         "required" : [ "hasta", "noLaborables" ],
+        "type" : "object"
+      },
+      "CondicionesDeInscripcion" : {
+        "properties" : {
+          "carreras" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CarreraActiva"
+            },
+            "type" : "array"
+          },
+          "idCarrera" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "idPostulacion" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "motivo" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "carreras", "idCarrera", "idPostulacion", "motivo" ],
         "type" : "object"
       },
       "Convocatoria" : {
@@ -150,6 +199,68 @@
         "required" : [ "bases", "calendario", "carrera", "etapa", "id", "idCarrera", "idPeriodo", "inscripcionDesde", "inscripcionHasta", "nombre", "ofertas", "oposicionPrevista", "periodo", "publicadaEn", "revision", "tipo", "version" ],
         "type" : "object"
       },
+      "DatosDeclarados" : {
+        "properties" : {
+          "calificacion" : {
+            "type" : "number"
+          },
+          "carrera" : {
+            "type" : "string"
+          },
+          "horasDisponibles" : {
+            "type" : "number"
+          },
+          "porcentajeMalla" : {
+            "type" : "number"
+          },
+          "practicaLaboral" : {
+            "type" : "boolean"
+          },
+          "semestre" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "calificacion", "carrera", "horasDisponibles", "porcentajeMalla", "practicaLaboral", "semestre" ],
+        "type" : "object"
+      },
+      "DatosPostulacion" : {
+        "properties" : {
+          "calificacion" : {
+            "type" : [ "number", "null" ]
+          },
+          "documentos" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array"
+          },
+          "horasDisponibles" : {
+            "type" : [ "number", "null" ]
+          },
+          "idCarrera" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "idOferta" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "porcentajeMalla" : {
+            "type" : [ "number", "null" ]
+          },
+          "practicaLaboral" : {
+            "type" : "boolean"
+          },
+          "semestre" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "required" : [ "calificacion", "documentos", "horasDisponibles", "idCarrera", "idOferta", "porcentajeMalla", "practicaLaboral", "semestre" ],
+        "type" : "object"
+      },
       "DiaNoLaborable" : {
         "properties" : {
           "descripcion" : {
@@ -191,6 +302,32 @@
           }
         },
         "required" : [ "formatos", "id", "nombre", "obligatorio", "tamanoMaximoKb" ],
+        "type" : "object"
+      },
+      "DocumentoPresentado" : {
+        "properties" : {
+          "estado" : {
+            "$ref" : "#/components/schemas/EstadoDocumento"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "observacion" : {
+            "type" : [ "string", "null" ]
+          },
+          "tamano" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "tipo" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "estado", "id", "nombre", "observacion", "tamano", "tipo" ],
         "type" : "object"
       },
       "EdicionActividad" : {
@@ -269,8 +406,16 @@
         "required" : [ "cupos", "horasSemanales", "idAsignatura", "idModalidad" ],
         "type" : "object"
       },
+      "EstadoDocumento" : {
+        "enum" : [ "PENDIENTE", "APROBADO", "OBSERVADO" ],
+        "type" : "string"
+      },
       "EstadoOferta" : {
         "enum" : [ "ACTIVA", "RETIRADA", "CONSOLIDADA", "DESIERTA" ],
+        "type" : "string"
+      },
+      "EstadoPostulacion" : {
+        "enum" : [ "ENVIADA", "ADMITIDA", "NO_ADMITIDA", "DESISTIDA", "ANULADA", "CALIFICADA", "NO_SE_PRESENTO", "GANADORA", "NO_GANADORA", "DESIERTA" ],
         "type" : "string"
       },
       "EtapaConvocatoria" : {
@@ -291,9 +436,12 @@
           },
           "nombre" : {
             "type" : "string"
+          },
+          "practicaLaboral" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "horasMax", "horasMin", "id", "nombre" ],
+        "required" : [ "horasMax", "horasMin", "id", "nombre", "practicaLaboral" ],
         "type" : "object"
       },
       "Oferta" : {
@@ -358,6 +506,30 @@
         "required" : [ "asignaturas", "periodos", "version" ],
         "type" : "object"
       },
+      "PaginaResumenPostulacion" : {
+        "properties" : {
+          "contenido" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ResumenPostulacion"
+            },
+            "type" : "array"
+          },
+          "pagina" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "tamano" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "contenido", "pagina", "tamano", "total" ],
+        "type" : "object"
+      },
       "PeriodoDisponible" : {
         "properties" : {
           "id" : {
@@ -372,6 +544,58 @@
           }
         },
         "required" : [ "id", "nombre", "vigente" ],
+        "type" : "object"
+      },
+      "Postulacion" : {
+        "properties" : {
+          "asignatura" : {
+            "type" : "string"
+          },
+          "convocatoria" : {
+            "type" : "string"
+          },
+          "declarados" : {
+            "$ref" : "#/components/schemas/DatosDeclarados"
+          },
+          "docente" : {
+            "type" : [ "string", "null" ]
+          },
+          "documentos" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DocumentoPresentado"
+            },
+            "type" : "array"
+          },
+          "enviadaEn" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "estado" : {
+            "$ref" : "#/components/schemas/EstadoPostulacion"
+          },
+          "historial" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CambioDeEstado"
+            },
+            "type" : "array"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "idConvocatoria" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "inscripcionHasta" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "motivoEstado" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "asignatura", "convocatoria", "declarados", "docente", "documentos", "enviadaEn", "estado", "historial", "id", "idConvocatoria", "inscripcionHasta", "motivoEstado" ],
         "type" : "object"
       },
       "Requisito" : {
@@ -456,6 +680,32 @@
         "required" : [ "asignaturas", "carrera", "etapa", "id", "idCarrera", "idPeriodo", "inscripcionDesde", "inscripcionHasta", "nombre", "periodo", "tipo" ],
         "type" : "object"
       },
+      "ResumenPostulacion" : {
+        "properties" : {
+          "asignatura" : {
+            "type" : "string"
+          },
+          "carrera" : {
+            "type" : "string"
+          },
+          "convocatoria" : {
+            "type" : "string"
+          },
+          "enviadaEn" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "estado" : {
+            "$ref" : "#/components/schemas/EstadoPostulacion"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "asignatura", "carrera", "convocatoria", "enviadaEn", "estado", "id" ],
+        "type" : "object"
+      },
       "TipoConvocatoria" : {
         "enum" : [ "ORDINARIA", "EXTRAORDINARIA" ],
         "type" : "string"
@@ -512,7 +762,7 @@
   "paths" : {
     "/api/v1/convocatorias" : {
       "get" : {
-        "operationId" : "listar",
+        "operationId" : "listar_1",
         "responses" : {
           "200" : {
             "content" : {
@@ -815,6 +1065,171 @@
           }
         },
         "tags" : [ "Convocatorias" ]
+      }
+    },
+    "/api/v1/postulaciones" : {
+      "get" : {
+        "operationId" : "listar",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "pagina",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "tamano",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaginaResumenPostulacion"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Postulaciones" ]
+      },
+      "post" : {
+        "operationId" : "enviar",
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "archivos" : {
+                    "items" : {
+                      "format" : "binary",
+                      "type" : "string"
+                    },
+                    "type" : "array"
+                  },
+                  "datos" : {
+                    "$ref" : "#/components/schemas/DatosPostulacion"
+                  }
+                },
+                "required" : [ "datos" ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Postulacion"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "Postulaciones" ]
+      }
+    },
+    "/api/v1/postulaciones/condiciones" : {
+      "get" : {
+        "operationId" : "condiciones",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "idConvocatoria",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CondicionesDeInscripcion"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Postulaciones" ]
+      }
+    },
+    "/api/v1/postulaciones/{id}" : {
+      "get" : {
+        "operationId" : "obtener_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Postulacion"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Postulaciones" ]
+      }
+    },
+    "/api/v1/postulaciones/{id}/documentos/{idDocumento}" : {
+      "get" : {
+        "operationId" : "documento",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "idDocumento",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/octet-stream" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Postulaciones" ]
       }
     }
   },

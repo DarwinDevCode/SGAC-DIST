@@ -19,6 +19,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /** Convierte los errores en respuestas RFC 9457 sin exponer detalles internos. */
@@ -69,6 +70,11 @@ public class ManejadorErrores extends ResponseEntityExceptionHandler {
   @Override
   protected ResponseEntity<Object> handleHttpMessageNotReadable(HttpMessageNotReadableException e, HttpHeaders h, HttpStatusCode c, WebRequest r) {
     return ResponseEntity.badRequest().body(problema(HttpStatus.BAD_REQUEST, "La solicitud no tiene el formato esperado.", Map.of()));
+  }
+
+  @Override
+  protected ResponseEntity<Object> handleMaxUploadSizeExceededException(MaxUploadSizeExceededException e, HttpHeaders h, HttpStatusCode c, WebRequest r) {
+    return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE).body(problema(HttpStatus.CONTENT_TOO_LARGE, "Los archivos superan el tamaño permitido.", Map.of()));
   }
 
   private static ResponseEntity<ProblemDetail> respuesta(HttpStatus estado, String detalle, Map<String, String> errores) {

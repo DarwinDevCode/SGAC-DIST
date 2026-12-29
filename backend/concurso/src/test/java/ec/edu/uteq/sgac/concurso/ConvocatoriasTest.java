@@ -4,8 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import ec.edu.uteq.sgac.comun.pruebas.LlavesDePrueba;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -235,15 +233,15 @@ class ConvocatoriasTest extends PruebaDeConcurso {
     System.arraycopy(PDF, 0, grande, 0, PDF.length);
     assertThat(subirBases(id, token, "bases.pdf", grande).error("bases")).contains("5 MB");
     assertThat(subirBases(id, token, "bases.pdf", new byte[0]).estado()).isEqualTo(400);
-    long antes = archivosGuardados();
+    long antes = archivosEn("bases");
     assertThat(subirBases(id, token, "..\\..\\Bases año 2026.pdf", PDF).cuerpo().get("bases").get("nombre").asString()).isEqualTo("Bases año 2026.pdf");
     assertThat(subirBases(id, token, "bases 2.pdf", PDF).estado()).isEqualTo(200);
-    assertThat(archivosGuardados()).as("al reemplazarlas, las anteriores se eliminan").isEqualTo(antes + 1);
+    assertThat(archivosEn("bases")).as("al reemplazarlas, las anteriores se eliminan").isEqualTo(antes + 1);
     var descarga = obtener(RUTA + "/" + id + "/bases", token).original();
     assertThat(descarga.getContentAsByteArray()).isEqualTo(PDF);
     assertThat(descarga.getHeader("Content-Disposition")).startsWith("attachment").contains("bases%202.pdf");
     assertThat(pedir(HttpMethod.DELETE, RUTA + "/" + id, token, null).estado()).isEqualTo(204);
-    assertThat(archivosGuardados()).as("al descartar el borrador, sus bases también").isEqualTo(antes);
+    assertThat(archivosEn("bases")).as("al descartar el borrador, sus bases también").isEqualTo(antes);
     assertThat(obtener(RUTA + "/" + id, token).estado()).isEqualTo(404);
   }
 
@@ -274,15 +272,5 @@ class ConvocatoriasTest extends PruebaDeConcurso {
   @SuppressWarnings("unchecked")
   private static List<Map<String, Object>> ofertas(Map<String, Object> d) {
     return (List<Map<String, Object>>) d.get("ofertas");
-  }
-
-  private static long archivosGuardados() {
-    Path raiz = Path.of("target", "archivos-de-prueba", "bases");
-    if (!Files.exists(raiz)) return 0;
-    try (var s = Files.list(raiz)) {
-      return s.count();
-    } catch (java.io.IOException e) {
-      throw new java.io.UncheckedIOException(e);
-    }
   }
 }
