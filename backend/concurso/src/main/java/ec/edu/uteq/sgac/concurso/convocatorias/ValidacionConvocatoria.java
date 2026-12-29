@@ -54,10 +54,13 @@ class ValidacionConvocatoria {
       var o = d.ofertas().get(i);
       String fila = "ofertas[" + i + "].";
       e.si(o.idAsignatura() == null, fila + "idAsignatura", "Elige la asignatura.")
-          .si(o.idAsignatura() != null && !admitidas.contains(o.idAsignatura()), fila + "idAsignatura", "La asignatura ya no está activa en tu carrera. Quítala o elige otra.")
-          .si(o.idAsignatura() != null && !vistas.add(o.idAsignatura()), fila + "idAsignatura", "La asignatura está repetida.")
-          .si(alPublicar && !conDocente.contains(o.idAsignatura()), fila + "idAsignatura", "No tiene docente responsable en el período. Solicita al administrador que lo asigne.")
           .si(o.cupos() == null || o.cupos() < 1 || o.cupos() > Short.MAX_VALUE, fila + "cupos", "Indica al menos un cupo.");
+      if (o.idAsignatura() != null) {
+        e.si(!admitidas.contains(o.idAsignatura()), fila + "idAsignatura", "La asignatura ya no está activa en tu carrera. Quítala o elige otra.")
+            .si(!vistas.add(o.idAsignatura()), fila + "idAsignatura", "La asignatura está repetida.")
+            .si(alPublicar && d.idPeriodo() != null && !conDocente.contains(o.idAsignatura()), fila + "idAsignatura",
+                "No tiene docente responsable en el período. Solicita al administrador que lo asigne.");
+      }
       Modalidad m = version.modalidades().stream().filter(x -> Objects.equals(x.id(), o.idModalidad())).findFirst().orElse(null);
       e.si(m == null, fila + "idModalidad", "Elige la modalidad.");
       if (m != null) e.si(!horasValidas(o.horasSemanales(), m), fila + "horasSemanales", "Indica entre %s y %s horas.".formatted(texto(m.horasMin()), texto(m.horasMax())));

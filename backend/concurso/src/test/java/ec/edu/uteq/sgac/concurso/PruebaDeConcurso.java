@@ -212,7 +212,7 @@ public abstract class PruebaDeConcurso {
 
   protected Respuesta pedir(HttpMethod metodo, String ruta, String token, Object cuerpo) {
     var s = MockMvcRequestBuilders.request(metodo, ruta).characterEncoding("UTF-8");
-    if (cuerpo != null) s.contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(cuerpo));
+    if (cuerpo != null) s.contentType(MediaType.APPLICATION_JSON).content(cuerpo instanceof String texto ? texto : json.writeValueAsString(cuerpo));
     return ejecutar(s, token);
   }
 

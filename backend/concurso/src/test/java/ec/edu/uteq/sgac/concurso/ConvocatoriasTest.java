@@ -57,6 +57,9 @@ class ConvocatoriasTest extends PruebaDeConcurso {
     var vacia = enviar(RUTA + "/comprobacion?conBases=false", token, Map.of("revision", 0));
     assertThat(vacia.cuerpo().get("errores").propertyNames())
         .containsExactlyInAnyOrder("tipo", "idPeriodo", "ofertas", "inscripcionDesde", "inscripcionHasta", "oposicionPrevista", "bases");
+    var enBlanco = enviar(RUTA + "/comprobacion?conBases=true", token, Map.of("revision", 0, "ofertas", List.of(Map.of()), "calendario", List.of(Map.of())));
+    assertThat(enBlanco.cuerpo().get("errores").propertyNames()).contains("ofertas[0].idAsignatura", "ofertas[0].idModalidad", "ofertas[0].cupos", "calendario[0].nombre", "calendario[0].fecha");
+    assertThat(enviar(RUTA, token, "{\"revision\":0,\"ofertas\":[null]}").estado()).isEqualTo(400);
     assertThat(enviar(RUTA + "/comprobacion?conBases=true", token, edicion(periodo, asignatura)).estado()).isEqualTo(204);
 
     int id = enviar(RUTA, token, Map.of("tipo", "ORDINARIA", "idPeriodo", periodo, "revision", 0)).cuerpo().get("id").asInt();
