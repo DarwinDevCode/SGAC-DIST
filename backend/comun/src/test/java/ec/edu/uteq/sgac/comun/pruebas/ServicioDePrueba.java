@@ -46,7 +46,7 @@ public class ServicioDePrueba {
   }
 
   public String url() {
-    return "http://localhost:" + servidor.getAddress().getPort();
+    return "http://127.0.0.1:" + servidor.getAddress().getPort();
   }
 
   public void responder(int estado, String cuerpo, long demoraMs) {
@@ -58,6 +58,10 @@ public class ServicioDePrueba {
   /** Las siguientes solicitudes se quedan sin respuesta: la conexión se cierra, como al reiniciar el servicio. */
   public void cortar(int solicitudes) {
     porCortar.set(solicitudes);
+  }
+
+  public void detener() {
+    servidor.stop(0);
   }
 
   public int recibidas() {

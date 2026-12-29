@@ -27,6 +27,7 @@ sgac:
     limite-por-usuario: ${SGAC_LIMITE_USUARIO:300}
     limite-por-direccion: ${SGAC_LIMITE_DIRECCION:600}
     limite-de-ingresos: ${SGAC_LIMITE_INGRESOS:120}
+    espera-de-archivos: 30s
     servicios:
       acceso:
         url: ${SGAC_ACCESO_URL:http://acceso:8080}

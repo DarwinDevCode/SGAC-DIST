@@ -43,7 +43,7 @@ infra\republicar.ps1
 | `backend/comun` | Seguridad, errores, eventos y auditoría que comparten los servicios |
 | `backend/gateway` | Única entrada a la API: rutas, límites y *circuit breaker* |
 | `backend/acceso` | Sesión, cuentas, roles y catálogos |
-| `backend/concurso` | Reglamento, convocatorias y sus archivos |
+| `backend/concurso` | Reglamento, convocatorias, postulaciones y sus archivos. Funciona con dos instancias |
 | `backend/avisos` | Avisos a los usuarios. Por ahora los guarda; todavía no hay una pantalla para leerlos |
 | `frontend` | Cliente web en Angular |
 | `contratos` | Descripción de la API y ejemplos de los eventos. Las pruebas comprueban que el código los cumple |
@@ -57,6 +57,7 @@ cd backend; .\mvnw.cmd -T 3 verify          # Java 21; Docker encendido
 cd frontend; npm ci; npm test               # Node 22
 pruebas\distribuidas\incremento-1.ps1       # con el sistema en marcha y datos ficticios
 pruebas\distribuidas\incremento-2.ps1
+pruebas\distribuidas\incremento-3.ps1
 ```
 
 Si cambia la API, `.\mvnw.cmd -pl acceso,concurso -am verify "-Dcontratos.actualizar=true"` actualiza el contrato y `npm run tipos`, en `frontend`, sus tipos.

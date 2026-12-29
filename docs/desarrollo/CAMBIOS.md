@@ -20,6 +20,8 @@ Los documentos de las fases A y B quedaron congelados el 28/12/2026. Cuando una 
 | 28/12/2026 | ~~Una convocatoria se puede publicar aunque la inscripción empiece ese mismo día o antes~~ **Corregida por RN-01:** la inscripción no empieza antes de publicar la convocatoria y dura exactamente los días laborables que fija la versión normativa (`dias_inscripcion`), sin contar los no laborables. Alargarla solo será posible después de publicar, con la prórroga de RF-058 (I4) | La anotación anterior decía que la ERS solo exige que el fin no sea anterior al inicio. Era una lectura incompleta: RN-01 (Art. 12) fija la duración. Corrección del responsable en la revisión del incremento 2 | DIS-01 CU-13 |
 | 28/12/2026 | La lista de convocatorias no se pagina. Las de postulaciones (I3 e I4) se paginan en el servidor desde el principio | Hay pocas convocatorias por período; las postulaciones pueden ser cientos | B1 §4 |
 | 28/12/2026 | «Documento de aprobación», que estaba en el cascarón, no se incluye al preparar la convocatoria | No consta en la ERS ni en el modelo de datos | DIS-04 |
+| 29/12/2026 | Si no se puede conectar con una instancia de Concurso, el *gateway* pasa la solicitud a la otra, sea una consulta o un envío. Si la conexión se corta después, solo repite las consultas | Sin conexión, la solicitud no llegó a ninguna parte y repetirla no duplica nada. Con la conexión ya establecida, un envío pudo haberse registrado | ADR-006, B1 §8 |
+| 29/12/2026 | El *gateway* encuentra las instancias de Concurso por el DNS de Docker, sin un registro de servicios | Agregar o quitar una instancia no requiere cambiar la configuración ni otra pieza que mantener | ADR-006 |
 
 ## Piezas distribuidas: qué necesita el SGAC en producción
 

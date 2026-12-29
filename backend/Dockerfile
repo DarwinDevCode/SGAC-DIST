@@ -21,8 +21,9 @@ COPY --from=capas /capas/snapshot-dependencies/ ./
 COPY --from=capas /capas/application/ ./
 USER sgac
 EXPOSE 8080
+# Los nombres se resuelven de nuevo cada 3 s: así se dejan de usar pronto las instancias detenidas
 ENV TZ=America/Guayaquil \
-    JAVA_TOOL_OPTIONS="-XX:+UseSerialGC -XX:MaxRAMPercentage=60 -Dfile.encoding=UTF-8"
+    JAVA_TOOL_OPTIONS="-XX:+UseSerialGC -XX:MaxRAMPercentage=60 -Dfile.encoding=UTF-8 -Dsun.net.inetaddr.ttl=3"
 HEALTHCHECK --interval=10s --timeout=3s --start-period=90s --retries=6 \
   CMD wget -q -O /dev/null http://localhost:8080/actuator/health/readiness || exit 1
 ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]

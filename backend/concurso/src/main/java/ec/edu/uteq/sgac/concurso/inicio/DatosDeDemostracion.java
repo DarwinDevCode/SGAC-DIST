@@ -27,6 +27,8 @@ class DatosDeDemostracion implements ApplicationRunner {
   @Override
   @Transactional
   public void run(ApplicationArguments args) {
+    // Las dos instancias pueden arrancar a la vez: solo una los crea
+    jdbc.sql("SELECT pg_advisory_xact_lock(hashtext('datos-de-demostracion'))").query((f, i) -> 0).list();
     if (jdbc.sql("SELECT EXISTS (SELECT 1 FROM soporte.resolucion)").query(Boolean.class).single()) return;
     int resolucion = jdbc.sql("INSERT INTO soporte.resolucion (organo, numero, fecha) VALUES ('Consejo Directivo (ficticio)', 'DEMO-001', '2026-10-01') RETURNING id_resolucion")
         .query(Integer.class).single();

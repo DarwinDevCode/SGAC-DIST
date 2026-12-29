@@ -1,23 +1,12 @@
 ﻿# Comprueba las convocatorias entre servicios reales: permisos, Concurso detenido y cambio de carrera de una asignatura ofertada.
 # Usa datos ficticios. Detiene y reanuda RabbitMQ y Concurso de este proyecto y al final borra lo que creó. Tarda cerca de un minuto.
 . "$PSScriptRoot\comun.ps1"
-$creadas = New-Object Collections.Generic.List[int]
 $hoy = Get-Date
 
 function Get-Edicion([int]$Revision, [int]$Periodo, [int]$Asignatura, [int]$Modalidad) {
   @{ tipo = 'EXTRAORDINARIA'; idPeriodo = $Periodo; inscripcionDesde = $hoy.ToString('yyyy-MM-dd'); inscripcionHasta = $cierre
      oposicionPrevista = $hoy.AddDays(20).ToString('yyyy-MM-dd'); calendario = @(); revision = $Revision
      ofertas = @(@{ idAsignatura = $Asignatura; idModalidad = $Modalidad; horasSemanales = 5; cupos = 1 }) }
-}
-
-# Una convocatoria publicada no se puede borrar desde el sistema. Aquí se borran solo las que creó esta prueba
-function Remove-Convocatorias {
-  if (-not $creadas.Count) { return }
-  $ids = $creadas -join ','
-  $claves = (Get-Dato concurso "SELECT clave FROM soporte.archivo JOIN seleccion.convocatoria ON id_archivo = id_archivo_bases WHERE id_convocatoria IN ($ids)") -split "`n"
-  $null = Get-Dato concurso "SET session_replication_role = replica; WITH c AS (DELETE FROM seleccion.convocatoria WHERE id_convocatoria IN ($ids) RETURNING id_archivo_bases), o AS (DELETE FROM seleccion.oferta WHERE id_convocatoria IN ($ids)), m AS (DELETE FROM seleccion.modificacion_convocatoria WHERE id_convocatoria IN ($ids)) DELETE FROM soporte.archivo WHERE id_archivo IN (SELECT id_archivo_bases FROM c)"
-  foreach ($clave in $claves) { if ($clave -match '^bases/[0-9a-f-]{36}$') { docker compose exec -T concurso rm -f "/archivos/$clave" } }
-  $creadas.Clear()
 }
 
 try {

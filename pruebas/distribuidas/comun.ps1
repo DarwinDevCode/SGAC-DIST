@@ -31,7 +31,11 @@ function Wait-Hasta([scriptblock]$Condicion, [int]$Segundos = 45) {
   while ((Get-Date) -lt $fin) { if (& $Condicion) { return $true }; Start-Sleep -Milliseconds 500 }
   return $false
 }
-function Get-Dato([string]$Base, [string]$Sql) { (docker compose exec -T "bd-$Base" psql -U propietario -d $Base -tAc $Sql) -join "`n" }
+function Get-Dato([string]$Base, [string]$Sql) {
+  $filas = docker compose exec -T "bd-$Base" psql -U propietario -d $Base -v ON_ERROR_STOP=1 -tAc $Sql
+  if ($LASTEXITCODE) { throw "La consulta falló en la base $($Base): $Sql" }
+  $filas -join "`n"
+}
 function Invoke-Compose { $anterior = $ErrorActionPreference; $ErrorActionPreference = 'Continue'; docker compose @args 2>&1 | Out-Null; $ErrorActionPreference = $anterior }
 
 # Inicia sesión con una cuenta ficticia y devuelve su token
@@ -45,4 +49,46 @@ function Get-Token([string]$Correo) {
 function Test-Descartes {
   $colas = @(docker compose exec -T rabbitmq rabbitmqctl list_queues -q name messages | Where-Object { $_ -match 'descartes' })
   Assert-Que 'Las colas de descartes están vacías' ($colas.Count -gt 0 -and -not ($colas | Where-Object { $_ -notmatch '\s0$' })) ($colas -join '; ')
+}
+
+# Convocatorias que creó la prueba, para borrarlas al final
+$creadas = New-Object Collections.Generic.List[int]
+
+# Publica una convocatoria con las primeras asignaturas de la carrera y devuelve su detalle. Usa el token del coordinador
+function New-Convocatoria([int]$Asignaturas = 2) {
+  $hoy = (Get-Date).ToString('yyyy-MM-dd')
+  $o = (Invoke-Api GET '/api/v1/convocatorias/opciones').Cuerpo
+  $c = @{ tipo = 'EXTRAORDINARIA'; idPeriodo = ($o.periodos | Where-Object { $_.vigente }).id; inscripcionDesde = $hoy; revision = 0; calendario = @()
+    inscripcionHasta = (Invoke-Api GET "/api/v1/convocatorias/cierre-propuesto?desde=$hoy").Cuerpo.hasta; oposicionPrevista = (Get-Date).AddDays(30).ToString('yyyy-MM-dd')
+    ofertas = @($o.asignaturas | Select-Object -First $Asignaturas | ForEach-Object { @{ idAsignatura = $_.id; idModalidad = $o.version.modalidades[0].id; horasSemanales = 5; cupos = 1 } }) }
+  $r = Invoke-Api POST '/api/v1/convocatorias' $c
+  if ($r.Estado -ne 201) { throw "No se pudo crear la convocatoria: $($r.Estado) $($r.Cuerpo.detail)" }
+  $creadas.Add($r.Cuerpo.id)
+  $ruta = "/api/v1/convocatorias/$($r.Cuerpo.id)"
+  [IO.File]::WriteAllText("$temporal\bases.pdf", '%PDF-1.4 bases de prueba')
+  $c.revision = (Invoke-Api PUT "$ruta/bases" $null @('-F', "archivo=@$temporal\bases.pdf;type=application/pdf")).Cuerpo.revision
+  $r = Invoke-Api POST "$ruta/publicacion" $c
+  if ($r.Estado -ne 200) { throw "No se pudo publicar la convocatoria: $($r.Estado) $($r.Cuerpo.detail)" }
+  $r.Cuerpo
+}
+
+# Una convocatoria publicada no se puede borrar desde el sistema. Aquí se borran solo las que creó la prueba, con sus postulaciones y archivos
+function Remove-Convocatorias {
+  if (-not $creadas.Count) { return }
+  $ids = $creadas -join ','
+  $archivos = "SELECT id_archivo_bases FROM seleccion.convocatoria WHERE id_convocatoria IN ($ids) UNION SELECT d.id_archivo FROM seleccion.documento_postulacion d JOIN seleccion.postulacion USING (id_postulacion) JOIN seleccion.oferta USING (id_oferta) WHERE id_convocatoria IN ($ids)"
+  $claves = @((Get-Dato concurso "SELECT clave FROM soporte.archivo WHERE id_archivo IN ($archivos)") -split "`n" | Where-Object { $_ -match '^[a-z]+/[0-9a-f-]{36}$' })
+  $null = Get-Dato concurso @"
+SET session_replication_role = replica;
+CREATE TEMP TABLE a AS $archivos;
+CREATE TEMP TABLE p AS SELECT id_postulacion FROM seleccion.postulacion JOIN seleccion.oferta USING (id_oferta) WHERE id_convocatoria IN ($ids);
+DELETE FROM seleccion.documento_postulacion WHERE id_postulacion IN (SELECT id_postulacion FROM p);
+DELETE FROM seleccion.postulacion WHERE id_postulacion IN (SELECT id_postulacion FROM p);
+DELETE FROM seleccion.oferta WHERE id_convocatoria IN ($ids);
+DELETE FROM seleccion.modificacion_convocatoria WHERE id_convocatoria IN ($ids);
+DELETE FROM seleccion.convocatoria WHERE id_convocatoria IN ($ids);
+DELETE FROM soporte.archivo WHERE id_archivo IN (SELECT id_archivo_bases FROM a);
+"@
+  if ($claves.Count) { docker compose exec -T -w /archivos concurso rm -f @claves }
+  $creadas.Clear()
 }

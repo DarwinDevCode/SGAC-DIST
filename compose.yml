@@ -96,6 +96,8 @@ services:
     <<: *servicio
     build: { context: backend, args: { MODULO: concurso } }
     image: sgac/concurso
+    # El gateway reparte las solicitudes entre las instancias. Comparten la base y los archivos
+    deploy: { replicas: "${SGAC_CONCURSO_INSTANCIAS:-2}" }
     environment:
       SPRING_PROFILES_ACTIVE: ${SGAC_PERFILES:-}
       BD_CONCURSO_CLAVE: ${BD_CONCURSO_CLAVE:?Ejecuta infra/preparar.ps1}
