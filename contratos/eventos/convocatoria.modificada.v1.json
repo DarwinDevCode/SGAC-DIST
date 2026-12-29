@@ -1,0 +1,15 @@
+{
+  "idEvento": "5d0b7c1e-92fa-4a86-b3c4-0e8d6f1a2b97",
+  "tipo": "convocatoria.modificada",
+  "version": 1,
+  "fechaHora": "2027-01-11T16:05:12-05:00",
+  "productor": "concurso",
+  "secuencia": 65,
+  "datos": {
+    "idConvocatoria": 12,
+    "convocatoria": "Convocatoria ordinaria 2026-2027 (II)",
+    "tipo": "PRORROGA",
+    "detalle": "Fin de inscripción: 15/01/2027",
+    "destinatarios": [7]
+  }
+}

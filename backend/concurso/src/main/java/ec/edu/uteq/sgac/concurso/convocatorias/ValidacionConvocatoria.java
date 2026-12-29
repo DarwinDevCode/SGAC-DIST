@@ -21,7 +21,7 @@ import org.springframework.stereotype.Component;
  * normativa, que no se activa sin ellos (RN-26).
  */
 @Component
-class ValidacionConvocatoria {
+public class ValidacionConvocatoria {
   private static final ZoneId ZONA = ZoneId.of("America/Guayaquil");
   private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
@@ -101,7 +101,7 @@ class ValidacionConvocatoria {
     e.si(true, "inscripcionHasta", "La inscripción debe durar %d días laborables: con este inicio termina el %s.".formatted(duracion, FECHA.format(dias.cierre(desde, duracion).hasta())));
   }
 
-  private static void calendario(Errores e, List<EdicionConvocatoria.Actividad> calendario) {
+  public static void calendario(Errores e, List<EdicionConvocatoria.Actividad> calendario) {
     Set<String> vistas = new HashSet<>();
     for (int i = 0; i < calendario.size(); i++) {
       var a = calendario.get(i);

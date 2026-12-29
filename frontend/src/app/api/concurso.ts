@@ -84,6 +84,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/convocatorias/{id}/anulacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["anular"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/convocatorias/{id}/bases": {
         parameters: {
             query?: never;
@@ -100,6 +116,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/convocatorias/{id}/correccion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["corregir"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/convocatorias/{id}/prorroga": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["prorrogar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/convocatorias/{id}/publicacion": {
         parameters: {
             query?: never;
@@ -110,6 +158,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["publicar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/convocatorias/{id}/retiro": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["retirar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -349,6 +413,9 @@ export interface components {
             fecha: string;
             nombre: string;
         };
+        AnulacionDeConvocatoria: {
+            motivo: string;
+        };
         AsignaturaDisponible: {
             codigo: string;
             /** Format: int32 */
@@ -416,6 +483,7 @@ export interface components {
             inscripcionDesde: string | null;
             /** Format: date */
             inscripcionHasta: string | null;
+            modificaciones: components["schemas"]["ModificacionDeConvocatoria"][];
             nombre: string;
             ofertas: components["schemas"]["Oferta"][];
             /** Format: date */
@@ -434,10 +502,25 @@ export interface components {
             id: number;
             nombre: string;
         };
+        CorreccionDeConvocatoria: {
+            calendario: components["schemas"]["EdicionActividad"][];
+            cupos: components["schemas"]["CuposDeOferta"][];
+            motivo: string;
+            /** Format: date */
+            oposicionPrevista: string;
+            /** Format: int32 */
+            revision: number;
+        };
         CorreccionDeDocumento: {
             formatos: string[];
             /** Format: int32 */
             tamanoMaximoKb: number;
+        };
+        CuposDeOferta: {
+            /** Format: int32 */
+            cupos: number;
+            /** Format: int32 */
+            idOferta: number;
         };
         DatosDeclarados: {
             calificacion: number;
@@ -554,7 +637,7 @@ export interface components {
         /** @enum {string} */
         EstadoPostulacion: "ENVIADA" | "ADMITIDA" | "NO_ADMITIDA" | "DESISTIDA" | "ANULADA" | "CALIFICADA" | "NO_SE_PRESENTO" | "GANADORA" | "NO_GANADORA" | "DESIERTA";
         /** @enum {string} */
-        EtapaConvocatoria: "BORRADOR" | "PUBLICADA" | "INSCRIPCION_ABIERTA" | "INSCRIPCION_CERRADA" | "RESULTADOS_PUBLICADOS";
+        EtapaConvocatoria: "BORRADOR" | "PUBLICADA" | "INSCRIPCION_ABIERTA" | "INSCRIPCION_CERRADA" | "RESULTADOS_PUBLICADOS" | "ANULADA";
         Modalidad: {
             horasMax: number;
             horasMin: number;
@@ -562,6 +645,16 @@ export interface components {
             id: number;
             nombre: string;
             practicaLaboral: boolean;
+        };
+        ModificacionDeConvocatoria: {
+            anterior: string | null;
+            /** Format: int32 */
+            id: number;
+            motivo: string;
+            nuevo: string | null;
+            /** Format: date-time */
+            registradaEn: string;
+            tipo: components["schemas"]["TipoModificacion"];
         };
         Oferta: {
             asignatura: string;
@@ -642,6 +735,11 @@ export interface components {
             /** Format: int32 */
             id: number;
         };
+        Prorroga: {
+            /** Format: date */
+            inscripcionHasta: string;
+            motivo: string;
+        };
         Requisito: {
             descripcion: string;
             /** Format: int32 */
@@ -710,6 +808,11 @@ export interface components {
             /** Format: int32 */
             id: number;
         };
+        RetiroDeAsignatura: {
+            /** Format: int32 */
+            idOferta: number;
+            motivo: string;
+        };
         RevisionDePostulacion: {
             asignatura: string;
             aval: components["schemas"]["AvalDelDocente"];
@@ -734,6 +837,8 @@ export interface components {
         TareaDeRevision: "DOCUMENTOS" | "AVAL" | "ADMISION";
         /** @enum {string} */
         TipoConvocatoria: "ORDINARIA" | "EXTRAORDINARIA";
+        /** @enum {string} */
+        TipoModificacion: "PRORROGA" | "CORRECCION" | "RETIRO" | "ANULACION";
         VersionNormativa: {
             /** Format: int32 */
             diasInscripcion: number;
@@ -931,6 +1036,32 @@ export interface operations {
             };
         };
     };
+    anular: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnulacionDeConvocatoria"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Convocatoria"];
+                };
+            };
+        };
+    };
     bases: {
         parameters: {
             query?: never;
@@ -982,6 +1113,58 @@ export interface operations {
             };
         };
     };
+    corregir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorreccionDeConvocatoria"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Convocatoria"];
+                };
+            };
+        };
+    };
+    prorrogar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Prorroga"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Convocatoria"];
+                };
+            };
+        };
+    };
     publicar: {
         parameters: {
             query?: never;
@@ -994,6 +1177,32 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["EdicionConvocatoria"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Convocatoria"];
+                };
+            };
+        };
+    };
+    retirar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetiroDeAsignatura"];
             };
         };
         responses: {

@@ -1,11 +1,11 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import type { CierrePropuesto, Convocatoria, EdicionConvocatoria, OpcionesConvocatoria, ResumenConvocatoria } from './tipos';
+import type { CierrePropuesto, Convocatoria, CorreccionDeConvocatoria, EdicionConvocatoria, OpcionesConvocatoria, Prorroga, ResumenConvocatoria } from './tipos';
 
 const API = '/api/v1/convocatorias';
 
-/** Convocatorias del servicio Concurso (CU-13, CU-15). */
+/** Convocatorias del servicio Concurso (CU-13 a CU-15). */
 @Injectable({ providedIn: 'root' })
 export class ApiConvocatorias {
   private readonly http = inject(HttpClient);
@@ -26,5 +26,9 @@ export class ApiConvocatorias {
     return this.http.put<Convocatoria>(`${API}/${id}/bases`, cuerpo);
   }
   publicar(id: number, d: EdicionConvocatoria): Observable<Convocatoria> { return this.http.post<Convocatoria>(`${API}/${id}/publicacion`, d); }
+  prorrogar(id: number, d: Prorroga): Observable<Convocatoria> { return this.http.post<Convocatoria>(`${API}/${id}/prorroga`, d); }
+  corregir(id: number, d: CorreccionDeConvocatoria): Observable<Convocatoria> { return this.http.post<Convocatoria>(`${API}/${id}/correccion`, d); }
+  retirar(id: number, idOferta: number, motivo: string): Observable<Convocatoria> { return this.http.post<Convocatoria>(`${API}/${id}/retiro`, { idOferta, motivo }); }
+  anular(id: number, motivo: string): Observable<Convocatoria> { return this.http.post<Convocatoria>(`${API}/${id}/anulacion`, { motivo }); }
   descartar(id: number): Observable<void> { return this.http.delete<void>(`${API}/${id}`); }
 }

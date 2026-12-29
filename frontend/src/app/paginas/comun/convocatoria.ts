@@ -7,16 +7,17 @@ import { ApiPostulaciones } from '../../api/postulaciones';
 import { leerProblema } from '../../api/problema';
 import type { Convocatoria } from '../../api/tipos';
 import { descargar } from '../../ui/archivos';
+import { ModificarConvocatoria } from '../coordinador/modificar-convocatoria';
 import { Espera } from '../../ui/espera';
 import { Icono } from '../../ui/icono';
 import { Insignia } from '../../ui/insignia';
 import { Mensajes } from '../../ui/mensajes';
 import { textoDeRuta } from '../../ui/parametro';
 
-/** Una convocatoria con sus asignaturas, fechas, requisitos y bases (CU-13, CU-15; RF-009, RF-010). */
+/** Una convocatoria con sus asignaturas, fechas, requisitos y bases y los cambios hechos después de publicarla (CU-13 a CU-15; RF-009, RF-010, RF-058). */
 @Component({
   selector: 'app-convocatoria',
-  imports: [RouterLink, DatePipe, DecimalPipe, Insignia, Icono, Espera],
+  imports: [RouterLink, DatePipe, DecimalPipe, Insignia, Icono, Espera, ModificarConvocatoria],
   template: `
     @if (consulta.datos(); as c) {
       <nav class="migas" aria-label="Ubicación"><a [routerLink]="lista">Convocatorias</a> / <span aria-current="page">{{ c.nombre }}</span></nav>
@@ -28,6 +29,11 @@ import { textoDeRuta } from '../../ui/parametro';
         <div class="fila">
           @if (c.bases) { <button type="button" class="btn btn-secundario" (click)="bajarBases(c)"><app-icono nombre="download" />Descargar bases</button> }
           @if (c.etapa === 'BORRADOR') { <a class="btn btn-primario" [routerLink]="[lista, c.id, 'editar']">Editar borrador</a> }
+          @if (modificable()) {
+            <button type="button" class="btn btn-secundario" (click)="modificar.abrir('prorroga')">Prorrogar inscripción</button>
+            <button type="button" class="btn btn-secundario" (click)="modificar.abrir('correccion')">Corregir datos</button>
+            <button type="button" class="btn btn-secundario peligro" (click)="modificar.abrir('anulacion')">Anular</button>
+          }
         </div>
       </div>
       @if (condiciones.datos()?.motivo; as motivo) { <div class="franja tono-info aviso-inscripcion"><app-icono nombre="info" /><p>{{ motivo }}@if (condiciones.datos()!.idPostulacion; as mia) {&ngsp;<a [routerLink]="['/estudiante/postulaciones', mia]">Ver mi postulación</a> }</p></div> }
@@ -38,15 +44,16 @@ import { textoDeRuta } from '../../ui/parametro';
             <div class="tabla-contenedor">
               <table class="tabla tabla-tarjetas">
                 <caption class="sr-only">Asignaturas de la convocatoria</caption>
-                <thead><tr><th scope="col">Asignatura</th><th scope="col">Modalidad</th><th scope="col" class="num">Horas semanales</th><th scope="col" class="num">Cupos</th>@if (admite()) { <th scope="col"><span class="sr-only">Postular</span></th> }</tr></thead>
+                <thead><tr><th scope="col">Asignatura</th><th scope="col">Modalidad</th><th scope="col" class="num">Horas semanales</th><th scope="col" class="num">Cupos</th>@if (admite()) { <th scope="col"><span class="sr-only">Postular</span></th> }@if (modificable()) { <th scope="col"><span class="sr-only">Retirar</span></th> }</tr></thead>
                 <tbody>
                   @for (o of c.ofertas; track o.id) {
                     <tr>
-                      <th scope="row"><div>{{ o.asignatura }}<span class="sub">{{ o.docente ?? 'Sin docente responsable' }}</span></div></th>
+                      <th scope="row"><div>{{ o.asignatura }}<span class="sub">{{ o.estado === 'RETIRADA' ? 'Retirada' : (o.docente ?? 'Sin docente responsable') }}</span></div></th>
                       <td data-etiqueta="Modalidad">{{ o.modalidad }}</td>
                       <td data-etiqueta="Horas" class="num">{{ o.horasSemanales | number }} h</td>
                       <td data-etiqueta="Cupos" class="num">{{ o.cupos }}</td>
                       @if (admite()) { <td class="acciones">@if (o.estado === 'ACTIVA') { <a class="btn btn-primario btn-pequeno" [routerLink]="[lista, c.id, 'postular', o.id]" [attr.aria-label]="'Postular a ' + o.asignatura">Postular</a> }</td> }
+                      @if (modificable()) { <td class="acciones">@if (o.estado === 'ACTIVA') { <button type="button" class="btn btn-texto btn-pequeno" (click)="modificar.abrir('retiro', o)" [attr.aria-label]="'Retirar ' + o.asignatura">Retirar</button> }</td> }
                     </tr>
                   } @empty { <tr><td colspan="5" class="texto-sec">Sin asignaturas.</td></tr> }
                 </tbody>
@@ -69,6 +76,20 @@ import { textoDeRuta } from '../../ui/parametro';
               @for (h of fechas(); track $index) { <dt>{{ h.nombre }}</dt><dd>{{ h.fecha ? (h.fecha | date: 'dd/MM/yyyy') : '—' }}</dd> }
             </dl>
           </section>
+          @if (cambios().length) {
+            <section class="seccion pila-8" aria-labelledby="t-cambios">
+              <h2 id="t-cambios">Cambios</h2>
+              <ul class="lista documentos">
+                @for (m of cambios(); track m.registradaEn) {
+                  <li><div>
+                    <p class="fuerte">{{ tipos[m.tipo] }}<span class="texto-sec opcional">, {{ m.registradaEn | date: 'dd/MM/yyyy' : '-0500' }}</span></p>
+                    @for (v of m.valores; track $index) { <p>{{ v.nuevo ?? v.anterior }}@if (v.nuevo && v.anterior) { <span class="texto-sec pequeno anterior">Antes: {{ v.anterior.slice(v.anterior.lastIndexOf(': ') + 2) }}</span> }</p> }
+                    <p class="texto-sec pequeno">{{ m.motivo }}</p>
+                  </div></li>
+                }
+              </ul>
+            </section>
+          }
           <section class="seccion pila-8" aria-labelledby="t-docs">
             <h2 id="t-docs">Documentos por adjuntar</h2>
             <ul class="lista documentos">
@@ -80,6 +101,7 @@ import { textoDeRuta } from '../../ui/parametro';
           <p class="texto-sec pequeno">{{ c.version.nombre }}</p>
         </div>
       </div>
+      <app-modificar-convocatoria #modificar [convocatoria]="c" (guardada)="consulta.datos.set($event)" />
     } @else if (consulta.estadoError() === 404) {
       <div class="encabezado-vista"><div><h1>Convocatoria no disponible</h1></div></div>
       <div class="vacio"><p>Esta convocatoria no existe o no puedes verla.</p><a class="btn btn-secundario" [routerLink]="lista">Ver convocatorias</a></div>
@@ -88,6 +110,7 @@ import { textoDeRuta } from '../../ui/parametro';
   styles: `
     .aviso-inscripcion { margin-bottom: var(--e5); }
     .opcional { font-weight: 400; }
+    .anterior { display: block; }
     .documentos { font-size: var(--t-dato); }
     .documentos > li { padding-block: 9px; }
   `,
@@ -108,6 +131,19 @@ export class PaginaConvocatoria {
     if (!c) return [];
     const propias = [{ nombre: 'Inicio de inscripción', fecha: c.inscripcionDesde }, { nombre: 'Fin de inscripción', fecha: c.inscripcionHasta }, { nombre: 'Oposición prevista', fecha: c.oposicionPrevista }];
     return [...propias, ...c.calendario].sort((a, b) => (a.fecha ?? '9').localeCompare(b.fecha ?? '9'));
+  });
+
+  protected readonly tipos = { PRORROGA: 'Prórroga', CORRECCION: 'Corrección', RETIRO: 'Asignatura retirada', ANULACION: 'Convocatoria anulada' };
+  protected readonly modificable = computed(() => this.lista.startsWith('/coordinador/') && ['PUBLICADA', 'INSCRIPCION_ABIERTA', 'INSCRIPCION_CERRADA'].includes(this.consulta.datos()?.etapa ?? ''));
+  /** Una corrección deja un registro por cada dato: se muestran juntos. */
+  protected readonly cambios = computed(() => {
+    const grupos = new Map<string, Convocatoria['modificaciones'][number] & { valores: { anterior: string | null; nuevo: string | null }[] }>();
+    for (const m of this.consulta.datos()?.modificaciones ?? []) {
+      const g = grupos.get(m.registradaEn) ?? { ...m, valores: [] };
+      g.valores.push({ anterior: m.anterior, nuevo: m.nuevo });
+      grupos.set(m.registradaEn, g);
+    }
+    return [...grupos.values()];
   });
 
   constructor() {

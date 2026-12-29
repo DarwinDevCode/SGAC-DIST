@@ -10,6 +10,7 @@ export const ESTADOS: Record<string, DefEstado> = {
   'convocatoria.PUBLICADA': { etiqueta: 'Publicada', tono: 'neutro', icono: 'calendar' },
   'convocatoria.INSCRIPCION_ABIERTA': { etiqueta: 'Inscripción abierta', tono: 'info', icono: 'megaphone' },
   'convocatoria.INSCRIPCION_CERRADA': { etiqueta: 'Inscripción cerrada', tono: 'neutro', icono: 'lock' },
+  'convocatoria.ANULADA': { etiqueta: 'Anulada', tono: 'neutro', icono: 'ban' },
   'convocatoria.RESULTADOS_PUBLICADOS': { etiqueta: 'Resultados publicados', tono: 'exito', icono: 'badge-check' },
   'postulacion.ENVIADA': { etiqueta: 'Enviada', tono: 'info', icono: 'send' },
   'postulacion.ADMITIDA': { etiqueta: 'Admitida', tono: 'exito', icono: 'circle-check' },

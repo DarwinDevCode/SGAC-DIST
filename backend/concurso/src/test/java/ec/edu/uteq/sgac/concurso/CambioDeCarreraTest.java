@@ -132,11 +132,7 @@ class CambioDeCarreraTest extends PruebaDeConcurso {
         .param("id", convocatoria.get("id").asInt()).query(String.class).single();
   }
 
-  /** El retiro se construye en el incremento 4; aquí se deja la oferta como quedará. */
   private void retirar(JsonNode convocatoria) {
-    PROPIETARIO.sql("""
-        WITH m AS (INSERT INTO seleccion.modificacion_convocatoria (id_convocatoria, tipo, motivo, id_autor) SELECT :id, 'RETIRO', 'Prueba', id_usuario FROM seguridad.usuario LIMIT 1 RETURNING id_modificacion)
-        UPDATE seleccion.oferta o SET estado = 'RETIRADA', id_modificacion_retiro = m.id_modificacion FROM m WHERE o.id_convocatoria = :id""")
-        .param("id", convocatoria.get("id").asInt()).update();
+    assertThat(enviar("/api/v1/convocatorias/" + convocatoria.get("id").asInt() + "/anulacion", token, Map.of("motivo", "Prueba")).estado()).isEqualTo(200);
   }
 }

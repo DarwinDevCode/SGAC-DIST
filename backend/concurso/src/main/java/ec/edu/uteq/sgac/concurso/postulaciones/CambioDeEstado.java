@@ -24,6 +24,15 @@ public class CambioDeEstado {
     this.bandeja = bandeja;
   }
 
+  /** Al retirar las asignaturas. Devuelve a quiénes afecta; no deja evento porque el aviso es el del retiro (RF-058). */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public List<Integer> anular(List<Integer> ofertas, String motivo) {
+    return jdbc.sql("""
+        UPDATE seleccion.postulacion SET estado = 'ANULADA', motivo_estado = :motivo, revision = revision + 1
+         WHERE id_oferta IN (:ofertas) AND estado NOT IN ('DESISTIDA', 'ANULADA') RETURNING id_estudiante""")
+        .param("motivo", motivo).param("ofertas", ofertas).query(Integer.class).list().stream().distinct().sorted().toList();
+  }
+
   /** Quien llama ya bloqueó la postulación y comprobó que el cambio procede. */
   @Transactional(propagation = Propagation.MANDATORY)
   public void registrar(int id, Estado estado, String motivo) {

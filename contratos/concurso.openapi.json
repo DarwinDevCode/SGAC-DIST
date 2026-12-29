@@ -14,6 +14,15 @@
         "required" : [ "fecha", "nombre" ],
         "type" : "object"
       },
+      "AnulacionDeConvocatoria" : {
+        "properties" : {
+          "motivo" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "motivo" ],
+        "type" : "object"
+      },
       "AsignaturaDisponible" : {
         "properties" : {
           "codigo" : {
@@ -197,6 +206,12 @@
             "format" : "date",
             "type" : [ "string", "null" ]
           },
+          "modificaciones" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ModificacionDeConvocatoria"
+            },
+            "type" : "array"
+          },
           "nombre" : {
             "type" : "string"
           },
@@ -228,7 +243,7 @@
             "$ref" : "#/components/schemas/VersionNormativa"
           }
         },
-        "required" : [ "bases", "calendario", "carrera", "etapa", "id", "idCarrera", "idPeriodo", "inscripcionDesde", "inscripcionHasta", "nombre", "ofertas", "oposicionPrevista", "periodo", "publicadaEn", "revision", "tipo", "version" ],
+        "required" : [ "bases", "calendario", "carrera", "etapa", "id", "idCarrera", "idPeriodo", "inscripcionDesde", "inscripcionHasta", "modificaciones", "nombre", "ofertas", "oposicionPrevista", "periodo", "publicadaEn", "revision", "tipo", "version" ],
         "type" : "object"
       },
       "ConvocatoriaPorRevisar" : {
@@ -250,6 +265,35 @@
         "required" : [ "asignaturas", "id", "nombre" ],
         "type" : "object"
       },
+      "CorreccionDeConvocatoria" : {
+        "properties" : {
+          "calendario" : {
+            "items" : {
+              "$ref" : "#/components/schemas/EdicionActividad"
+            },
+            "type" : "array"
+          },
+          "cupos" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CuposDeOferta"
+            },
+            "type" : "array"
+          },
+          "motivo" : {
+            "type" : "string"
+          },
+          "oposicionPrevista" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "revision" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "calendario", "cupos", "motivo", "oposicionPrevista", "revision" ],
+        "type" : "object"
+      },
       "CorreccionDeDocumento" : {
         "properties" : {
           "formatos" : {
@@ -264,6 +308,20 @@
           }
         },
         "required" : [ "formatos", "tamanoMaximoKb" ],
+        "type" : "object"
+      },
+      "CuposDeOferta" : {
+        "properties" : {
+          "cupos" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "idOferta" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "cupos", "idOferta" ],
         "type" : "object"
       },
       "DatosDeclarados" : {
@@ -572,7 +630,7 @@
         "type" : "string"
       },
       "EtapaConvocatoria" : {
-        "enum" : [ "BORRADOR", "PUBLICADA", "INSCRIPCION_ABIERTA", "INSCRIPCION_CERRADA", "RESULTADOS_PUBLICADOS" ],
+        "enum" : [ "BORRADOR", "PUBLICADA", "INSCRIPCION_ABIERTA", "INSCRIPCION_CERRADA", "RESULTADOS_PUBLICADOS", "ANULADA" ],
         "type" : "string"
       },
       "Modalidad" : {
@@ -595,6 +653,32 @@
           }
         },
         "required" : [ "horasMax", "horasMin", "id", "nombre", "practicaLaboral" ],
+        "type" : "object"
+      },
+      "ModificacionDeConvocatoria" : {
+        "properties" : {
+          "anterior" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "motivo" : {
+            "type" : "string"
+          },
+          "nuevo" : {
+            "type" : [ "string", "null" ]
+          },
+          "registradaEn" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "tipo" : {
+            "$ref" : "#/components/schemas/TipoModificacion"
+          }
+        },
+        "required" : [ "anterior", "id", "motivo", "nuevo", "registradaEn", "tipo" ],
         "type" : "object"
       },
       "Oferta" : {
@@ -815,6 +899,19 @@
         "required" : [ "asignatura", "avalFavorable", "convocatoria", "documentosObservados", "documentosPorRevisar", "enviadaEn", "estado", "estudiante", "id" ],
         "type" : "object"
       },
+      "Prorroga" : {
+        "properties" : {
+          "inscripcionHasta" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "motivo" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "inscripcionHasta", "motivo" ],
+        "type" : "object"
+      },
       "Requisito" : {
         "properties" : {
           "descripcion" : {
@@ -997,6 +1094,19 @@
         "required" : [ "asignatura", "carrera", "convocatoria", "enviadaEn", "estado", "id" ],
         "type" : "object"
       },
+      "RetiroDeAsignatura" : {
+        "properties" : {
+          "idOferta" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "motivo" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "idOferta", "motivo" ],
+        "type" : "object"
+      },
       "RevisionDePostulacion" : {
         "properties" : {
           "asignatura" : {
@@ -1067,6 +1177,10 @@
       },
       "TipoConvocatoria" : {
         "enum" : [ "ORDINARIA", "EXTRAORDINARIA" ],
+        "type" : "string"
+      },
+      "TipoModificacion" : {
+        "enum" : [ "PRORROGA", "CORRECCION", "RETIRO", "ANULACION" ],
         "type" : "string"
       },
       "VersionNormativa" : {
@@ -1320,6 +1434,43 @@
         "tags" : [ "Convocatorias" ]
       }
     },
+    "/api/v1/convocatorias/{id}/anulacion" : {
+      "post" : {
+        "operationId" : "anular",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AnulacionDeConvocatoria"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Convocatoria"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Convocatorias" ]
+      }
+    },
     "/api/v1/convocatorias/{id}/bases" : {
       "get" : {
         "operationId" : "bases",
@@ -1389,6 +1540,80 @@
         "tags" : [ "Convocatorias" ]
       }
     },
+    "/api/v1/convocatorias/{id}/correccion" : {
+      "post" : {
+        "operationId" : "corregir",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CorreccionDeConvocatoria"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Convocatoria"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Convocatorias" ]
+      }
+    },
+    "/api/v1/convocatorias/{id}/prorroga" : {
+      "post" : {
+        "operationId" : "prorrogar",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Prorroga"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Convocatoria"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Convocatorias" ]
+      }
+    },
     "/api/v1/convocatorias/{id}/publicacion" : {
       "post" : {
         "operationId" : "publicar",
@@ -1406,6 +1631,43 @@
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/EdicionConvocatoria"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Convocatoria"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Convocatorias" ]
+      }
+    },
+    "/api/v1/convocatorias/{id}/retiro" : {
+      "post" : {
+        "operationId" : "retirar",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RetiroDeAsignatura"
               }
             }
           },

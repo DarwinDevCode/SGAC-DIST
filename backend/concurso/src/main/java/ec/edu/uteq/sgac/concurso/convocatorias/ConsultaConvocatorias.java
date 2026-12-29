@@ -22,9 +22,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ConsultaConvocatorias {
 
-  /** Las tres del modelo, más la inscripción abierta o cerrada, que depende de la fecha. */
+  /** Las tres del modelo, más la inscripción abierta o cerrada, que depende de la fecha, y anulada, que es no conservar ninguna asignatura. */
   @Schema(name = "EtapaConvocatoria", enumAsRef = true)
-  public enum Etapa { BORRADOR, PUBLICADA, INSCRIPCION_ABIERTA, INSCRIPCION_CERRADA, RESULTADOS_PUBLICADOS }
+  public enum Etapa { BORRADOR, PUBLICADA, INSCRIPCION_ABIERTA, INSCRIPCION_CERRADA, RESULTADOS_PUBLICADOS, ANULADA }
 
   @Schema(name = "TipoConvocatoria", enumAsRef = true)
   public enum Tipo { ORDINARIA, EXTRAORDINARIA }
@@ -40,7 +40,14 @@ public class ConsultaConvocatorias {
   public record Detalle(int id, String nombre, Tipo tipo, Etapa etapa, int idPeriodo, String periodo, int idCarrera, String carrera,
       @Schema(nullable = true) LocalDate inscripcionDesde, @Schema(nullable = true) LocalDate inscripcionHasta, @Schema(nullable = true) LocalDate oposicionPrevista,
       @Schema(nullable = true) OffsetDateTime publicadaEn, Versiones.Version version, List<Oferta> ofertas, List<Actividad> calendario,
-      @Schema(nullable = true) Bases bases, int revision) {}
+      @Schema(nullable = true) Bases bases, List<Modificacion> modificaciones, int revision) {}
+
+  @Schema(name = "TipoModificacion", enumAsRef = true)
+  public enum TipoModificacion { PRORROGA, CORRECCION, RETIRO, ANULACION }
+
+  /** Una corrección que cambia varios datos deja uno por cada dato, con el mismo motivo y la misma hora. */
+  @Schema(name = "ModificacionDeConvocatoria")
+  public record Modificacion(int id, TipoModificacion tipo, String motivo, @Schema(nullable = true) String anterior, @Schema(nullable = true) String nuevo, OffsetDateTime registradaEn) {}
 
   @Schema(name = "EstadoOferta", enumAsRef = true)
   public enum EstadoOferta { ACTIVA, RETIRADA, CONSOLIDADA, DESIERTA }
@@ -60,7 +67,8 @@ public class ConsultaConvocatorias {
 
   private static final String CONVOCATORIAS = """
       SELECT c.id_convocatoria AS id, c.nombre, c.tipo,
-             CASE WHEN e.etapa = 'PUBLICADA' AND soporte.fn_fecha_local() >= c.inscripcion_desde THEN 'INSCRIPCION_ABIERTA' ELSE e.etapa END AS etapa,
+             CASE WHEN c.estado <> 'BORRADOR' AND NOT EXISTS (SELECT 1 FROM seleccion.oferta x WHERE x.id_convocatoria = c.id_convocatoria AND x.estado <> 'RETIRADA') THEN 'ANULADA'
+                  WHEN e.etapa = 'PUBLICADA' AND soporte.fn_fecha_local() >= c.inscripcion_desde THEN 'INSCRIPCION_ABIERTA' ELSE e.etapa END AS etapa,
              c.id_periodo, p.nombre AS periodo, c.id_carrera, k.nombre AS carrera, c.inscripcion_desde, c.inscripcion_hasta, c.oposicion_prevista,
              c.publicada_en, c.id_version, a.nombre_original AS bases, a.tamano_bytes AS tamano_bases, c.id_archivo_bases, c.revision
         FROM seleccion.convocatoria c JOIN seleccion.v_etapa_convocatoria e USING (id_convocatoria)
@@ -104,9 +112,12 @@ public class ConsultaConvocatorias {
          WHERE o.id_convocatoria = :id ORDER BY a.nombre, o.id_oferta""").param("id", id).param("periodo", f.idPeriodo()).query(Oferta.class).list();
     List<Actividad> calendario = jdbc.sql("SELECT nombre, fecha FROM seleccion.actividad_calendario WHERE id_convocatoria = :id ORDER BY fecha, nombre")
         .param("id", id).query(Actividad.class).list();
+    List<Modificacion> modificaciones = jdbc.sql("""
+        SELECT id_modificacion AS id, tipo, motivo, valor_anterior AS anterior, valor_nuevo AS nuevo, registrada_en FROM seleccion.modificacion_convocatoria
+         WHERE id_convocatoria = :id ORDER BY registrada_en DESC, id_modificacion""").param("id", id).query(Modificacion.class).list();
     return new Detalle(f.id(), f.nombre(), f.tipo(), f.etapa(), f.idPeriodo(), f.periodo(), f.idCarrera(), f.carrera(), f.inscripcionDesde(), f.inscripcionHasta(),
         f.oposicionPrevista(), f.publicadaEn(), versiones.obtener(f.idVersion()), ofertas, calendario,
-        f.bases() == null ? null : new Bases(f.bases(), f.tamanoBases()), f.revision());
+        f.bases() == null ? null : new Bases(f.bases(), f.tamanoBases()), modificaciones, f.revision());
   }
 
   @Transactional(readOnly = true)

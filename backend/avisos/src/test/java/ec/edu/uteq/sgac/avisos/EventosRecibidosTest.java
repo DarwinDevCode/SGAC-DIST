@@ -112,6 +112,16 @@ class EventosRecibidosTest {
     assertThat(aviso.get("enlace")).isEqualTo("/estudiante/postulaciones/90");
   }
 
+  @Test
+  @DisplayName("Un cambio en la convocatoria deja un aviso con el dato nuevo")
+  void convocatoriaModificada() {
+    publicar(evento(71, 1, "Estudiante"));
+    var aviso = avisar(Topologia.CONVOCATORIA_MODIFICADA, 71);
+    assertThat(aviso.get("titulo")).isEqualTo("Se prorrogó la inscripción");
+    assertThat(aviso.get("mensaje")).isEqualTo("Convocatoria ordinaria 2026-2027 (II). Fin de inscripción: 15/01/2027.");
+    assertThat(aviso.get("enlace")).isEqualTo("/estudiante/convocatorias/12");
+  }
+
   /** Publica el ejemplo del contrato para esa persona y devuelve su aviso. */
   private Map<String, Object> avisar(String tipo, int destinatario) {
     ObjectNode e = (ObjectNode) json.readTree(Contratos.leer("eventos/" + tipo + ".v1.json"));

@@ -17,6 +17,9 @@ public class RegistroDeAvisos {
 
   public record EstadoCambiado(int idPostulacion, String asignatura, String convocatoria, String estado, List<Integer> destinatarios) {}
 
+  /** @param detalle los valores nuevos o, en un retiro, las asignaturas */
+  public record ConvocatoriaModificada(int idConvocatoria, String convocatoria, String tipo, String detalle, List<Integer> destinatarios) {}
+
   private static final String POSTULACION = "/estudiante/postulaciones/";
 
   private final JdbcClient jdbc;
@@ -50,6 +53,18 @@ public class RegistroDeAvisos {
     };
     String detalle = d.estado().equals("NO_ADMITIDA") ? " Abre la postulación para ver el motivo." : "";
     registrar(evento, d.destinatarios(), titulo, "%s, %s.%s".formatted(d.asignatura(), d.convocatoria(), detalle), POSTULACION + d.idPostulacion());
+  }
+
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void convocatoriaModificada(UUID evento, ConvocatoriaModificada d) {
+    String enlace = "/estudiante/convocatorias/" + d.idConvocatoria();
+    switch (d.tipo()) {
+      case "PRORROGA" -> registrar(evento, d.destinatarios(), "Se prorrogó la inscripción", "%s. %s.".formatted(d.convocatoria(), d.detalle()), enlace);
+      case "CORRECCION" -> registrar(evento, d.destinatarios(), "Cambió una convocatoria", "%s. %s.".formatted(d.convocatoria(), d.detalle()), enlace);
+      case "RETIRO" -> registrar(evento, d.destinatarios(), "Se retiró una asignatura", "%s, %s. Tu postulación quedó anulada.".formatted(d.detalle(), d.convocatoria()), enlace);
+      case "ANULACION" -> registrar(evento, d.destinatarios(), "Se anuló una convocatoria", "%s. Tu postulación quedó anulada.".formatted(d.convocatoria()), enlace);
+      default -> throw new IllegalArgumentException("Modificación sin aviso: " + d.tipo());
+    }
   }
 
   /** Un mismo evento deja como máximo un aviso a cada persona. */
