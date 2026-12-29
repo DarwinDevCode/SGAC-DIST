@@ -43,7 +43,18 @@ export const routes: Routes = [
           { path: 'convocatorias/nueva', title: 'Nueva convocatoria · SGAC', loadComponent: () => import('./paginas/coordinador/convocatoria-editor').then((m) => m.ConvocatoriaEditor) },
           { path: 'convocatorias/:id/editar', title: 'Editar convocatoria · SGAC', loadComponent: () => import('./paginas/coordinador/convocatoria-editor').then((m) => m.ConvocatoriaEditor) },
           { path: 'convocatorias/:id', title: 'Convocatoria · SGAC', loadComponent: () => import('./paginas/comun/convocatoria').then((m) => m.PaginaConvocatoria) },
+          { path: 'postulaciones', title: 'Postulaciones · SGAC', loadComponent: () => import('./paginas/revision/lista').then((m) => m.PorRevisar) },
+          { path: 'postulaciones/:id', title: 'Postulación · SGAC', loadComponent: () => import('./paginas/revision/postulacion').then((m) => m.RevisionPostulacion) },
           { path: '', pathMatch: 'full', redirectTo: 'convocatorias' },
+        ],
+      },
+      {
+        path: 'docente',
+        canActivateChild: [guardaRol('DOCENTE')],
+        children: [
+          { path: 'postulaciones', title: 'Postulaciones · SGAC', loadComponent: () => import('./paginas/revision/lista').then((m) => m.PorRevisar) },
+          { path: 'postulaciones/:id', title: 'Postulación · SGAC', loadComponent: () => import('./paginas/revision/postulacion').then((m) => m.RevisionPostulacion) },
+          { path: '', pathMatch: 'full', redirectTo: 'postulaciones' },
         ],
       },
       {

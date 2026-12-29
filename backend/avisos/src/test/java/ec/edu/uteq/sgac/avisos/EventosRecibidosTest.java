@@ -8,6 +8,7 @@ import ec.edu.uteq.sgac.comun.pruebas.Contratos;
 import ec.edu.uteq.sgac.comun.pruebas.Infraestructura;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -88,6 +89,27 @@ class EventosRecibidosTest {
     assertThat(jdbc.sql("SELECT mensaje FROM soporte.aviso WHERE id_usuario IN (50, 51) ORDER BY id_usuario").query(String.class).list()).hasSize(2).containsOnly(
         "La asignatura Estructuras de Datos cambió de carrera, pero su oferta en la convocatoria Convocatoria ordinaria 2026-2027 (II) quedó con la carrera anterior "
             + "(Ingeniería de Software). Revisa la oferta con el coordinador.");
+  }
+
+  @Test
+  @DisplayName("Un documento observado deja un aviso con el enlace a la postulación")
+  void documentoObservado() {
+    publicar(evento(60, 1, "Estudiante"));
+    var aviso = avisar(Topologia.DOCUMENTO_OBSERVADO, 60);
+    assertThat(aviso.get("titulo")).isEqualTo("Un documento de tu postulación tiene una observación");
+    assertThat(aviso.get("mensaje")).asString().startsWith("Revisa Horario de clases en tu postulación a Estructuras de Datos");
+    assertThat(aviso.get("enlace")).isEqualTo("/estudiante/postulaciones/90");
+    assertThat(aviso.get("correo_estado")).isEqualTo("NO_APLICA");
+  }
+
+  /** Publica el ejemplo del contrato para esa persona y devuelve su aviso. */
+  private Map<String, Object> avisar(String tipo, int destinatario) {
+    ObjectNode e = (ObjectNode) json.readTree(Contratos.leer("eventos/" + tipo + ".v1.json"));
+    e.put("idEvento", UUID.randomUUID().toString());
+    ((ObjectNode) e.get("datos")).putArray("destinatarios").add(destinatario);
+    publicar(tipo, e);
+    return await().atMost(Duration.ofSeconds(10)).until(() -> jdbc.sql("SELECT * FROM soporte.aviso WHERE id_evento = :id").param("id", UUID.fromString(e.get("idEvento").asString()))
+        .query().listOfRows(), l -> !l.isEmpty()).getFirst();
   }
 
   private ObjectNode evento(int id, long secuencia, String nombres) {

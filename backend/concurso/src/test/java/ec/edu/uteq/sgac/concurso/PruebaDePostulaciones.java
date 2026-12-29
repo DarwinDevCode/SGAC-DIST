@@ -1,5 +1,6 @@
 package ec.edu.uteq.sgac.concurso;
 
+import ec.edu.uteq.sgac.comun.pruebas.Contratos;
 import ec.edu.uteq.sgac.comun.pruebas.LlavesDePrueba;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -10,6 +11,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 
 /** Una convocatoria con la inscripción abierta y un estudiante que puede postular. */
 abstract class PruebaDePostulaciones extends PruebaDeConcurso {
@@ -20,6 +22,8 @@ abstract class PruebaDePostulaciones extends PruebaDeConcurso {
   protected int oferta;
   protected int estudiante;
   protected String token;
+  protected String coordinador;
+  protected int docente;
 
   /** Tipo de documento, nombre del archivo y contenido. */
   protected record Archivo(int tipo, String nombre, byte[] contenido) {}
@@ -29,8 +33,11 @@ abstract class PruebaDePostulaciones extends PruebaDeConcurso {
     carrera = carrera();
     int periodo = periodo();
     int[] asignaturas = {asignatura(carrera), asignatura(carrera)};
-    for (int a : asignaturas) responsable(a, periodo, docente());
-    var c = publicada(coordinador(carrera), periodo, asignaturas);
+    docente = docente();
+    responsable(asignaturas[0], periodo, docente);
+    responsable(asignaturas[1], periodo, docente());
+    coordinador = coordinador(carrera);
+    var c = publicada(coordinador, periodo, asignaturas);
     convocatoria = c.get("id").asInt();
     oferta = c.get("ofertas").get(0).get("id").asInt();
     estudiante = estudiante(carrera);
@@ -63,6 +70,18 @@ abstract class PruebaDePostulaciones extends PruebaDeConcurso {
 
   protected void fechas(String desde, String hasta) {
     forzar("UPDATE seleccion.convocatoria SET inscripcion_desde = '%s', inscripcion_hasta = '%s' WHERE id_convocatoria = %d".formatted(desde, hasta, convocatoria));
+  }
+
+  /** Eventos que quedaron en la bandeja de salida, con la forma que recibe Avisos. */
+  protected List<JsonNode> eventos(String tipo, int postulacion) {
+    var datos = PROPIETARIO.sql("SELECT datos->>'datos' FROM soporte.evento WHERE tipo = :tipo AND (datos->'datos'->>'idPostulacion')::integer = :id ORDER BY id_evento")
+        .param("tipo", tipo).param("id", postulacion).query(String.class).list().stream().map(json::readTree).toList();
+    String ejemplo = "eventos/" + tipo + ".v1.json";
+    datos.forEach(d -> {
+      var sobre = (ObjectNode) json.readTree(Contratos.leer(ejemplo));
+      Contratos.comprobarEvento(ejemplo, sobre.set("datos", d).toString());
+    });
+    return datos;
   }
 
   protected Respuesta reemplazar(String quien, int id, int documento, String nombre, byte[] contenido) {

@@ -33,5 +33,5 @@ describe('Guardas', () => {
   it('con el rol correspondiente abre la sección', async () => expect(await abrir('/administrador', sesionDe([ADMINISTRADOR]))).toBe('/administrador'));
   it('con otro rol activo no la abre', async () => expect(await abrir('/administrador', sesionDe([DOCENTE, ADMINISTRADOR]))).toBe('/no-permitido?rol=ADMINISTRADOR&ruta=/administrador'));
   it('con la contraseña restablecida, primero se define una nueva', async () => expect(await abrir('/administrador', sesionDe([ADMINISTRADOR], { debeCambiarClave: true }))).toBe('/cambiar-clave'));
-  it('con sesión no vuelve a mostrar el ingreso', async () => expect(await abrir('/ingresar', sesionDe([DOCENTE]))).toBe('/inicio'));
+  it('con sesión no vuelve a mostrar el ingreso', async () => expect(await abrir('/ingresar', sesionDe([DOCENTE]))).toBe('/docente/postulaciones'));
 });

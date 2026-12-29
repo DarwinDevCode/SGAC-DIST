@@ -1,0 +1,15 @@
+{
+  "idEvento": "5a0d6e3b-96a4-4c7d-8f1e-2b7c9d40e611",
+  "tipo": "documento.observado",
+  "version": 1,
+  "fechaHora": "2027-01-08T10:42:17-05:00",
+  "productor": "concurso",
+  "secuencia": 58,
+  "datos": {
+    "idPostulacion": 90,
+    "asignatura": "Estructuras de Datos",
+    "convocatoria": "Convocatoria ordinaria 2026-2027 (II)",
+    "documentos": ["Horario de clases"],
+    "destinatarios": [7]
+  }
+}

@@ -49,6 +49,19 @@
         "required" : [ "cupos", "nombre" ],
         "type" : "object"
       },
+      "AsignaturaPorRevisar" : {
+        "properties" : {
+          "idOferta" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "nombre" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "idOferta", "nombre" ],
+        "type" : "object"
+      },
       "Bases" : {
         "properties" : {
           "nombre" : {
@@ -199,6 +212,25 @@
         "required" : [ "bases", "calendario", "carrera", "etapa", "id", "idCarrera", "idPeriodo", "inscripcionDesde", "inscripcionHasta", "nombre", "ofertas", "oposicionPrevista", "periodo", "publicadaEn", "revision", "tipo", "version" ],
         "type" : "object"
       },
+      "ConvocatoriaPorRevisar" : {
+        "properties" : {
+          "asignaturas" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AsignaturaPorRevisar"
+            },
+            "type" : "array"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "nombre" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "asignaturas", "id", "nombre" ],
+        "type" : "object"
+      },
       "CorreccionDeDocumento" : {
         "properties" : {
           "formatos" : {
@@ -329,6 +361,39 @@
         "required" : [ "formatos", "id", "nombre", "obligatorio", "tamanoMaximoKb" ],
         "type" : "object"
       },
+      "DocumentoPorRevisar" : {
+        "properties" : {
+          "estado" : {
+            "$ref" : "#/components/schemas/EstadoDocumento"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "observacion" : {
+            "type" : [ "string", "null" ]
+          },
+          "revisadoEn" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "revisor" : {
+            "type" : [ "string", "null" ]
+          },
+          "tamano" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "tipo" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "estado", "id", "nombre", "observacion", "revisadoEn", "revisor", "tamano", "tipo" ],
+        "type" : "object"
+      },
       "DocumentoPresentado" : {
         "properties" : {
           "correccion" : {
@@ -357,6 +422,22 @@
           }
         },
         "required" : [ "correccion", "estado", "id", "nombre", "observacion", "tamano", "tipo" ],
+        "type" : "object"
+      },
+      "DocumentoRevisado" : {
+        "properties" : {
+          "estado" : {
+            "$ref" : "#/components/schemas/EstadoDocumento"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "observacion" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "estado", "id", "observacion" ],
         "type" : "object"
       },
       "EdicionActividad" : {
@@ -535,6 +616,30 @@
         "required" : [ "asignaturas", "periodos", "version" ],
         "type" : "object"
       },
+      "PaginaPostulacionPorRevisar" : {
+        "properties" : {
+          "contenido" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PostulacionPorRevisar"
+            },
+            "type" : "array"
+          },
+          "pagina" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "tamano" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "contenido", "pagina", "tamano", "total" ],
+        "type" : "object"
+      },
       "PaginaResumenPostulacion" : {
         "properties" : {
           "contenido" : {
@@ -628,6 +733,40 @@
           }
         },
         "required" : [ "asignatura", "convocatoria", "declarados", "docente", "documentos", "enviadaEn", "estado", "historial", "id", "idConvocatoria", "inscripcionHasta", "motivoEstado", "puedeDesistir" ],
+        "type" : "object"
+      },
+      "PostulacionPorRevisar" : {
+        "properties" : {
+          "asignatura" : {
+            "type" : "string"
+          },
+          "convocatoria" : {
+            "type" : "string"
+          },
+          "documentosObservados" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "documentosPorRevisar" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "enviadaEn" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "estado" : {
+            "$ref" : "#/components/schemas/EstadoPostulacion"
+          },
+          "estudiante" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "asignatura", "convocatoria", "documentosObservados", "documentosPorRevisar", "enviadaEn", "estado", "estudiante", "id" ],
         "type" : "object"
       },
       "Requisito" : {
@@ -737,6 +876,58 @@
         },
         "required" : [ "asignatura", "carrera", "convocatoria", "enviadaEn", "estado", "id" ],
         "type" : "object"
+      },
+      "RevisionDePostulacion" : {
+        "properties" : {
+          "asignatura" : {
+            "type" : "string"
+          },
+          "convocatoria" : {
+            "type" : "string"
+          },
+          "correo" : {
+            "type" : "string"
+          },
+          "declarados" : {
+            "$ref" : "#/components/schemas/DatosDeclarados"
+          },
+          "docente" : {
+            "type" : [ "string", "null" ]
+          },
+          "documentos" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DocumentoPorRevisar"
+            },
+            "type" : "array"
+          },
+          "enviadaEn" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "estado" : {
+            "$ref" : "#/components/schemas/EstadoPostulacion"
+          },
+          "estudiante" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "inscripcionHasta" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "motivoEstado" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "asignatura", "convocatoria", "correo", "declarados", "docente", "documentos", "enviadaEn", "estado", "estudiante", "id", "inscripcionHasta", "motivoEstado" ],
+        "type" : "object"
+      },
+      "TareaDeRevision" : {
+        "enum" : [ "DOCUMENTOS" ],
+        "type" : "string"
       },
       "TipoConvocatoria" : {
         "enum" : [ "ORDINARIA", "EXTRAORDINARIA" ],
@@ -1203,7 +1394,7 @@
     },
     "/api/v1/postulaciones/{id}" : {
       "get" : {
-        "operationId" : "obtener_1",
+        "operationId" : "obtener_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -1267,7 +1458,7 @@
     },
     "/api/v1/postulaciones/{id}/documentos/{idDocumento}" : {
       "get" : {
-        "operationId" : "documento",
+        "operationId" : "documento_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -1350,6 +1541,204 @@
           }
         },
         "tags" : [ "Postulaciones" ]
+      }
+    },
+    "/api/v1/revision/postulaciones" : {
+      "get" : {
+        "operationId" : "listar_2",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "idConvocatoria",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "idOferta",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "estado",
+          "required" : false,
+          "schema" : {
+            "$ref" : "#/components/schemas/EstadoPostulacion"
+          }
+        }, {
+          "in" : "query",
+          "name" : "tarea",
+          "required" : false,
+          "schema" : {
+            "$ref" : "#/components/schemas/TareaDeRevision"
+          }
+        }, {
+          "in" : "query",
+          "name" : "buscar",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "pagina",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "tamano",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaginaPostulacionPorRevisar"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Revisión de postulaciones" ]
+      }
+    },
+    "/api/v1/revision/postulaciones/convocatorias" : {
+      "get" : {
+        "operationId" : "convocatorias",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ConvocatoriaPorRevisar"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Revisión de postulaciones" ]
+      }
+    },
+    "/api/v1/revision/postulaciones/{id}" : {
+      "get" : {
+        "operationId" : "obtener_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RevisionDePostulacion"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Revisión de postulaciones" ]
+      }
+    },
+    "/api/v1/revision/postulaciones/{id}/documentos" : {
+      "put" : {
+        "operationId" : "revisarDocumentos",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "items" : {
+                  "$ref" : "#/components/schemas/DocumentoRevisado"
+                },
+                "type" : "array"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RevisionDePostulacion"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Revisión de postulaciones" ]
+      }
+    },
+    "/api/v1/revision/postulaciones/{id}/documentos/{idDocumento}" : {
+      "get" : {
+        "operationId" : "documento",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "idDocumento",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/octet-stream" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Revisión de postulaciones" ]
       }
     }
   },

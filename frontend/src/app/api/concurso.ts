@@ -155,7 +155,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["obtener_1"];
+        get: operations["obtener_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -187,7 +187,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["documento"];
+        get: operations["documento_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -206,6 +206,86 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["reemplazar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revision/postulaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listar_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revision/postulaciones/convocatorias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["convocatorias"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revision/postulaciones/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["obtener_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revision/postulaciones/{id}/documentos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["revisarDocumentos"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revision/postulaciones/{id}/documentos/{idDocumento}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["documento"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -231,6 +311,11 @@ export interface components {
         AsignaturaOfertada: {
             /** Format: int32 */
             cupos: number;
+            nombre: string;
+        };
+        AsignaturaPorRevisar: {
+            /** Format: int32 */
+            idOferta: number;
             nombre: string;
         };
         Bases: {
@@ -288,6 +373,12 @@ export interface components {
             tipo: components["schemas"]["TipoConvocatoria"];
             version: components["schemas"]["VersionNormativa"];
         };
+        ConvocatoriaPorRevisar: {
+            asignaturas: components["schemas"]["AsignaturaPorRevisar"][];
+            /** Format: int32 */
+            id: number;
+            nombre: string;
+        };
         CorreccionDeDocumento: {
             formatos: string[];
             /** Format: int32 */
@@ -334,6 +425,19 @@ export interface components {
             /** Format: int32 */
             tamanoMaximoKb: number;
         };
+        DocumentoPorRevisar: {
+            estado: components["schemas"]["EstadoDocumento"];
+            /** Format: int32 */
+            id: number;
+            nombre: string;
+            observacion: string | null;
+            /** Format: date-time */
+            revisadoEn: string | null;
+            revisor: string | null;
+            /** Format: int64 */
+            tamano: number;
+            tipo: string;
+        };
         DocumentoPresentado: {
             correccion: components["schemas"]["CorreccionDeDocumento"];
             estado: components["schemas"]["EstadoDocumento"];
@@ -344,6 +448,12 @@ export interface components {
             /** Format: int64 */
             tamano: number;
             tipo: string;
+        };
+        DocumentoRevisado: {
+            estado: components["schemas"]["EstadoDocumento"];
+            /** Format: int32 */
+            id: number;
+            observacion: string | null;
         };
         EdicionActividad: {
             /** Format: date */
@@ -411,6 +521,15 @@ export interface components {
             periodos: components["schemas"]["PeriodoDisponible"][];
             version: components["schemas"]["VersionNormativa"];
         };
+        PaginaPostulacionPorRevisar: {
+            contenido: components["schemas"]["PostulacionPorRevisar"][];
+            /** Format: int32 */
+            pagina: number;
+            /** Format: int32 */
+            tamano: number;
+            /** Format: int64 */
+            total: number;
+        };
         PaginaResumenPostulacion: {
             contenido: components["schemas"]["ResumenPostulacion"][];
             /** Format: int32 */
@@ -444,6 +563,20 @@ export interface components {
             inscripcionHasta: string;
             motivoEstado: string | null;
             puedeDesistir: boolean;
+        };
+        PostulacionPorRevisar: {
+            asignatura: string;
+            convocatoria: string;
+            /** Format: int32 */
+            documentosObservados: number;
+            /** Format: int32 */
+            documentosPorRevisar: number;
+            /** Format: date-time */
+            enviadaEn: string;
+            estado: components["schemas"]["EstadoPostulacion"];
+            estudiante: string;
+            /** Format: int32 */
+            id: number;
         };
         Requisito: {
             descripcion: string;
@@ -486,6 +619,25 @@ export interface components {
             /** Format: int32 */
             id: number;
         };
+        RevisionDePostulacion: {
+            asignatura: string;
+            convocatoria: string;
+            correo: string;
+            declarados: components["schemas"]["DatosDeclarados"];
+            docente: string | null;
+            documentos: components["schemas"]["DocumentoPorRevisar"][];
+            /** Format: date-time */
+            enviadaEn: string;
+            estado: components["schemas"]["EstadoPostulacion"];
+            estudiante: string;
+            /** Format: int32 */
+            id: number;
+            /** Format: date */
+            inscripcionHasta: string;
+            motivoEstado: string | null;
+        };
+        /** @enum {string} */
+        TareaDeRevision: "DOCUMENTOS";
         /** @enum {string} */
         TipoConvocatoria: "ORDINARIA" | "EXTRAORDINARIA";
         VersionNormativa: {
@@ -834,7 +986,7 @@ export interface operations {
             };
         };
     };
-    obtener_1: {
+    obtener_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -882,7 +1034,7 @@ export interface operations {
             };
         };
     };
-    documento: {
+    documento_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -931,6 +1083,125 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Postulacion"];
+                };
+            };
+        };
+    };
+    listar_2: {
+        parameters: {
+            query?: {
+                idConvocatoria?: number;
+                idOferta?: number;
+                estado?: components["schemas"]["EstadoPostulacion"];
+                tarea?: components["schemas"]["TareaDeRevision"];
+                buscar?: string;
+                pagina?: number;
+                tamano?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaginaPostulacionPorRevisar"];
+                };
+            };
+        };
+    };
+    convocatorias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConvocatoriaPorRevisar"][];
+                };
+            };
+        };
+    };
+    obtener_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RevisionDePostulacion"];
+                };
+            };
+        };
+    };
+    revisarDocumentos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentoRevisado"][];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RevisionDePostulacion"];
+                };
+            };
+        };
+    };
+    documento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                idDocumento: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
                 };
             };
         };

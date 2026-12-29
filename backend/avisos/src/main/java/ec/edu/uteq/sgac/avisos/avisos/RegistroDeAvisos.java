@@ -13,6 +13,10 @@ public class RegistroDeAvisos {
 
   public record CarreraAnterior(String asignatura, String convocatoria, String carreraAnterior, List<Integer> destinatarios) {}
 
+  public record DocumentoObservado(int idPostulacion, String asignatura, String convocatoria, List<String> documentos, List<Integer> destinatarios) {}
+
+  private static final String POSTULACION = "/estudiante/postulaciones/";
+
   private final JdbcClient jdbc;
 
   RegistroDeAvisos(JdbcClient jdbc) {
@@ -23,16 +27,24 @@ public class RegistroDeAvisos {
   public void carreraAnterior(UUID evento, CarreraAnterior d) {
     registrar(evento, d.destinatarios(), "Una asignatura ofertada cambió de carrera", """
         La asignatura %s cambió de carrera, pero su oferta en la convocatoria %s quedó con la carrera anterior (%s). \
-        Revisa la oferta con el coordinador.""".formatted(d.asignatura(), d.convocatoria(), d.carreraAnterior()));
+        Revisa la oferta con el coordinador.""".formatted(d.asignatura(), d.convocatoria(), d.carreraAnterior()), null);
+  }
+
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void documentoObservado(UUID evento, DocumentoObservado d) {
+    boolean uno = d.documentos().size() == 1;
+    registrar(evento, d.destinatarios(), uno ? "Un documento de tu postulación tiene una observación" : "Varios documentos de tu postulación tienen observaciones", """
+        Revisa %s en tu postulación a %s (%s). Puedes reemplazar lo observado mientras la inscripción siga abierta."""
+        .formatted(String.join(", ", d.documentos()), d.asignatura(), d.convocatoria()), POSTULACION + d.idPostulacion());
   }
 
   /** Un mismo evento deja como máximo un aviso a cada persona. */
-  private void registrar(UUID evento, List<Integer> destinatarios, String titulo, String mensaje) {
+  private void registrar(UUID evento, List<Integer> destinatarios, String titulo, String mensaje, String enlace) {
     for (int destinatario : destinatarios) {
       jdbc.sql("""
-          INSERT INTO soporte.aviso (id_evento, id_usuario, titulo, mensaje) VALUES (:evento, :usuario, :titulo, left(:mensaje, 500))
+          INSERT INTO soporte.aviso (id_evento, id_usuario, titulo, mensaje, enlace) VALUES (:evento, :usuario, :titulo, left(:mensaje, 500), :enlace)
           ON CONFLICT (id_evento, id_usuario) DO NOTHING""")
-          .param("evento", evento).param("usuario", destinatario).param("titulo", titulo).param("mensaje", mensaje).update();
+          .param("evento", evento).param("usuario", destinatario).param("titulo", titulo).param("mensaje", mensaje).param("enlace", enlace).update();
     }
   }
 }

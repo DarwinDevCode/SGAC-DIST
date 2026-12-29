@@ -1,0 +1,24 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import type { ConvocatoriaPorRevisar, DocumentoRevisado, PaginaPorRevisar, RevisionDePostulacion } from './tipos';
+
+const API = '/api/v1/revision/postulaciones';
+
+/** Postulaciones a cargo del coordinador o del docente que ingresó (CU-20). */
+@Injectable({ providedIn: 'root' })
+export class ApiRevision {
+  private readonly http = inject(HttpClient);
+
+  /** Los filtros vacíos no se envían. */
+  listar(filtro: Record<string, string | number>): Observable<PaginaPorRevisar> {
+    return this.http.get<PaginaPorRevisar>(API, { params: Object.fromEntries(Object.entries(filtro).filter(([, v]) => v !== '')) });
+  }
+  convocatorias(): Observable<ConvocatoriaPorRevisar[]> { return this.http.get<ConvocatoriaPorRevisar[]>(`${API}/convocatorias`); }
+  obtener(id: string | number): Observable<RevisionDePostulacion> { return this.http.get<RevisionDePostulacion>(`${API}/${id}`); }
+  documento(id: number, idDocumento: number): Observable<Blob> { return this.http.get(`${API}/${id}/documentos/${idDocumento}`, { responseType: 'blob' }); }
+
+  revisarDocumentos(id: number, revisados: DocumentoRevisado[]): Observable<RevisionDePostulacion> {
+    return this.http.put<RevisionDePostulacion>(`${API}/${id}/documentos`, revisados);
+  }
+}
