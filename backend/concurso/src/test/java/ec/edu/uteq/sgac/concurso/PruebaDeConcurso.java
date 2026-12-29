@@ -1,19 +1,26 @@
 package ec.edu.uteq.sgac.concurso;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
+import ec.edu.uteq.sgac.comun.eventos.Topologia;
+import ec.edu.uteq.sgac.comun.pruebas.Contratos;
 import ec.edu.uteq.sgac.comun.pruebas.Infraestructura;
 import ec.edu.uteq.sgac.comun.pruebas.LlavesDePrueba;
 import ec.edu.uteq.sgac.comun.pruebas.ServicioDePrueba;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
+import org.springframework.amqp.core.MessageBuilder;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -30,6 +37,7 @@ import org.springframework.test.web.servlet.request.AbstractMockHttpServletReque
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 /** Base de las pruebas de integración: el servicio completo con PostgreSQL y RabbitMQ reales, y Acceso simulado. */
 @SpringBootTest(properties = "spring.rabbitmq.listener.simple.retry.initial-interval=50ms")
@@ -44,6 +52,7 @@ public abstract class PruebaDeConcurso {
 
   @Autowired protected MockMvc mvc;
   @Autowired protected JsonMapper json;
+  @Autowired protected RabbitTemplate rabbit;
 
   @DynamicPropertySource
   static void entorno(DynamicPropertyRegistry r) {
@@ -149,6 +158,44 @@ public abstract class PruebaDeConcurso {
     var r = enviar("/api/v1/convocatorias/" + b.get("id").asInt() + "/publicacion", token, con(edicion(periodo, asignaturas), "revision", b.get("revision").asInt()));
     assertThat(r.estado()).as(r.cuerpo().toString()).isEqualTo(200);
     return r.cuerpo();
+  }
+
+  // --- Eventos de Acceso ---
+
+  protected static Map<String, Object> datosDeAsignatura(int id, int carrera, String nombre) {
+    return Map.of("idAsignatura", id, "idCarrera", carrera, "codigo", "A", "nombre", nombre, "nivel", 3, "activo", true);
+  }
+
+  protected ObjectNode cuenta(int id, String nombres) {
+    ObjectNode d = (ObjectNode) json.readTree(Contratos.leer("eventos/cuenta.actualizada.v1.json")).get("datos");
+    d.put("idUsuario", id).put("nombres", nombres);
+    d.get("roles").forEach(r -> ((ObjectNode) r).put("idUsuarioRol", numero()));
+    return d;
+  }
+
+  protected void publicarCuenta(int id, long secuencia, String nombres) {
+    enviarEvento(Topologia.CUENTA_ACTUALIZADA, secuencia, cuenta(id, nombres));
+  }
+
+  protected void publicar(String catalogo, long secuencia, Map<String, Object> registro) {
+    enviarEvento(Topologia.CATALOGO_ACTUALIZADO, secuencia, json.valueToTree(Map.of("catalogo", catalogo, "registro", registro)));
+  }
+
+  /** La cola se atiende en orden: cuando llega este evento, los anteriores ya se trataron. */
+  protected void testigo() {
+    int id = numero();
+    publicarCuenta(id, 1, "Testigo");
+    await().atMost(Duration.ofSeconds(10)).until(() -> PROPIETARIO.sql("SELECT EXISTS (SELECT 1 FROM seguridad.usuario WHERE id_usuario = :id)").param("id", id).query(Boolean.class).single());
+  }
+
+  private void enviarEvento(String tipo, long secuencia, JsonNode datos) {
+    enviarEvento(UUID.randomUUID(), tipo, secuencia, datos);
+  }
+
+  protected void enviarEvento(UUID id, String tipo, long secuencia, JsonNode datos) {
+    ObjectNode e = (ObjectNode) json.readTree(Contratos.leer("eventos/cuenta.actualizada.v1.json"));
+    e.put("idEvento", id.toString()).put("tipo", tipo).put("secuencia", secuencia).set("datos", datos);
+    rabbit.send(Topologia.INTERCAMBIO, tipo, MessageBuilder.withBody(e.toString().getBytes(StandardCharsets.UTF_8)).build());
   }
 
   // --- Solicitudes ---

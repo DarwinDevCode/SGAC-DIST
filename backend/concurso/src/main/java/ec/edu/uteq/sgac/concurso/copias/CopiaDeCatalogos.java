@@ -1,6 +1,8 @@
 package ec.edu.uteq.sgac.concurso.copias;
 
+import ec.edu.uteq.sgac.concurso.convocatorias.CambioDeCarrera;
 import java.time.LocalDate;
+import java.util.Optional;
 import org.springframework.jdbc.core.namedparam.SimplePropertySqlParameterSource;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -28,10 +30,12 @@ class CopiaDeCatalogos {
 
   private final JdbcClient jdbc;
   private final JsonMapper json;
+  private final CambioDeCarrera cambioDeCarrera;
 
-  CopiaDeCatalogos(JdbcClient jdbc, JsonMapper json) {
+  CopiaDeCatalogos(JdbcClient jdbc, JsonMapper json, CambioDeCarrera cambioDeCarrera) {
     this.jdbc = jdbc;
     this.json = json;
+    this.cambioDeCarrera = cambioDeCarrera;
   }
 
   /** La condición final de cada consulta descarta un cambio más antiguo que el que ya se aplicó. */
@@ -60,14 +64,25 @@ class CopiaDeCatalogos {
           ON CONFLICT (id_responsable) DO UPDATE SET id_asignatura = excluded.id_asignatura, id_periodo = excluded.id_periodo,
                  id_docente = excluded.id_docente, secuencia_origen = excluded.secuencia_origen
            WHERE t.secuencia_origen < excluded.secuencia_origen""");
-      case "ASIGNATURA" -> guardar(json.treeToValue(c.registro(), Asignatura.class), secuencia, """
-          INSERT INTO academico.asignatura AS t (id_asignatura, id_carrera, codigo, nombre, nivel, activo, secuencia_origen)
-          VALUES (:idAsignatura, :idCarrera, :codigo, :nombre, :nivel, :activo, :secuencia)
-          ON CONFLICT (id_asignatura) DO UPDATE SET id_carrera = excluded.id_carrera, codigo = excluded.codigo, nombre = excluded.nombre,
-                 nivel = excluded.nivel, activo = excluded.activo, secuencia_origen = excluded.secuencia_origen
-           WHERE t.secuencia_origen < excluded.secuencia_origen""");
+      case "ASIGNATURA" -> asignatura(json.treeToValue(c.registro(), Asignatura.class), secuencia);
       default -> throw new IllegalArgumentException("Catálogo no esperado: " + c.catalogo());
     }
+  }
+
+  /**
+   * Bloquea la asignatura antes de cambiarla. Quien registra una oferta bloquea la misma fila, así que la oferta ya ve la
+   * carrera nueva o este método ya ve la oferta.
+   */
+  private void asignatura(Asignatura a, long secuencia) {
+    Optional<Integer> anterior = jdbc.sql("SELECT id_carrera FROM academico.asignatura WHERE id_asignatura = :id FOR UPDATE")
+        .param("id", a.idAsignatura()).query(Integer.class).optional();
+    boolean aplicada = guardar(a, secuencia, """
+        INSERT INTO academico.asignatura AS t (id_asignatura, id_carrera, codigo, nombre, nivel, activo, secuencia_origen)
+        VALUES (:idAsignatura, :idCarrera, :codigo, :nombre, :nivel, :activo, :secuencia)
+        ON CONFLICT (id_asignatura) DO UPDATE SET id_carrera = excluded.id_carrera, codigo = excluded.codigo, nombre = excluded.nombre,
+               nivel = excluded.nivel, activo = excluded.activo, secuencia_origen = excluded.secuencia_origen
+         WHERE t.secuencia_origen < excluded.secuencia_origen""");
+    if (aplicada && anterior.isPresent() && anterior.get() != a.idCarrera()) cambioDeCarrera.informar(a.idAsignatura(), a.idCarrera());
   }
 
   private boolean guardar(Object registro, long secuencia, String consulta) {

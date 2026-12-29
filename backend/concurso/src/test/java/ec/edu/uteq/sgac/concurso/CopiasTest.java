@@ -1,26 +1,15 @@
 package ec.edu.uteq.sgac.concurso;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.awaitility.Awaitility.await;
 
 import ec.edu.uteq.sgac.comun.eventos.Topologia;
-import ec.edu.uteq.sgac.comun.pruebas.Contratos;
 import ec.edu.uteq.sgac.comun.pruebas.LlavesDePrueba;
-import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.util.Map;
-import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.amqp.core.MessageBuilder;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
-import org.springframework.beans.factory.annotation.Autowired;
-import tools.jackson.databind.node.ObjectNode;
 
 /** Copias de Acceso (ADR-005): contrato, orden, repetición y cuentas que aún no llegan. */
 class CopiasTest extends PruebaDeConcurso {
-  @Autowired RabbitTemplate rabbit;
-
   @Test
   @DisplayName("Acepta la cuenta del contrato con sus roles, y un cambio atrasado no reemplaza a uno reciente")
   void cuentas() {
@@ -44,8 +33,8 @@ class CopiasTest extends PruebaDeConcurso {
     int periodo = numero();
     int responsable = numero();
     publicar("RESPONSABLE", 95, Map.of("idResponsable", responsable, "idAsignatura", asignatura, "idPeriodo", periodo, "idDocente", 1));
-    publicar("ASIGNATURA", 94, asignatura(asignatura, carrera, "Nombre nuevo"));
-    publicar("ASIGNATURA", 90, asignatura(asignatura, carrera, "Nombre anterior"));
+    publicar("ASIGNATURA", 94, datosDeAsignatura(asignatura, carrera, "Nombre nuevo"));
+    publicar("ASIGNATURA", 90, datosDeAsignatura(asignatura, carrera, "Nombre anterior"));
     publicar("PERIODO", 93, Map.of("idPeriodo", periodo, "nombre", "P" + periodo, "fechaInicio", "2027-05-01", "fechaFin", "2027-09-30", "vigente", false));
     publicar("CARRERA", 92, Map.of("idCarrera", carrera, "idUnidad", unidad, "codigo", "K", "nombre", "Carrera", "activo", true));
     publicar("UNIDAD", 91, Map.of("idUnidad", unidad, "nombre", "Unidad", "activo", true));
@@ -90,38 +79,6 @@ class CopiasTest extends PruebaDeConcurso {
     assertThat(r.detalle()).startsWith("Tu cuenta es reciente");
     assertThat(obtener("/api/v1/convocatorias", nueva).estado()).as("leer no necesita la copia").isEqualTo(200);
     assertThat(enviar("/api/v1/convocatorias", coordinador(carrera), edicion(periodo)).estado()).isEqualTo(201);
-  }
-
-  private static Map<String, Object> asignatura(int id, int carrera, String nombre) {
-    return Map.of("idAsignatura", id, "idCarrera", carrera, "codigo", "A", "nombre", nombre, "nivel", 3, "activo", true);
-  }
-
-  private ObjectNode cuenta(int id, String nombres) {
-    ObjectNode d = (ObjectNode) json.readTree(Contratos.leer("eventos/cuenta.actualizada.v1.json")).get("datos");
-    d.put("idUsuario", id).put("nombres", nombres);
-    d.get("roles").forEach(r -> ((ObjectNode) r).put("idUsuarioRol", numero()));
-    return d;
-  }
-
-  private void publicarCuenta(int id, long secuencia, String nombres) {
-    enviarEvento(Topologia.CUENTA_ACTUALIZADA, secuencia, cuenta(id, nombres));
-  }
-
-  private void publicar(String catalogo, long secuencia, Map<String, Object> registro) {
-    enviarEvento(Topologia.CATALOGO_ACTUALIZADO, secuencia, json.valueToTree(Map.of("catalogo", catalogo, "registro", registro)));
-  }
-
-  /** La cola se atiende en orden: cuando llega este evento, los anteriores ya se trataron. */
-  private void testigo() {
-    int id = numero();
-    publicarCuenta(id, 1, "Testigo");
-    await().atMost(Duration.ofSeconds(10)).until(() -> PROPIETARIO.sql("SELECT EXISTS (SELECT 1 FROM seguridad.usuario WHERE id_usuario = :id)").param("id", id).query(Boolean.class).single());
-  }
-
-  private void enviarEvento(String tipo, long secuencia, tools.jackson.databind.JsonNode datos) {
-    ObjectNode e = (ObjectNode) json.readTree(Contratos.leer("eventos/cuenta.actualizada.v1.json"));
-    e.put("idEvento", UUID.randomUUID().toString()).put("tipo", tipo).put("secuencia", secuencia).set("datos", datos);
-    rabbit.send(Topologia.INTERCAMBIO, tipo, MessageBuilder.withBody(e.toString().getBytes(StandardCharsets.UTF_8)).build());
   }
 
   private static String texto(String consulta) {

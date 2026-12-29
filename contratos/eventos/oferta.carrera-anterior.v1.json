@@ -1,0 +1,17 @@
+{
+  "idEvento": "0f0c0f52-7a37-4d8f-9d0a-5c1f7f3c2a10",
+  "tipo": "oferta.carrera-anterior",
+  "version": 1,
+  "fechaHora": "2027-01-04T09:16:05-05:00",
+  "productor": "concurso",
+  "secuencia": 12,
+  "datos": {
+    "idOferta": 31,
+    "idAsignatura": 9,
+    "asignatura": "Estructuras de Datos",
+    "idConvocatoria": 7,
+    "convocatoria": "Convocatoria ordinaria 2026-2027 (II)",
+    "carreraAnterior": "Ingeniería de Software",
+    "destinatarios": [3]
+  }
+}

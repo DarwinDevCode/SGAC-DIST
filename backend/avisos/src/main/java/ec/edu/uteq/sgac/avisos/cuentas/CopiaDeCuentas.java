@@ -1,41 +1,26 @@
 package ec.edu.uteq.sgac.avisos.cuentas;
 
-import ec.edu.uteq.sgac.comun.eventos.BandejaEntrada;
-import ec.edu.uteq.sgac.comun.eventos.SobreEvento;
-import ec.edu.uteq.sgac.comun.eventos.Topologia;
-import org.springframework.amqp.core.Message;
-import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.stereotype.Component;
-import tools.jackson.databind.json.JsonMapper;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
-/** Mantiene la copia mínima de las cuentas con los eventos de Acceso (ADR-005). Nadie más la modifica. */
-@Component
-class CopiaDeCuentas {
-  private static final String CONSUMIDOR = "avisos.cuentas";
+/** Copia mínima de las cuentas (ADR-005). El dueño es Acceso y nadie más la modifica. */
+@Repository
+public class CopiaDeCuentas {
 
   /** Solo lo que necesita Avisos; los demás campos del evento se ignoran (RNF-004). */
-  record Cuenta(int idUsuario, String nombres, String apellidos, String correo, String estado) {}
+  public record Cuenta(int idUsuario, String nombres, String apellidos, String correo, String estado) {}
 
-  private final BandejaEntrada bandeja;
   private final JdbcClient jdbc;
-  private final JsonMapper json;
 
-  CopiaDeCuentas(BandejaEntrada bandeja, JdbcClient jdbc, JsonMapper json) {
-    this.bandeja = bandeja;
+  CopiaDeCuentas(JdbcClient jdbc) {
     this.jdbc = jdbc;
-    this.json = json;
   }
 
-  @RabbitListener(queues = Topologia.COLA_AVISOS)
-  void recibir(Message mensaje) {
-    bandeja.recibir(CONSUMIDOR, mensaje.getBody(), this::aplicar);
-  }
-
-  private void aplicar(SobreEvento e) {
-    if (!Topologia.CUENTA_ACTUALIZADA.equals(e.tipo())) throw new IllegalArgumentException("Tipo de evento no esperado: " + e.tipo());
-    Cuenta c = json.treeToValue(e.datos(), Cuenta.class);
-    // La condición final descarta un cambio más antiguo que el que ya se aplicó
+  /** La condición final descarta un cambio más antiguo que el que ya se aplicó. */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void aplicar(Cuenta c, long secuencia) {
     jdbc.sql("""
         INSERT INTO seguridad.usuario AS u (id_usuario, nombres, apellidos, correo, estado, secuencia_origen)
         VALUES (:id, :nombres, :apellidos, :correo, :estado, :secuencia)
@@ -43,6 +28,6 @@ class CopiaDeCuentas {
                estado = excluded.estado, secuencia_origen = excluded.secuencia_origen
          WHERE u.secuencia_origen < excluded.secuencia_origen""")
         .param("id", c.idUsuario()).param("nombres", c.nombres()).param("apellidos", c.apellidos()).param("correo", c.correo())
-        .param("estado", c.estado()).param("secuencia", e.secuencia()).update();
+        .param("estado", c.estado()).param("secuencia", secuencia).update();
   }
 }

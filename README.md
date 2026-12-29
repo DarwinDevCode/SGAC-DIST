@@ -26,6 +26,16 @@ Abre <https://localhost:8443>. El navegador avisa que el certificado no es de co
 
 Para detenerlo, `docker compose down`. Los datos se conservan.
 
+### Actualizar una instalación anterior
+
+`preparar.ps1` agrega a `.env` las variables nuevas sin cambiar las que ya tienes. Los servicios nuevos empiezan sin cuentas ni catálogos: el administrador debe pedir una vez que Acceso los envíe de nuevo.
+
+```powershell
+infra\preparar.ps1
+docker compose up -d --build --wait
+pruebas\distribuidas\republicar.ps1
+```
+
 ## Partes
 
 | Carpeta | Contenido |
@@ -34,7 +44,7 @@ Para detenerlo, `docker compose down`. Los datos se conservan.
 | `backend/gateway` | Única entrada a la API: rutas, límites y *circuit breaker* |
 | `backend/acceso` | Sesión, cuentas, roles y catálogos |
 | `backend/concurso` | Reglamento, convocatorias y sus archivos |
-| `backend/avisos` | Avisos a los usuarios. Por ahora solo mantiene su copia de las cuentas |
+| `backend/avisos` | Avisos a los usuarios. Por ahora los guarda; todavía no hay una pantalla para leerlos |
 | `frontend` | Cliente web en Angular |
 | `contratos` | Descripción de la API y ejemplos de los eventos. Las pruebas comprueban que el código los cumple |
 | `infra` | Nginx, claves, usuarios de las bases y preparación del entorno |
@@ -46,9 +56,10 @@ Para detenerlo, `docker compose down`. Los datos se conservan.
 cd backend; .\mvnw.cmd -T 3 verify          # Java 21; Docker encendido
 cd frontend; npm ci; npm test               # Node 22
 pruebas\distribuidas\incremento-1.ps1       # con el sistema en marcha y datos ficticios
+pruebas\distribuidas\incremento-2.ps1
 ```
 
-Si cambia la API, `.\mvnw.cmd -pl acceso -am verify "-Dcontratos.actualizar=true"` actualiza el contrato y `npm run tipos`, en `frontend`, sus tipos.
+Si cambia la API, `.\mvnw.cmd -pl acceso,concurso -am verify "-Dcontratos.actualizar=true"` actualiza el contrato y `npm run tipos`, en `frontend`, sus tipos.
 
 ## Trazas
 

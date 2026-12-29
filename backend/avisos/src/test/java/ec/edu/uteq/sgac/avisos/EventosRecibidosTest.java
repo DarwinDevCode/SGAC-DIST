@@ -23,7 +23,7 @@ import tools.jackson.databind.node.ObjectNode;
 
 @SpringBootTest(properties = "spring.rabbitmq.listener.simple.retry.initial-interval=50ms")
 @Import(Infraestructura.class)
-class CopiaDeCuentasTest {
+class EventosRecibidosTest {
   @Autowired RabbitTemplate rabbit;
   @Autowired JdbcClient jdbc;
   @Autowired JsonMapper json;
@@ -73,6 +73,23 @@ class CopiaDeCuentasTest {
     assertThat(new String(m.getBody(), StandardCharsets.UTF_8)).isEqualTo("esto no es un evento");
   }
 
+  @Test
+  @DisplayName("El cambio de carrera de una asignatura ofertada deja un aviso a cada administrador, aunque el evento se repita")
+  void carreraAnterior() {
+    ObjectNode e = (ObjectNode) json.readTree(Contratos.leer("eventos/oferta.carrera-anterior.v1.json"));
+    e.put("idEvento", UUID.randomUUID().toString());
+    ((ObjectNode) e.get("datos")).putArray("destinatarios").add(50).add(51);
+    publicar(evento(50, 1, "Uno"));
+    publicar(evento(51, 1, "Otro"));
+    publicar(Topologia.OFERTA_CARRERA_ANTERIOR, e);
+    publicar(Topologia.OFERTA_CARRERA_ANTERIOR, e);
+    publicar(evento(52, 1, "Testigo"));
+    await().until(() -> "Testigo".equals(nombres(52)));
+    assertThat(jdbc.sql("SELECT mensaje FROM soporte.aviso WHERE id_usuario IN (50, 51) ORDER BY id_usuario").query(String.class).list()).hasSize(2).containsOnly(
+        "La asignatura Estructuras de Datos cambió de carrera, pero su oferta en la convocatoria Convocatoria ordinaria 2026-2027 (II) quedó con la carrera anterior "
+            + "(Ingeniería de Software). Revisa la oferta con el coordinador.");
+  }
+
   private ObjectNode evento(int id, long secuencia, String nombres) {
     ObjectNode e = (ObjectNode) json.readTree(Contratos.leer("eventos/cuenta.actualizada.v1.json"));
     e.put("idEvento", UUID.randomUUID().toString()).put("secuencia", secuencia);
@@ -81,7 +98,11 @@ class CopiaDeCuentasTest {
   }
 
   private void publicar(ObjectNode e) {
-    rabbit.send(Topologia.INTERCAMBIO, Topologia.CUENTA_ACTUALIZADA, MessageBuilder.withBody(e.toString().getBytes(StandardCharsets.UTF_8)).build());
+    publicar(Topologia.CUENTA_ACTUALIZADA, e);
+  }
+
+  private void publicar(String tipo, ObjectNode e) {
+    rabbit.send(Topologia.INTERCAMBIO, tipo, MessageBuilder.withBody(e.toString().getBytes(StandardCharsets.UTF_8)).build());
   }
 
   private String nombres(int id) {

@@ -1,0 +1,42 @@
+package ec.edu.uteq.sgac.avisos.eventos;
+
+import ec.edu.uteq.sgac.avisos.avisos.RegistroDeAvisos;
+import ec.edu.uteq.sgac.avisos.cuentas.CopiaDeCuentas;
+import ec.edu.uteq.sgac.comun.eventos.BandejaEntrada;
+import ec.edu.uteq.sgac.comun.eventos.SobreEvento;
+import ec.edu.uteq.sgac.comun.eventos.Topologia;
+import org.springframework.amqp.core.Message;
+import org.springframework.amqp.rabbit.annotation.RabbitListener;
+import org.springframework.stereotype.Component;
+import tools.jackson.databind.json.JsonMapper;
+
+/** Atiende la cola del servicio y entrega cada evento a quien lo trata. */
+@Component
+class EventosRecibidos {
+  private static final String CONSUMIDOR = "avisos";
+
+  private final BandejaEntrada bandeja;
+  private final CopiaDeCuentas cuentas;
+  private final RegistroDeAvisos avisos;
+  private final JsonMapper json;
+
+  EventosRecibidos(BandejaEntrada bandeja, CopiaDeCuentas cuentas, RegistroDeAvisos avisos, JsonMapper json) {
+    this.bandeja = bandeja;
+    this.cuentas = cuentas;
+    this.avisos = avisos;
+    this.json = json;
+  }
+
+  @RabbitListener(queues = Topologia.COLA_AVISOS)
+  void recibir(Message mensaje) {
+    bandeja.recibir(CONSUMIDOR, mensaje.getBody(), this::aplicar);
+  }
+
+  private void aplicar(SobreEvento e) {
+    switch (e.tipo()) {
+      case Topologia.CUENTA_ACTUALIZADA -> cuentas.aplicar(json.treeToValue(e.datos(), CopiaDeCuentas.Cuenta.class), e.secuencia());
+      case Topologia.OFERTA_CARRERA_ANTERIOR -> avisos.carreraAnterior(e.idEvento(), json.treeToValue(e.datos(), RegistroDeAvisos.CarreraAnterior.class));
+      default -> throw new IllegalArgumentException("Tipo de evento no esperado: " + e.tipo());
+    }
+  }
+}

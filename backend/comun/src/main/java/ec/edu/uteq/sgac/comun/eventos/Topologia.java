@@ -21,10 +21,12 @@ public final class Topologia {
 
   public static final String CUENTA_ACTUALIZADA = "cuenta.actualizada";
   public static final String CATALOGO_ACTUALIZADO = "catalogo.actualizado";
+  /** Una asignatura cambió de carrera cuando ya tenía ofertas (B1, diseño de datos, sección 5). */
+  public static final String OFERTA_CARRERA_ANTERIOR = "oferta.carrera-anterior";
 
   /** Cola de cada consumidor y tipos de evento que recibe. */
   private static final Map<String, List<String>> SUSCRIPCIONES = Map.of(
-      COLA_AVISOS, List.of(CUENTA_ACTUALIZADA),
+      COLA_AVISOS, List.of(CUENTA_ACTUALIZADA, OFERTA_CARRERA_ANTERIOR),
       COLA_CONCURSO, List.of(CUENTA_ACTUALIZADA, CATALOGO_ACTUALIZADO));
 
   private Topologia() {}
