@@ -1,4 +1,5 @@
 import type { components } from './acceso';
+import type { components as avisos } from './avisos.esquema';
 import type { components as concurso } from './concurso';
 
 type Esquemas = components['schemas'];
@@ -23,6 +24,9 @@ export type Responsable = Esquemas['Responsable'];
 export type RolAsignado = Esquemas['RolAsignado'];
 export type SesionIniciada = Esquemas['SesionIniciada'];
 export type Unidad = Esquemas['Unidad'];
+
+export type Aviso = avisos['schemas']['Aviso'];
+export type PaginaAvisos = avisos['schemas']['PaginaAviso'];
 
 type Concurso = concurso['schemas'];
 /** El generador pierde el «puede ser nulo» de los campos que son otro tipo. */

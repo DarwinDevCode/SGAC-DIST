@@ -1,0 +1,190 @@
+{
+  "components" : {
+    "schemas" : {
+      "Aviso" : {
+        "properties" : {
+          "creadoEn" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "enlace" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "leido" : {
+            "type" : "boolean"
+          },
+          "mensaje" : {
+            "type" : "string"
+          },
+          "titulo" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "creadoEn", "enlace", "id", "leido", "mensaje", "titulo" ],
+        "type" : "object"
+      },
+      "AvisosSinLeer" : {
+        "properties" : {
+          "cantidad" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "cantidad" ],
+        "type" : "object"
+      },
+      "PaginaAviso" : {
+        "properties" : {
+          "contenido" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Aviso"
+            },
+            "type" : "array"
+          },
+          "pagina" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "tamano" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "contenido", "pagina", "tamano", "total" ],
+        "type" : "object"
+      }
+    },
+    "securitySchemes" : {
+      "token" : {
+        "bearerFormat" : "JWT",
+        "scheme" : "bearer",
+        "type" : "http"
+      }
+    }
+  },
+  "info" : {
+    "title" : "SGAC · avisos",
+    "version" : "v1"
+  },
+  "openapi" : "3.1.0",
+  "paths" : {
+    "/api/v1/avisos" : {
+      "get" : {
+        "operationId" : "listar",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "soloSinLeer",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        }, {
+          "in" : "query",
+          "name" : "pagina",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "tamano",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaginaAviso"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Avisos" ]
+      }
+    },
+    "/api/v1/avisos/lectura" : {
+      "put" : {
+        "operationId" : "leerTodos",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "hasta",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "Avisos" ]
+      }
+    },
+    "/api/v1/avisos/sin-leer" : {
+      "get" : {
+        "operationId" : "sinLeer",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AvisosSinLeer"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Avisos" ]
+      }
+    },
+    "/api/v1/avisos/{id}/lectura" : {
+      "put" : {
+        "operationId" : "leer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "Avisos" ]
+      }
+    }
+  },
+  "security" : [ {
+    "token" : [ ]
+  } ],
+  "servers" : [ {
+    "description" : "Generated server url",
+    "url" : "http://localhost"
+  } ]
+}

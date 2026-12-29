@@ -5,6 +5,7 @@ import type { CodigoRol } from '../sesion/roles';
 import { Sesion } from '../sesion/sesion';
 import { Icono } from '../ui/icono';
 import { MarcaSgac } from '../ui/marca-sgac';
+import { Campana } from './campana';
 import { MenuUsuario } from './menu-usuario';
 import { MENUS } from './menus';
 
@@ -17,7 +18,7 @@ const PREFERENCIA = 'sgac:panel-contraido';
  */
 @Component({
   selector: 'app-marco',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icono, MarcaSgac, MenuUsuario],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icono, MarcaSgac, MenuUsuario, Campana],
   template: `
     <button type="button" class="saltar" (click)="irAlContenido()">Saltar al contenido</button>
     <header>
@@ -31,6 +32,7 @@ const PREFERENCIA = 'sgac:panel-contraido';
       </a>
       <span class="espacio"></span>
       @if (periodo(); as p) { <span class="periodo"><span class="rotulo">Período</span> {{ p }}</span> }
+      <app-campana />
       <app-menu-usuario />
     </header>
     <div class="cuerpo" [class.contraido]="contraido() && !movil()">

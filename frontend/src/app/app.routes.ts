@@ -21,6 +21,7 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', canActivate: [redirigirInicio], children: [] },
       { path: 'inicio', title: 'Mi cuenta · SGAC', loadComponent: () => import('./paginas/comun/mi-cuenta').then((m) => m.MiCuenta) },
+      { path: 'avisos', title: 'Avisos · SGAC', loadComponent: () => import('./paginas/comun/avisos').then((m) => m.PaginaAvisos) },
       { path: 'no-permitido', title: 'Acceso no permitido · SGAC', loadComponent: () => import('./paginas/comun/no-permitido').then((m) => m.NoPermitido) },
       {
         path: 'administrador',
