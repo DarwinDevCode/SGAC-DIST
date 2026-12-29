@@ -1,4 +1,4 @@
-# Imagen de un servicio. Se elige con el argumento MODULO: gateway, acceso, concurso o avisos.
+# Imagen de un servicio. Se elige con el argumento MODULO: gateway, acceso, concurso, ayudantias o avisos.
 
 # Todos los servicios se compilan una sola vez. Las pruebas se ejecutan aparte porque necesitan Docker
 FROM eclipse-temurin:21-jdk-alpine AS compilacion

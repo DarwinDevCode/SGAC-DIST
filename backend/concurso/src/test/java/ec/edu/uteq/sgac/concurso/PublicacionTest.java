@@ -1,6 +1,7 @@
 package ec.edu.uteq.sgac.concurso;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 import ec.edu.uteq.sgac.comun.eventos.Topologia;
 import ec.edu.uteq.sgac.comun.pruebas.Contratos;
@@ -62,6 +63,12 @@ class PublicacionTest extends PruebaDeSeleccion {
     assertThat(datos.get("ofertas").get(0).get("postulaciones").valueStream().map(p -> p.get("id").asInt() + " " + p.get("estado").asString())).containsExactly(gana + " GANADORA", sigue + " NO_GANADORA");
     assertThat(publicar(coordinador, resolucion("R-" + convocatoria)).detalle()).isEqualTo("Los resultados ya se publicaron.");
     assertThat(eventos()).hasSize(1);
+    String administrador = LlavesDePrueba.token(persona("ADMINISTRADOR", null), "ADMINISTRADOR");
+    String publicado = "SELECT count(*) FROM soporte.evento WHERE tipo = '%s' AND id_entidad = %d AND procesado_en IS NOT NULL".formatted(Topologia.RESULTADOS_PUBLICADOS, convocatoria);
+    await().until(() -> PROPIETARIO.sql(publicado).query(Integer.class).single() == 1);
+    assertThat(enviar("/api/v1/convocatorias/resultados/republicacion", coordinador, null).estado()).isEqualTo(403);
+    assertThat(enviar("/api/v1/convocatorias/resultados/republicacion", administrador, null).cuerpo().get("eventos").asInt()).isPositive();
+    assertThat(eventos()).as("es el mismo evento").hasSize(1);
   }
 
   @Test

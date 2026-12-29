@@ -65,6 +65,15 @@ public class Publicacion {
     bandeja.registrar(Topologia.RESULTADOS_PUBLICADOS, "seleccion.convocatoria", id, new Resultados(id, c.nombre(), c.idCarrera(), c.idPeriodo(), version(c.idVersion()), ofertas(id)));
   }
 
+  /**
+   * Envía de nuevo los eventos ya publicados. Conservan su identificador: quien ya los aplicó los ignora y quien perdió datos los recupera.
+   * Devuelve cuántos son.
+   */
+  @Transactional
+  public int republicar() {
+    return jdbc.sql("UPDATE soporte.evento SET procesado_en = NULL WHERE tipo = :tipo AND procesado_en IS NOT NULL").param("tipo", Topologia.RESULTADOS_PUBLICADOS).update();
+  }
+
   private void comprobar(int id, Fila c) {
     if (c.estado().equals("BORRADOR")) throw ReglaException.conflicto("La convocatoria aún es un borrador.");
     if (c.estado().equals("RESULTADOS_PUBLICADOS")) throw ReglaException.conflicto("Los resultados ya se publicaron.");

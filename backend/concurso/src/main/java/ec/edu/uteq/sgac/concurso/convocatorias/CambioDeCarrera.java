@@ -1,5 +1,6 @@
 package ec.edu.uteq.sgac.concurso.convocatorias;
 
+import ec.edu.uteq.sgac.comun.copias.CambioDeAsignatura;
 import ec.edu.uteq.sgac.comun.eventos.BandejaSalida;
 import ec.edu.uteq.sgac.comun.eventos.Topologia;
 import ec.edu.uteq.sgac.concurso.cuentas.Administradores;
@@ -14,7 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
  * antes de que el cambio llegue aquí. En ese caso no se deshace nada: se avisa a los administradores para que lo revisen.
  */
 @Component
-public class CambioDeCarrera {
+public class CambioDeCarrera implements CambioDeAsignatura {
 
   /** @param carrera la de la convocatoria, que es la que tenía la asignatura al ofertarla */
   private record Oferta(int idOferta, int idAsignatura, String asignatura, int idConvocatoria, String convocatoria, String carrera) {}
@@ -38,6 +39,7 @@ public class CambioDeCarrera {
     return jdbc.sql("SELECT EXISTS (SELECT 1 FROM seleccion.oferta WHERE id_asignatura = :id)").param("id", idAsignatura).query(Boolean.class).single();
   }
 
+  @Override
   @Transactional(propagation = Propagation.MANDATORY)
   public void informar(int idAsignatura, int idCarreraNueva) {
     List<Oferta> ofertas = jdbc.sql("""

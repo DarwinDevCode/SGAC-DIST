@@ -68,6 +68,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/convocatorias/resultados/republicacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["republicar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/convocatorias/{id}": {
         parameters: {
             query?: never;
@@ -1222,6 +1238,10 @@ export interface components {
             integrantes: components["schemas"]["DesignadoDeComision"][];
             resolucion: components["schemas"]["Resolucion"];
         };
+        RepublicacionDeResultados: {
+            /** Format: int32 */
+            eventos: number;
+        };
         Requisito: {
             descripcion: string;
             /** Format: int32 */
@@ -1469,6 +1489,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["OpcionesConvocatoria"];
+                };
+            };
+        };
+    };
+    republicar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RepublicacionDeResultados"];
                 };
             };
         };

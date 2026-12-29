@@ -1,14 +1,12 @@
-package ec.edu.uteq.sgac.concurso.copias;
+package ec.edu.uteq.sgac.comun.copias;
 
 import java.time.LocalDate;
 import java.util.List;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Copia de las cuentas con sus roles, y de quiénes son docentes o estudiantes. El dueño es Acceso. */
-@Repository
 class CopiaDeCuentas {
 
   record Cuenta(int idUsuario, String titulo, String nombres, String apellidos, String correo, String estado,

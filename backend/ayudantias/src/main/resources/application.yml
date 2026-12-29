@@ -1,0 +1,25 @@
+spring:
+  application.name: ayudantias
+  config.import: classpath:sgac-comun.yml
+  datasource:
+    url: jdbc:postgresql://${BD_AYUDANTIAS_HOST:bd-ayudantias}:5432/ayudantias
+    username: ${BD_AYUDANTIAS_USUARIO:ayudantias}
+    password: ${BD_AYUDANTIAS_CLAVE}
+  flyway:
+    url: ${spring.datasource.url}
+    user: ${BD_AYUDANTIAS_PROPIETARIO:propietario}
+    password: ${BD_AYUDANTIAS_PROPIETARIO_CLAVE}
+  rabbitmq:
+    host: ${RABBITMQ_HOST:rabbitmq}
+    username: ${RABBITMQ_USUARIO}
+    password: ${RABBITMQ_CLAVE}
+
+# Sin base no se atiende; sin RabbitMQ sí, porque los eventos esperan en la cola o en la bandeja de salida
+management.endpoint.health.group.readiness.include: readinessState,db
+
+sgac:
+  seguridad.clave-publica: ${SGAC_JWT_CLAVE_PUBLICA}
+  eventos.publica: true
+  acceso:
+    url: ${SGAC_ACCESO_URL:http://acceso:8080}
+    espera: 2s

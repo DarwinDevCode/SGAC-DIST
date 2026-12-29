@@ -18,6 +18,7 @@ public final class Topologia {
   public static final String DESCARTES = ".descartes";
   public static final String COLA_AVISOS = "sgac.avisos";
   public static final String COLA_CONCURSO = "sgac.concurso";
+  public static final String COLA_AYUDANTIAS = "sgac.ayudantias";
   /** Trabajo de Concurso en segundo plano, que se reparten sus instancias (RNF-022). */
   public static final String COLA_DOCUMENTOS = "sgac.concurso.documentos";
 
@@ -43,6 +44,7 @@ public final class Topologia {
       COLA_AVISOS, List.of(CUENTA_ACTUALIZADA, OFERTA_CARRERA_ANTERIOR, DOCUMENTO_OBSERVADO, POSTULACION_ESTADO_CAMBIADO, OPOSICION_CITADA, CONVOCATORIA_MODIFICADA,
           RESULTADOS_PUBLICADOS, ALERTA_OPERACION),
       COLA_CONCURSO, List.of(CUENTA_ACTUALIZADA, CATALOGO_ACTUALIZADO),
+      COLA_AYUDANTIAS, List.of(CUENTA_ACTUALIZADA, CATALOGO_ACTUALIZADO, RESULTADOS_PUBLICADOS),
       COLA_DOCUMENTOS, List.of(ACTA_PEDIDA));
 
   private Topologia() {}

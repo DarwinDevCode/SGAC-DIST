@@ -62,6 +62,7 @@ public abstract class PruebaDeConcurso {
   static void entorno(DynamicPropertyRegistry r) {
     r.add("sgac.acceso.url", ACCESO::url);
     r.add("sgac.avisos.url", AVISOS::url);
+    r.add("sgac.ayudantias.url", ACCESO::url);
     r.add("sgac.acceso.espera", () -> "500ms");
     r.add("sgac.concurso.archivos", () -> Path.of("target", "archivos-de-prueba").toAbsolutePath().toString());
   }

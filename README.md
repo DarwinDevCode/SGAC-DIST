@@ -28,7 +28,7 @@ Para detenerlo, `docker compose down`. Los datos se conservan.
 
 ### Actualizar una instalación anterior
 
-`preparar.ps1` agrega a `.env` las variables nuevas sin cambiar las que ya tienes. Los servicios nuevos empiezan sin cuentas ni catálogos: el administrador debe pedir una vez que Acceso los envíe de nuevo.
+`preparar.ps1` agrega a `.env` las variables nuevas sin cambiar las que ya tienes. Los servicios nuevos empiezan sin cuentas, catálogos ni resultados: el administrador debe pedir una vez que se envíen de nuevo.
 
 ```powershell
 infra\preparar.ps1
@@ -65,10 +65,10 @@ Los administradores reciben un aviso cuando un servicio deja de responder o cuan
 
 ```powershell
 docker compose exec rabbitmq rabbitmqctl list_queues name messages
-docker compose logs --since 24h avisos concurso | Select-String ERROR
+docker compose logs --since 24h avisos concurso ayudantias | Select-String ERROR
 ```
 
-Si faltan cuentas o catálogos, `infra\republicar.ps1` los envía de nuevo. Cuando esté resuelto, vacía la cola que se avisó:
+Si faltan cuentas, catálogos o resultados, `infra\republicar.ps1` los envía de nuevo. Cuando esté resuelto, vacía la cola que se avisó:
 
 ```powershell
 docker compose exec rabbitmq rabbitmqctl purge_queue sgac.avisos.descartes
@@ -81,7 +81,8 @@ docker compose exec rabbitmq rabbitmqctl purge_queue sgac.avisos.descartes
 | `backend/comun` | Seguridad, errores, eventos y auditoría que comparten los servicios |
 | `backend/gateway` | Única entrada a la API: rutas, límites y *circuit breaker* |
 | `backend/acceso` | Sesión, cuentas, roles y catálogos |
-| `backend/concurso` | Reglamento, convocatorias, postulaciones, revisión y admisión. También vigila los demás servicios. Funciona con dos instancias |
+| `backend/concurso` | Reglamento, convocatorias, postulaciones, revisión, calificación, actas y resultados. También vigila los demás servicios. Funciona con dos instancias |
+| `backend/ayudantias` | Ayudantías designadas y su seguimiento. Por ahora recibe los resultados publicados |
 | `backend/avisos` | Avisos a los usuarios y su bandeja |
 | `frontend` | Cliente web en Angular |
 | `contratos` | Descripción de la API y ejemplos de los eventos. Las pruebas comprueban que el código los cumple |
@@ -102,7 +103,7 @@ pruebas\distribuidas\respaldo.ps1            # en un ambiente aparte: copia, bor
 
 `pruebas\carga\carga.ps1` mide las postulaciones con 350 cuentas ficticias en un ambiente aparte, que elimina al terminar. Detén antes el sistema con `docker compose stop`. Los resultados están en [MEDICIONES](docs/desarrollo/MEDICIONES.md).
 
-Si cambia la API, `.\mvnw.cmd -pl acceso,concurso,avisos -am verify "-Dcontratos.actualizar=true"` actualiza el contrato y `npm run tipos`, en `frontend`, sus tipos.
+Si cambia la API, `.\mvnw.cmd -pl acceso,concurso,ayudantias,avisos -am verify "-Dcontratos.actualizar=true"` actualiza el contrato y `npm run tipos`, en `frontend`, sus tipos.
 
 ## Trazas
 

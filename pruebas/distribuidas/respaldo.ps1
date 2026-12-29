@@ -33,11 +33,11 @@ try {
 
   Write-Host 'Respaldo con el sistema en marcha'
   $antes = @{}
-  foreach ($b in 'acceso', 'concurso', 'avisos') { $antes[$b] = Get-Conteo $b }
+  foreach ($b in 'acceso', 'concurso', 'ayudantias', 'avisos') { $antes[$b] = Get-Conteo $b }
   $huellas = Get-Huellas
   & "$raiz\infra\respaldar.ps1" -Destino $copias
   $copia = (Get-ChildItem $copias -Directory | Select-Object -Last 1).FullName
-  Assert-Que 'La copia tiene las tres bases, los archivos y sus huellas' (@(Get-ChildItem $copia -File).Count -eq 5)
+  Assert-Que 'La copia tiene las cuatro bases, los archivos y sus huellas' (@(Get-ChildItem $copia -File).Count -eq 6)
   Assert-Que 'El sistema siguió atendiendo' ((Invoke-Api GET '/api/v1/postulaciones').Estado -eq 200)
 
   Write-Host 'Se pierden todos los datos y se restaura la copia'
@@ -47,7 +47,7 @@ try {
   $null = Invoke-Api POST '/api/v1/asignaturas' @{ idCarrera = $sof.id; codigo = 'POST-1'; nombre = 'Posterior a la copia'; nivel = 1 }
   Invoke-Compose down -v
   & "$raiz\infra\restaurar.ps1" -Copia $copia -SinPreguntar
-  foreach ($b in 'acceso', 'concurso', 'avisos') { Assert-Que "La base de $b tiene lo mismo que antes" ((Get-Conteo $b) -eq $antes[$b]) (Compare-Object ($antes[$b] -split "`n") ((Get-Conteo $b) -split "`n") | Out-String) }
+  foreach ($b in 'acceso', 'concurso', 'ayudantias', 'avisos') { Assert-Que "La base de $b tiene lo mismo que antes" ((Get-Conteo $b) -eq $antes[$b]) (Compare-Object ($antes[$b] -split "`n") ((Get-Conteo $b) -split "`n") | Out-String) }
   Assert-Que 'Los archivos son idénticos' ((Get-Huellas) -eq $huellas -and $huellas)
 
   Write-Host 'El sistema restaurado sigue trabajando'

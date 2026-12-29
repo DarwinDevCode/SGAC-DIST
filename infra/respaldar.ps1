@@ -16,9 +16,9 @@ function Invoke-Paso([string]$Que, [string[]]$Parametros) {
   if ($LASTEXITCODE) { throw "$Que falló: $($salida -join ' ')" }
 }
 
-# Acceso va al final porque numera los eventos: si las otras copias fueran posteriores, tomarían por antiguos los que envíe al restaurarse.
+# Quien envía eventos va después de quien los recibe: si la copia de quien recibe fuera posterior, tomaría por antiguos los que se envíen al restaurarse.
 # Los archivos van después de las bases: así todo documento registrado está en la copia
-foreach ($base in 'avisos', 'concurso', 'acceso') {
+foreach ($base in 'avisos', 'ayudantias', 'concurso', 'acceso') {
   Invoke-Paso "La copia de $base" @('exec', '-T', "bd-$base", 'pg_dump', '-U', 'propietario', '-Fc', '-f', '/tmp/copia.dump', $base)
   Invoke-Paso "La copia de $base" @('cp', "bd-$($base):/tmp/copia.dump", "$parcial\$base.dump")
   Invoke-Paso 'La limpieza' @('exec', '-T', "bd-$base", 'rm', '/tmp/copia.dump')

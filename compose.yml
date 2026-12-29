@@ -115,6 +115,24 @@ services:
       bd-concurso: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }
 
+  ayudantias:
+    <<: *servicio
+    build: { context: backend, args: { MODULO: ayudantias } }
+    image: sgac/ayudantias
+    environment:
+      BD_AYUDANTIAS_CLAVE: ${BD_AYUDANTIAS_CLAVE:?Ejecuta infra/preparar.ps1}
+      BD_AYUDANTIAS_PROPIETARIO_CLAVE: ${BD_AYUDANTIAS_PROPIETARIO_CLAVE:?Ejecuta infra/preparar.ps1}
+      RABBITMQ_USUARIO: ${RABBITMQ_USUARIO:-sgac}
+      RABBITMQ_CLAVE: ${RABBITMQ_CLAVE:?Ejecuta infra/preparar.ps1}
+      <<: *observabilidad
+      SGAC_JWT_CLAVE_PUBLICA: file:/llaves/publica.pem
+    volumes: ["clave-publica:/llaves:ro"]
+    networks: [servicios, datos-ayudantias]
+    depends_on:
+      llaves: { condition: service_completed_successfully }
+      bd-ayudantias: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+
   avisos:
     <<: *servicio
     build: { context: backend, args: { MODULO: avisos } }
@@ -165,6 +183,21 @@ services:
       - datos-concurso:/var/lib/postgresql
       - ./infra/postgres/crear-usuario.sh:/docker-entrypoint-initdb.d/crear-usuario.sh:ro
     networks: [datos-concurso]
+    healthcheck: *salud-bd
+
+  bd-ayudantias:
+    <<: *base
+    environment:
+      POSTGRES_DB: ayudantias
+      POSTGRES_USER: propietario
+      POSTGRES_PASSWORD: ${BD_AYUDANTIAS_PROPIETARIO_CLAVE:?Ejecuta infra/preparar.ps1}
+      USUARIO_SERVICIO: ayudantias
+      CLAVE_SERVICIO: ${BD_AYUDANTIAS_CLAVE:?Ejecuta infra/preparar.ps1}
+      TZ: America/Guayaquil
+    volumes:
+      - datos-ayudantias:/var/lib/postgresql
+      - ./infra/postgres/crear-usuario.sh:/docker-entrypoint-initdb.d/crear-usuario.sh:ro
+    networks: [datos-ayudantias]
     healthcheck: *salud-bd
 
   bd-avisos:
@@ -220,6 +253,8 @@ networks:
     internal: true
   datos-concurso:
     internal: true
+  datos-ayudantias:
+    internal: true
   datos-avisos:
     internal: true
 
@@ -227,6 +262,7 @@ volumes:
   datos-acceso:
   datos-concurso:
   archivos-concurso:
+  datos-ayudantias:
   datos-avisos:
   datos-rabbitmq:
   datos-observabilidad:

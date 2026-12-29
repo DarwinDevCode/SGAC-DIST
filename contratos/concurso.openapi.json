@@ -1666,6 +1666,16 @@
         "required" : [ "integrantes", "resolucion" ],
         "type" : "object"
       },
+      "RepublicacionDeResultados" : {
+        "properties" : {
+          "eventos" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "eventos" ],
+        "type" : "object"
+      },
       "Requisito" : {
         "properties" : {
           "descripcion" : {
@@ -2166,6 +2176,24 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/OpcionesConvocatoria"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Convocatorias" ]
+      }
+    },
+    "/api/v1/convocatorias/resultados/republicacion" : {
+      "post" : {
+        "operationId" : "republicar",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RepublicacionDeResultados"
                 }
               }
             },

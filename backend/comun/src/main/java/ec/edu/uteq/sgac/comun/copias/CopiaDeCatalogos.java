@@ -1,18 +1,15 @@
-package ec.edu.uteq.sgac.concurso.copias;
+package ec.edu.uteq.sgac.comun.copias;
 
-import ec.edu.uteq.sgac.concurso.convocatorias.CambioDeCarrera;
 import java.time.LocalDate;
 import java.util.Optional;
 import org.springframework.jdbc.core.namedparam.SimplePropertySqlParameterSource;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Copia de los catálogos académicos. El dueño es Acceso. */
-@Repository
 class CopiaDeCatalogos {
   private static final String SECUENCIA = "secuencia";
 
@@ -30,12 +27,12 @@ class CopiaDeCatalogos {
 
   private final JdbcClient jdbc;
   private final JsonMapper json;
-  private final CambioDeCarrera cambioDeCarrera;
+  private final CambioDeAsignatura alCambiar;
 
-  CopiaDeCatalogos(JdbcClient jdbc, JsonMapper json, CambioDeCarrera cambioDeCarrera) {
+  CopiaDeCatalogos(JdbcClient jdbc, JsonMapper json, CambioDeAsignatura alCambiar) {
     this.jdbc = jdbc;
     this.json = json;
-    this.cambioDeCarrera = cambioDeCarrera;
+    this.alCambiar = alCambiar;
   }
 
   /** La condición final de cada consulta descarta un cambio más antiguo que el que ya se aplicó. */
@@ -82,7 +79,7 @@ class CopiaDeCatalogos {
         ON CONFLICT (id_asignatura) DO UPDATE SET id_carrera = excluded.id_carrera, codigo = excluded.codigo, nombre = excluded.nombre,
                nivel = excluded.nivel, activo = excluded.activo, secuencia_origen = excluded.secuencia_origen
          WHERE t.secuencia_origen < excluded.secuencia_origen""");
-    if (aplicada && anterior.isPresent() && anterior.get() != a.idCarrera()) cambioDeCarrera.informar(a.idAsignatura(), a.idCarrera());
+    if (aplicada && anterior.isPresent() && anterior.get() != a.idCarrera()) alCambiar.informar(a.idAsignatura(), a.idCarrera());
   }
 
   private boolean guardar(Object registro, long secuencia, String consulta) {

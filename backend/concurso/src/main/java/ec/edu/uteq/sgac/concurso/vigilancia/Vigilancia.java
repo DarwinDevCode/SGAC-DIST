@@ -48,13 +48,14 @@ public class Vigilancia {
   private final Map<String, Integer> seguidos = new ConcurrentHashMap<>();
 
   Vigilancia(JdbcClient jdbc, BandejaSalida bandeja, Administradores administradores, AmqpAdmin rabbit, RestClient.Builder constructor, PlatformTransactionManager t,
-      @Value("${sgac.acceso.url}") String acceso, @Value("${sgac.avisos.url}") String avisos) {
+      @Value("${sgac.acceso.url}") String acceso, @Value("${sgac.avisos.url}") String avisos,
+      @Value("${sgac.ayudantias.url}") String ayudantias) {
     this.jdbc = jdbc;
     this.bandeja = bandeja;
     this.administradores = administradores;
     this.rabbit = rabbit;
     this.transaccion = new TransactionTemplate(t);
-    this.servicios = Map.of("Acceso", acceso, "Avisos", avisos);
+    this.servicios = Map.of("Acceso", acceso, "Avisos", avisos, "Ayudantías", ayudantias);
     var fabrica = new JdkClientHttpRequestFactory();
     fabrica.setReadTimeout(ESPERA);
     this.http = constructor.requestFactory(fabrica).build();
@@ -65,6 +66,7 @@ public class Vigilancia {
     servicios.forEach((nombre, url) -> comprobar("servicio:" + nombre, "El servicio " + nombre + " no responde", () -> salud(nombre, url)));
     comprobar("descartes:" + Topologia.COLA_AVISOS, "Hay avisos sin entregar", () -> descartes(Topologia.COLA_AVISOS, "Avisos"));
     comprobar("descartes:" + Topologia.COLA_CONCURSO, "Hay cambios sin aplicar en Concurso", () -> descartes(Topologia.COLA_CONCURSO, "Concurso"));
+    comprobar("descartes:" + Topologia.COLA_AYUDANTIAS, "Hay cambios sin aplicar en Ayudantías", () -> descartes(Topologia.COLA_AYUDANTIAS, "Ayudantías"));
     comprobar("descartes:" + Topologia.COLA_DOCUMENTOS, "Hay actas sin generar", () -> descartes(Topologia.COLA_DOCUMENTOS, "Concurso"));
   }
 

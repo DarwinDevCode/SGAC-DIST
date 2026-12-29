@@ -29,6 +29,7 @@ sgac:
     url: ${SGAC_ACCESO_URL:http://acceso:8080}
     espera: 2s
   avisos.url: ${SGAC_AVISOS_URL:http://avisos:8080}
+  ayudantias.url: ${SGAC_AYUDANTIAS_URL:http://ayudantias:8080}
   concurso:
     # Cada cuánto se comprueban los otros servicios y las colas de descartes
     vigilancia: ${SGAC_VIGILANCIA:60s}

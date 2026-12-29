@@ -7,7 +7,7 @@ $ErrorActionPreference = 'Stop'
 $Copia = (Resolve-Path $Copia).ProviderPath
 Set-Location (Split-Path $PSScriptRoot)
 $inicio = Get-Date
-$bases = 'acceso', 'concurso', 'avisos'
+$bases = 'acceso', 'concurso', 'ayudantias', 'avisos'
 
 function Invoke-Paso([string]$Que, [string[]]$Parametros) {
   $ErrorActionPreference = 'Continue'
@@ -39,4 +39,4 @@ docker compose exec -T rabbitmq rabbitmqctl list_queues -q name | Where-Object {
   Invoke-Paso 'Vaciar las colas' @('exec', '-T', 'rabbitmq', 'rabbitmqctl', 'purge_queue', $_)
 }
 Invoke-Paso 'Iniciar el sistema' @('up', '-d', '--wait')
-Write-Host "Datos restaurados en $([int]((Get-Date) - $inicio).TotalSeconds) s. Ejecuta ahora infra\republicar.ps1 para que todos los servicios tengan las mismas cuentas y catálogos."
+Write-Host "Datos restaurados en $([int]((Get-Date) - $inicio).TotalSeconds) s. Ejecuta ahora infra\republicar.ps1 para que todos los servicios tengan los mismos datos."
