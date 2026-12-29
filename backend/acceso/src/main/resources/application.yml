@@ -1,0 +1,47 @@
+spring:
+  application.name: acceso
+  config.import: classpath:sgac-comun.yml
+  datasource:
+    url: jdbc:postgresql://${BD_ACCESO_HOST:bd-acceso}:5432/acceso
+    username: ${BD_ACCESO_USUARIO:acceso}
+    password: ${BD_ACCESO_CLAVE}
+  flyway:
+    url: ${spring.datasource.url}
+    user: ${BD_ACCESO_PROPIETARIO:propietario}
+    password: ${BD_ACCESO_PROPIETARIO_CLAVE}
+  rabbitmq:
+    host: ${RABBITMQ_HOST:rabbitmq}
+    username: ${RABBITMQ_USUARIO}
+    password: ${RABBITMQ_CLAVE}
+
+# Sin base no se atiende; sin RabbitMQ sí, porque los eventos esperan en la cola o en la bandeja de salida
+management.endpoint.health.group.readiness.include: readinessState,db
+
+sgac:
+  seguridad:
+    clave-publica: ${SGAC_JWT_CLAVE_PUBLICA}
+    publicas:
+      - POST /api/v1/sesion
+      - POST /api/v1/sesion/renovacion
+      - DELETE /api/v1/sesion
+      - GET /api/v1/sesion/configuracion
+      - POST /api/v1/cuentas/estudiantes
+    # Con la contraseña restablecida, el token no lleva rol y solo sirve para definir una nueva
+    sin-rol:
+      - PUT /api/v1/sesion/clave
+  eventos.publica: true
+  acceso:
+    clave-privada: ${SGAC_JWT_CLAVE_PRIVADA}
+    dominio-correo: ${SGAC_DOMINIO_CORREO:uteq.edu.ec}
+    longitud-minima-clave: ${SGAC_CLAVE_LONGITUD_MINIMA:8}
+    vigencia-token: 15m
+    vigencia-sesion: 8h
+    intentos-maximos: 5
+    bloqueo: 15m
+    administrador:
+      correo: ${SGAC_ADMIN_CORREO:}
+      cedula: ${SGAC_ADMIN_CEDULA:}
+      clave: ${SGAC_ADMIN_CLAVE:}
+  concurso:
+    url: ${SGAC_CONCURSO_URL:http://concurso:8080}
+    espera: 2s

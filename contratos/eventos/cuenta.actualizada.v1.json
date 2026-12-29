@@ -1,0 +1,22 @@
+{
+  "idEvento": "0b6f7c0e-3c1c-4b0e-9d5a-2f6a1c9d8e7f",
+  "tipo": "cuenta.actualizada",
+  "version": 1,
+  "fechaHora": "2027-01-04T09:15:30-05:00",
+  "productor": "acceso",
+  "secuencia": 128,
+  "datos": {
+    "idUsuario": 14,
+    "titulo": null,
+    "nombres": "Rosa Elena",
+    "apellidos": "Mora Paz",
+    "correo": "rosa.mora@uteq.edu.ec",
+    "estado": "ACTIVO",
+    "docente": { "idUnidad": 1, "activo": true },
+    "estudiante": { "idCarrera": null },
+    "roles": [
+      { "idUsuarioRol": 21, "rol": "ESTUDIANTE", "idUnidad": null, "idCarrera": null, "desde": "2027-01-04", "hasta": null },
+      { "idUsuarioRol": 22, "rol": "COORDINADOR", "idUnidad": null, "idCarrera": 2, "desde": "2027-01-04", "hasta": null }
+    ]
+  }
+}

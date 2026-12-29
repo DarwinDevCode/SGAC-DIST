@@ -1,0 +1,1556 @@
+{
+  "components" : {
+    "schemas" : {
+      "AsignacionResponsable" : {
+        "properties" : {
+          "idAsignatura" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "idDocente" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "idPeriodo" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "required" : [ "idAsignatura", "idDocente", "idPeriodo" ],
+        "type" : "object"
+      },
+      "Asignatura" : {
+        "properties" : {
+          "activo" : {
+            "type" : "boolean"
+          },
+          "carrera" : {
+            "type" : "string"
+          },
+          "codigo" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "idCarrera" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "nivel" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "nombre" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "activo", "carrera", "codigo", "id", "idCarrera", "nivel", "nombre" ],
+        "type" : "object"
+      },
+      "CambioClave" : {
+        "properties" : {
+          "actual" : {
+            "type" : "string"
+          },
+          "clave" : {
+            "type" : "string"
+          },
+          "confirmacion" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "actual", "clave", "confirmacion" ],
+        "type" : "object"
+      },
+      "CambioEstado" : {
+        "properties" : {
+          "activa" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "activa" ],
+        "type" : "object"
+      },
+      "CambioEstadoCatalogo" : {
+        "properties" : {
+          "activo" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "activo" ],
+        "type" : "object"
+      },
+      "CambioRol" : {
+        "properties" : {
+          "idAsignacion" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "idAsignacion" ],
+        "type" : "object"
+      },
+      "Carrera" : {
+        "properties" : {
+          "activo" : {
+            "type" : "boolean"
+          },
+          "codigo" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "idUnidad" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "unidad" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "activo", "codigo", "id", "idUnidad", "nombre", "unidad" ],
+        "type" : "object"
+      },
+      "ClaveTemporal" : {
+        "properties" : {
+          "claveTemporal" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "claveTemporal" ],
+        "type" : "object"
+      },
+      "ConfiguracionAcceso" : {
+        "properties" : {
+          "dominioCorreo" : {
+            "type" : "string"
+          },
+          "longitudMinimaClave" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "dominioCorreo", "longitudMinimaClave" ],
+        "type" : "object"
+      },
+      "Cuenta" : {
+        "properties" : {
+          "activa" : {
+            "type" : "boolean"
+          },
+          "apellidos" : {
+            "type" : "string"
+          },
+          "cedula" : {
+            "type" : "string"
+          },
+          "correo" : {
+            "type" : "string"
+          },
+          "debeCambiarClave" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "nombres" : {
+            "type" : "string"
+          },
+          "roles" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RolAsignado"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "activa", "apellidos", "cedula", "correo", "debeCambiarClave", "id", "nombres", "roles" ],
+        "type" : "object"
+      },
+      "CuentaCreada" : {
+        "properties" : {
+          "claveTemporal" : {
+            "type" : "string"
+          },
+          "cuenta" : {
+            "$ref" : "#/components/schemas/Cuenta"
+          }
+        },
+        "required" : [ "claveTemporal", "cuenta" ],
+        "type" : "object"
+      },
+      "Docente" : {
+        "properties" : {
+          "apellidos" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "nombres" : {
+            "type" : "string"
+          },
+          "unidad" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "apellidos", "id", "nombres", "unidad" ],
+        "type" : "object"
+      },
+      "EdicionAsignatura" : {
+        "properties" : {
+          "codigo" : {
+            "type" : "string"
+          },
+          "idCarrera" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "nivel" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "nombre" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "codigo", "idCarrera", "nivel", "nombre" ],
+        "type" : "object"
+      },
+      "EdicionCarrera" : {
+        "properties" : {
+          "codigo" : {
+            "type" : "string"
+          },
+          "idUnidad" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "nombre" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "codigo", "idUnidad", "nombre" ],
+        "type" : "object"
+      },
+      "EdicionCuenta" : {
+        "properties" : {
+          "apellidos" : {
+            "type" : "string"
+          },
+          "cedula" : {
+            "type" : "string"
+          },
+          "correo" : {
+            "type" : "string"
+          },
+          "nombres" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "apellidos", "cedula", "correo", "nombres" ],
+        "type" : "object"
+      },
+      "EdicionPeriodo" : {
+        "properties" : {
+          "fechaFin" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "fechaInicio" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "nombre" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "fechaFin", "fechaInicio", "nombre" ],
+        "type" : "object"
+      },
+      "EdicionUnidad" : {
+        "properties" : {
+          "nombre" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "nombre" ],
+        "type" : "object"
+      },
+      "EntradaHistorial" : {
+        "properties" : {
+          "autor" : {
+            "type" : [ "string", "null" ]
+          },
+          "detalle" : {
+            "type" : "string"
+          },
+          "fecha" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "operacion" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "autor", "detalle", "fecha", "operacion" ],
+        "type" : "object"
+      },
+      "Ingreso" : {
+        "properties" : {
+          "clave" : {
+            "type" : "string"
+          },
+          "correo" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "clave", "correo" ],
+        "type" : "object"
+      },
+      "NuevoRol" : {
+        "properties" : {
+          "idCarrera" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "idUnidad" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "rol" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "idCarrera", "idUnidad", "rol" ],
+        "type" : "object"
+      },
+      "PaginaCuenta" : {
+        "properties" : {
+          "contenido" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Cuenta"
+            },
+            "type" : "array"
+          },
+          "pagina" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "tamano" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "contenido", "pagina", "tamano", "total" ],
+        "type" : "object"
+      },
+      "Periodo" : {
+        "properties" : {
+          "fechaFin" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "fechaInicio" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "vigente" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "fechaFin", "fechaInicio", "id", "nombre", "vigente" ],
+        "type" : "object"
+      },
+      "RegistroEstudiante" : {
+        "properties" : {
+          "apellidos" : {
+            "type" : "string"
+          },
+          "cedula" : {
+            "type" : "string"
+          },
+          "clave" : {
+            "type" : "string"
+          },
+          "confirmacion" : {
+            "type" : "string"
+          },
+          "correo" : {
+            "type" : "string"
+          },
+          "nombres" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "apellidos", "cedula", "clave", "confirmacion", "correo", "nombres" ],
+        "type" : "object"
+      },
+      "Republicacion" : {
+        "properties" : {
+          "eventos" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "eventos" ],
+        "type" : "object"
+      },
+      "Responsable" : {
+        "properties" : {
+          "docente" : {
+            "type" : "string"
+          },
+          "idAsignatura" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "idDocente" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "idPeriodo" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "docente", "idAsignatura", "idDocente", "idPeriodo" ],
+        "type" : "object"
+      },
+      "RolAsignado" : {
+        "properties" : {
+          "ambito" : {
+            "type" : [ "string", "null" ]
+          },
+          "idAsignacion" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "idCarrera" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "idUnidad" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "nombreRol" : {
+            "type" : "string"
+          },
+          "rol" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "ambito", "idAsignacion", "idCarrera", "idUnidad", "nombreRol", "rol" ],
+        "type" : "object"
+      },
+      "SesionIniciada" : {
+        "properties" : {
+          "apellidos" : {
+            "type" : "string"
+          },
+          "correo" : {
+            "type" : "string"
+          },
+          "debeCambiarClave" : {
+            "type" : "boolean"
+          },
+          "idAsignacionActiva" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "idUsuario" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "nombres" : {
+            "type" : "string"
+          },
+          "roles" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RolAsignado"
+            },
+            "type" : "array"
+          },
+          "segundosVigencia" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "token" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "apellidos", "correo", "debeCambiarClave", "idAsignacionActiva", "idUsuario", "nombres", "roles", "segundosVigencia", "token" ],
+        "type" : "object"
+      },
+      "Unidad" : {
+        "properties" : {
+          "activo" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "nombre" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "activo", "id", "nombre" ],
+        "type" : "object"
+      }
+    },
+    "securitySchemes" : {
+      "token" : {
+        "bearerFormat" : "JWT",
+        "scheme" : "bearer",
+        "type" : "http"
+      }
+    }
+  },
+  "info" : {
+    "title" : "SGAC · acceso",
+    "version" : "v1"
+  },
+  "openapi" : "3.1.0",
+  "paths" : {
+    "/api/v1/asignaturas" : {
+      "get" : {
+        "operationId" : "asignaturas",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Asignatura"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Catálogos académicos" ]
+      },
+      "post" : {
+        "operationId" : "registrarAsignatura",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EdicionAsignatura"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Asignatura"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "Catálogos académicos" ]
+      }
+    },
+    "/api/v1/asignaturas/{id}" : {
+      "put" : {
+        "operationId" : "actualizarAsignatura",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EdicionAsignatura"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Asignatura"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Catálogos académicos" ]
+      }
+    },
+    "/api/v1/asignaturas/{id}/estado" : {
+      "put" : {
+        "operationId" : "estadoAsignatura",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CambioEstadoCatalogo"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "Catálogos académicos" ]
+      }
+    },
+    "/api/v1/carreras" : {
+      "get" : {
+        "operationId" : "carreras",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Carrera"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Catálogos académicos" ]
+      },
+      "post" : {
+        "operationId" : "registrarCarrera",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EdicionCarrera"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Carrera"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "Catálogos académicos" ]
+      }
+    },
+    "/api/v1/carreras/{id}" : {
+      "put" : {
+        "operationId" : "actualizarCarrera",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EdicionCarrera"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Carrera"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Catálogos académicos" ]
+      }
+    },
+    "/api/v1/carreras/{id}/estado" : {
+      "put" : {
+        "operationId" : "estadoCarrera",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CambioEstadoCatalogo"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "Catálogos académicos" ]
+      }
+    },
+    "/api/v1/cuentas" : {
+      "get" : {
+        "operationId" : "buscar",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "texto",
+          "required" : false,
+          "schema" : {
+            "default" : "",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "rol",
+          "required" : false,
+          "schema" : {
+            "default" : "",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "activa",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
+          }
+        }, {
+          "in" : "query",
+          "name" : "pagina",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "tamano",
+          "required" : false,
+          "schema" : {
+            "default" : 10,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaginaCuenta"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Cuentas" ]
+      },
+      "post" : {
+        "operationId" : "crear",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EdicionCuenta"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CuentaCreada"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "Cuentas" ]
+      }
+    },
+    "/api/v1/cuentas/estudiantes" : {
+      "post" : {
+        "operationId" : "registrarEstudiante",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RegistroEstudiante"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "Cuentas" ]
+      }
+    },
+    "/api/v1/cuentas/{id}" : {
+      "get" : {
+        "operationId" : "obtener",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Cuenta"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Cuentas" ]
+      },
+      "put" : {
+        "operationId" : "actualizar",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EdicionCuenta"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Cuenta"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Cuentas" ]
+      }
+    },
+    "/api/v1/cuentas/{id}/clave" : {
+      "post" : {
+        "operationId" : "restablecerClave",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ClaveTemporal"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Cuentas" ]
+      }
+    },
+    "/api/v1/cuentas/{id}/estado" : {
+      "put" : {
+        "operationId" : "cambiarEstado",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CambioEstado"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Cuenta"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Cuentas" ]
+      }
+    },
+    "/api/v1/cuentas/{id}/historial" : {
+      "get" : {
+        "operationId" : "historial",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/EntradaHistorial"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Cuentas" ]
+      }
+    },
+    "/api/v1/cuentas/{id}/roles" : {
+      "post" : {
+        "operationId" : "agregarRol",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NuevoRol"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Cuenta"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Cuentas" ]
+      }
+    },
+    "/api/v1/cuentas/{id}/roles/{idAsignacion}" : {
+      "delete" : {
+        "operationId" : "retirarRol",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "idAsignacion",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Cuenta"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Cuentas" ]
+      }
+    },
+    "/api/v1/docentes" : {
+      "get" : {
+        "operationId" : "docentes",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Docente"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Catálogos académicos" ]
+      }
+    },
+    "/api/v1/mantenimiento/republicacion" : {
+      "post" : {
+        "operationId" : "republicar",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Republicacion"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Mantenimiento" ]
+      }
+    },
+    "/api/v1/periodos" : {
+      "get" : {
+        "operationId" : "periodos",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Periodo"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Catálogos académicos" ]
+      },
+      "post" : {
+        "operationId" : "registrarPeriodo",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EdicionPeriodo"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Periodo"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "Catálogos académicos" ]
+      }
+    },
+    "/api/v1/periodos/{id}" : {
+      "put" : {
+        "operationId" : "actualizarPeriodo",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EdicionPeriodo"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Periodo"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Catálogos académicos" ]
+      }
+    },
+    "/api/v1/periodos/{id}/vigente" : {
+      "put" : {
+        "operationId" : "marcarVigente",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Periodo"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Catálogos académicos" ]
+      }
+    },
+    "/api/v1/responsables" : {
+      "get" : {
+        "operationId" : "responsables",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "periodo",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Responsable"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Catálogos académicos" ]
+      },
+      "put" : {
+        "operationId" : "asignarResponsable",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AsignacionResponsable"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Responsable"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Catálogos académicos" ]
+      }
+    },
+    "/api/v1/sesion" : {
+      "delete" : {
+        "operationId" : "cerrar",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "Sesión" ]
+      },
+      "post" : {
+        "operationId" : "ingresar",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Ingreso"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SesionIniciada"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Sesión" ]
+      }
+    },
+    "/api/v1/sesion/clave" : {
+      "put" : {
+        "operationId" : "cambiarClave",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CambioClave"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SesionIniciada"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Sesión" ]
+      }
+    },
+    "/api/v1/sesion/configuracion" : {
+      "get" : {
+        "operationId" : "configuracion",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConfiguracionAcceso"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Sesión" ]
+      }
+    },
+    "/api/v1/sesion/renovacion" : {
+      "post" : {
+        "operationId" : "renovar",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SesionIniciada"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Sesión" ]
+      }
+    },
+    "/api/v1/sesion/rol" : {
+      "put" : {
+        "operationId" : "cambiarRol",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CambioRol"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SesionIniciada"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Sesión" ]
+      }
+    },
+    "/api/v1/unidades" : {
+      "get" : {
+        "operationId" : "unidades",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Unidad"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Catálogos académicos" ]
+      },
+      "post" : {
+        "operationId" : "registrarUnidad",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EdicionUnidad"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Unidad"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "Catálogos académicos" ]
+      }
+    },
+    "/api/v1/unidades/{id}" : {
+      "put" : {
+        "operationId" : "actualizarUnidad",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EdicionUnidad"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Unidad"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Catálogos académicos" ]
+      }
+    },
+    "/api/v1/unidades/{id}/estado" : {
+      "put" : {
+        "operationId" : "estadoUnidad",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CambioEstadoCatalogo"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "Catálogos académicos" ]
+      }
+    }
+  },
+  "security" : [ {
+    "token" : [ ]
+  } ],
+  "servers" : [ {
+    "description" : "Generated server url",
+    "url" : "http://localhost"
+  } ]
+}

@@ -1,0 +1,12 @@
+{
+  "idEvento": "6a1f1f5e-0f0e-4c58-8a53-7f2f0f3b9f11",
+  "tipo": "catalogo.actualizado",
+  "version": 1,
+  "fechaHora": "2027-01-04T09:16:02-05:00",
+  "productor": "acceso",
+  "secuencia": 129,
+  "datos": {
+    "catalogo": "ASIGNATURA",
+    "registro": { "idAsignatura": 9, "idCarrera": 2, "codigo": "SOF-301", "nombre": "Estructura de datos", "nivel": 3, "activo": true }
+  }
+}

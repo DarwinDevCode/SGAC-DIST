@@ -1,0 +1,3 @@
+DROP SCHEMA soporte CASCADE;
+DROP SCHEMA academico CASCADE;
+DROP SCHEMA seguridad CASCADE;

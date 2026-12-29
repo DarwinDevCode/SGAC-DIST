@@ -18,6 +18,7 @@
 
   <modules>
     <module>comun</module>
+    <module>acceso</module>
   </modules>
 
   <properties>
