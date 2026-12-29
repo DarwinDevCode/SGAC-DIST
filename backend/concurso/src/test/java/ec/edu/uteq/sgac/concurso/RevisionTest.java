@@ -13,7 +13,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
-/** CU-20 y CU-21: revisar los documentos y registrar el aval (RF-014, RF-015, RNF-019). */
+/** CU-20 a CU-22: documentos, aval, requisitos y admisión (RF-014 a RF-016, RNF-019). */
 class RevisionTest extends PruebaDePostulaciones {
   private static final String REVISION = "/api/v1/revision/postulaciones";
   private int id;
@@ -105,6 +105,86 @@ class RevisionTest extends PruebaDePostulaciones {
   }
 
   @Test
+  @DisplayName("RF-016: admite solo con los documentos revisados, el aval favorable y todos los requisitos cumplidos, y avisa una vez")
+  void admitir() {
+    var falta = obtener(ruta, coordinador).cuerpo().get("faltaParaAdmitir").valueStream().map(JsonNode::asString).toList();
+    assertThat(falta).contains("Hay documentos sin revisar", "No hay aval favorable del docente", "El requisito a no está verificado como cumplido").hasSize(8);
+    assertThat(falta).as("solo se exige en la práctica laboral").noneMatch(f -> f.contains("requisito b"));
+    assertThat(decidir(true, null).detalle()).startsWith("Todavía no puedes admitirla. Hay documentos sin revisar.");
+
+    revisar(coordinador, aprobado(0), aprobado(1), aprobado(2));
+    assertThat(verificar(requisito("f", "CUMPLE")).error("requisitos[" + idRequisito("f") + "]")).contains("aval favorable");
+    avalar(LlavesDePrueba.token(docente, "DOCENTE"), true, null);
+    assertThat(lista(coordinador, "tarea=ADMISION").get("total").asInt()).isOne();
+    var c = requisito("c", "CUMPLE");
+    c.putAll(Map.of("idDocumento", documentos.get(1), "observacion", " Sin sanciones. "));
+    assertThat(verificar(requisito("a", "CUMPLE"), c, requisito("d", "CUMPLE"), requisito("e", "CUMPLE"), requisito("f", "CUMPLE"), requisito("g", "NO_CUMPLE")).estado()).isEqualTo(200);
+    assertThat(decidir(true, null).detalle()).isEqualTo("Todavía no puedes admitirla. El requisito g no está verificado como cumplido.");
+    var r = verificar(requisito("g", "CUMPLE")).cuerpo();
+    assertThat(r.get("faltaParaAdmitir").size()).isZero();
+    var verificado = r.get("requisitos").valueStream().filter(x -> x.get("literal").asString().equals("c")).findFirst().orElseThrow();
+    assertThat(verificado.get("observacion").asString()).isEqualTo("Sin sanciones.");
+    assertThat(verificado.get("verificador").asString()).startsWith("Ing.");
+    assertThat(verificado.get("idDocumento").asInt()).isEqualTo(documentos.get(1));
+
+    assertThat(decidir(true, null).cuerpo().get("estado").asString()).isEqualTo("ADMITIDA");
+    var evento = eventos(Topologia.POSTULACION_ESTADO_CAMBIADO, id);
+    assertThat(evento).hasSize(1);
+    assertThat(evento.getFirst().get("estado").asString()).isEqualTo("ADMITIDA");
+    assertThat(decidir(false, "Error").estado()).as("ya decidida").isEqualTo(409);
+    assertThat(verificar(requisito("g", "NO_CUMPLE")).estado()).isEqualTo(409);
+  }
+
+  @Test
+  @DisplayName("Un aval que deja de ser favorable impide admitir aunque el requisito ya estuviera marcado")
+  void avalRetirado() {
+    prepararAdmision();
+    avalar(LlavesDePrueba.token(docente, "DOCENTE"), false, null);
+    assertThat(decidir(true, null).detalle()).contains("No hay aval favorable del docente");
+  }
+
+  @Test
+  @DisplayName("CU-22, A1: no admite con un motivo que el estudiante puede leer")
+  void noAdmitir() {
+    assertThat(decidir(null, null).error("admitida")).isNotEmpty();
+    assertThat(decidir(false, " ").error("motivo")).isNotEmpty();
+    assertThat(decidir(false, "No alcanza el 25 % de la malla.").cuerpo().get("estado").asString()).isEqualTo("NO_ADMITIDA");
+    assertThat(obtener(RUTA + "/" + id, token).cuerpo().get("motivoEstado").asString()).isEqualTo("No alcanza el 25 % de la malla.");
+    assertThat(eventos(Topologia.POSTULACION_ESTADO_CAMBIADO, id)).hasSize(1);
+  }
+
+  @Test
+  @DisplayName("Guarda la verificación por partes, permite deshacerla y no acepta requisitos ni documentos ajenos")
+  void verificarPorPartes() {
+    verificar(requisito("a", "CUMPLE"));
+    var antes = verificadoEn("a");
+    verificar(requisito("a", "CUMPLE"), requisito("c", "NO_CUMPLE"));
+    assertThat(verificadoEn("a")).as("lo que no cambia conserva su fecha").isEqualTo(antes);
+    verificar(requisito("c", null));
+    assertThat(verificadoEn("c")).isEmpty();
+    assertThat(verificar(requisito("b", "CUMPLE")).estado()).as("no se exige en esta postulación").isEqualTo(400);
+    var ajeno = requisito("a", "CUMPLE");
+    ajeno.put("idDocumento", 999_999);
+    assertThat(verificar(ajeno).estado()).isEqualTo(400);
+    String suDocente = LlavesDePrueba.token(docente, "DOCENTE");
+    assertThat(obtener(ruta, suDocente).cuerpo().get("requisitos").size()).as("el docente no verifica requisitos").isZero();
+    assertThat(enviar(ruta + "/admision", suDocente, Map.of("admitida", true)).estado()).isEqualTo(403);
+    assertThat(cambiar(ruta + "/requisitos", coordinador(carrera()), List.of()).estado()).isEqualTo(404);
+  }
+
+  @Test
+  @DisplayName("Si se admite y se desiste a la vez, los dos cambios se atienden uno después del otro")
+  void admisionYDesistimiento() {
+    prepararAdmision();
+    var desistimiento = CompletableFuture.supplyAsync(() -> enviar(RUTA + "/" + id + "/desistimiento", token, new HashMap<>()).estado());
+    int admision = decidir(true, null).estado();
+    assertThat(desistimiento.join()).isEqualTo(200);
+    assertThat(admision).isIn(200, 409);
+    assertThat(obtener(ruta, coordinador).cuerpo().get("estado").asString()).isEqualTo("DESISTIDA");
+    assertThat(eventos(Topologia.POSTULACION_ESTADO_CAMBIADO, id)).hasSize(admision == 200 ? 2 : 1);
+  }
+
+  @Test
   @DisplayName("RNF-019: el coordinador solo ve las de su carrera y el docente solo las de sus asignaturas; los demás no entran")
   void permisos() {
     String archivo = ruta + "/documentos/" + documentos.getFirst();
@@ -167,6 +247,38 @@ class RevisionTest extends PruebaDePostulaciones {
     d.put("favorable", favorable);
     d.put("observacion", observacion);
     return cambiar(ruta + "/aval", quien, d);
+  }
+
+  private void prepararAdmision() {
+    revisar(coordinador, aprobado(0), aprobado(1), aprobado(2));
+    avalar(LlavesDePrueba.token(docente, "DOCENTE"), true, null);
+    verificar(requisito("a", "CUMPLE"), requisito("c", "CUMPLE"), requisito("d", "CUMPLE"), requisito("e", "CUMPLE"), requisito("f", "CUMPLE"), requisito("g", "CUMPLE"));
+  }
+
+  private static int idRequisito(String literal) {
+    return PROPIETARIO.sql("SELECT id_requisito FROM normativa.requisito WHERE id_version = 1 AND literal = :l").param("l", literal).query(Integer.class).single();
+  }
+
+  private static Map<String, Object> requisito(String literal, String resultado) {
+    var r = new HashMap<String, Object>(Map.of("id", idRequisito(literal)));
+    r.put("resultado", resultado);
+    return r;
+  }
+
+  @SafeVarargs
+  private Respuesta verificar(Map<String, Object>... verificados) {
+    return cambiar(ruta + "/requisitos", coordinador, List.of(verificados));
+  }
+
+  private String verificadoEn(String literal) {
+    return obtener(ruta, coordinador).cuerpo().get("requisitos").valueStream().filter(r -> r.get("literal").asString().equals(literal)).findFirst().orElseThrow().get("verificadoEn").asString("");
+  }
+
+  private Respuesta decidir(Boolean admitida, String motivo) {
+    var d = new HashMap<String, Object>();
+    d.put("admitida", admitida);
+    d.put("motivo", motivo);
+    return enviar(ruta + "/admision", coordinador, d);
   }
 
   private JsonNode lista(String quien, String filtro) {

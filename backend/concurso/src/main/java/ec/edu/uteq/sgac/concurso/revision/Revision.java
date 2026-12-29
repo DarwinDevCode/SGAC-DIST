@@ -5,8 +5,10 @@ import ec.edu.uteq.sgac.comun.errores.ReglaException;
 import ec.edu.uteq.sgac.comun.eventos.BandejaSalida;
 import ec.edu.uteq.sgac.comun.eventos.Topologia;
 import ec.edu.uteq.sgac.comun.seguridad.UsuarioActual;
+import ec.edu.uteq.sgac.concurso.postulaciones.CambioDeEstado;
 import ec.edu.uteq.sgac.concurso.postulaciones.ConsultaPostulaciones.Estado;
 import ec.edu.uteq.sgac.concurso.postulaciones.ConsultaPostulaciones.EstadoDocumento;
+import ec.edu.uteq.sgac.concurso.revision.ConsultaRevision.Resultado;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,7 +20,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Revisión de una postulación enviada (CU-20, CU-21; RF-014, RF-015). */
+/** Revisión de una postulación enviada (CU-20 a CU-22; RF-014 a RF-016). */
 @Service
 public class Revision {
   private static final int TEXTO_MAXIMO = 500;
@@ -30,6 +32,16 @@ public class Revision {
   @Schema(name = "DecisionDeAval")
   public record DecisionDeAval(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) Boolean favorable, @Schema(nullable = true) String observacion) {}
 
+  /** @param resultado nulo para dejarlo sin verificar */
+  @Schema(name = "RequisitoVerificado")
+  public record RequisitoVerificado(int id, @Schema(nullable = true) Resultado resultado, @Schema(nullable = true) String observacion, @Schema(nullable = true) Integer idDocumento) {}
+
+  /** @param motivo obligatorio si no se admite */
+  @Schema(name = "DecisionDeAdmision")
+  public record DecisionDeAdmision(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) Boolean admitida, @Schema(nullable = true) String motivo) {}
+
+  private record Aplicable(int id, boolean esAval) {}
+
   private record Postulacion(int id, Estado estado, int idEstudiante, String asignatura, String convocatoria) {}
 
   private record Guardado(int id, String tipo, EstadoDocumento estado, String observacion) {}
@@ -38,10 +50,14 @@ public class Revision {
 
   private final JdbcClient jdbc;
   private final BandejaSalida bandeja;
+  private final CambioDeEstado cambio;
+  private final ConsultaRevision consulta;
 
-  Revision(JdbcClient jdbc, BandejaSalida bandeja) {
+  Revision(JdbcClient jdbc, BandejaSalida bandeja, CambioDeEstado cambio, ConsultaRevision consulta) {
     this.jdbc = jdbc;
     this.bandeja = bandeja;
+    this.cambio = cambio;
+    this.consulta = consulta;
   }
 
   /** Guarda la revisión de uno o varios documentos. El estudiante recibe un solo aviso con todos los observados. */
@@ -88,6 +104,58 @@ public class Revision {
         ON CONFLICT (id_postulacion) DO UPDATE SET id_docente = excluded.id_docente, favorable = excluded.favorable, observacion = excluded.observacion, registrado_en = now()
          WHERE (a.id_docente, a.favorable, a.observacion) IS DISTINCT FROM (excluded.id_docente, excluded.favorable, excluded.observacion)""")
         .param("id", id).param("docente", UsuarioActual.obligatorio().id()).param("favorable", d.favorable()).param("observacion", observacion).update();
+  }
+
+  /** Guarda lo verificado hasta ahora; puede completarse en varias veces. Solo registra lo que cambia, con quién y cuándo (RNF-007). */
+  @Transactional
+  public void requisitos(int id, List<RequisitoVerificado> verificados) {
+    bloquear(id);
+    Map<Integer, Aplicable> aplicables = jdbc.sql("""
+        SELECT r.id_requisito AS id, r.responsable = 'DOCENTE' AS es_aval FROM seleccion.postulacion p JOIN normativa.requisito r ON r.id_version = seleccion.fn_version_postulacion(p.id_postulacion)
+         WHERE p.id_postulacion = :id AND (r.condicion = 'SIEMPRE' OR p.practica_laboral)""").param("id", id).query(Aplicable.class).stream().collect(Collectors.toMap(Aplicable::id, Function.identity()));
+    boolean avalFavorable = jdbc.sql("SELECT EXISTS (SELECT 1 FROM seleccion.aval_docente WHERE id_postulacion = :id AND favorable)").param("id", id).query(Boolean.class).single();
+    List<Integer> documentos = jdbc.sql("SELECT id_documento FROM seleccion.documento_postulacion WHERE id_postulacion = :id").param("id", id).query(Integer.class).list();
+    var errores = new Errores();
+    for (var v : verificados) {
+      String campo = "requisitos[" + v.id() + "]";
+      Aplicable r = aplicables.get(v.id());
+      String observacion = textoOpcional(v.observacion());
+      errores.si(r == null, campo, "Este requisito no se exige en la postulación.")
+          .si(r != null && r.esAval() && v.resultado() == Resultado.CUMPLE && !avalFavorable, campo, "Necesita el aval favorable del docente.")
+          .si(v.idDocumento() != null && !documentos.contains(v.idDocumento()), campo, "Elige un documento de esta postulación.")
+          .si(observacion != null && observacion.length() > TEXTO_MAXIMO, campo, "Usa hasta 500 caracteres en la observación.");
+    }
+    errores.lanzar();
+    for (var v : verificados) {
+      if (v.resultado() == null) {
+        jdbc.sql("DELETE FROM seleccion.verificacion_requisito WHERE id_postulacion = :id AND id_requisito = :requisito").param("id", id).param("requisito", v.id()).update();
+        continue;
+      }
+      jdbc.sql("""
+          INSERT INTO seleccion.verificacion_requisito AS v (id_postulacion, id_requisito, resultado, observacion, id_documento, id_verificador)
+          VALUES (:id, :requisito, :resultado, :observacion, :documento, :verificador)
+          ON CONFLICT (id_postulacion, id_requisito) DO UPDATE SET resultado = excluded.resultado, observacion = excluded.observacion, id_documento = excluded.id_documento,
+                 id_verificador = excluded.id_verificador, verificado_en = now()
+           WHERE (v.resultado, v.observacion, v.id_documento) IS DISTINCT FROM (excluded.resultado, excluded.observacion, excluded.id_documento)""")
+          .param("id", id).param("requisito", v.id()).param("resultado", v.resultado().name()).param("observacion", textoOpcional(v.observacion()))
+          .param("documento", v.idDocumento()).param("verificador", UsuarioActual.obligatorio().id()).update();
+    }
+  }
+
+  /** Para admitir se exige todo lo verificado. Para no admitir basta el motivo, que el estudiante podrá leer (CU-22, A1). */
+  @Transactional
+  public void decidir(int id, DecisionDeAdmision d) {
+    bloquear(id);
+    var errores = new Errores().si(d.admitida() == null, "admitida", "Elige el resultado.");
+    if (Boolean.FALSE.equals(d.admitida())) errores.texto(d.motivo(), TEXTO_MAXIMO, "motivo", "Escribe el motivo.");
+    errores.lanzar();
+    if (!d.admitida()) {
+      cambio.registrar(id, Estado.NO_ADMITIDA, d.motivo().strip());
+      return;
+    }
+    List<String> falta = consulta.faltaParaAdmitir(id);
+    if (!falta.isEmpty()) throw ReglaException.conflicto("Todavía no puedes admitirla. " + String.join(". ", falta) + ".");
+    cambio.registrar(id, Estado.ADMITIDA, null);
   }
 
   private static String textoOpcional(String t) {

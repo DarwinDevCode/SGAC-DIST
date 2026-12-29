@@ -328,6 +328,18 @@
         "required" : [ "calificacion", "documentos", "horasDisponibles", "idCarrera", "idOferta", "porcentajeMalla", "practicaLaboral", "semestre" ],
         "type" : "object"
       },
+      "DecisionDeAdmision" : {
+        "properties" : {
+          "admitida" : {
+            "type" : "boolean"
+          },
+          "motivo" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "admitida", "motivo" ],
+        "type" : "object"
+      },
       "DecisionDeAval" : {
         "properties" : {
           "favorable" : {
@@ -825,6 +837,76 @@
         "required" : [ "descripcion", "id", "literal", "obligatorio", "soloPracticaLaboral" ],
         "type" : "object"
       },
+      "RequisitoPorVerificar" : {
+        "properties" : {
+          "aplica" : {
+            "type" : "boolean"
+          },
+          "descripcion" : {
+            "type" : "string"
+          },
+          "documentos" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "esAval" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "idDocumento" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "literal" : {
+            "type" : "string"
+          },
+          "obligatorio" : {
+            "type" : "boolean"
+          },
+          "observacion" : {
+            "type" : [ "string", "null" ]
+          },
+          "resultado" : {
+            "$ref" : "#/components/schemas/ResultadoDeRequisito",
+            "type" : "null"
+          },
+          "verificadoEn" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "verificador" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "aplica", "descripcion", "documentos", "esAval", "id", "idDocumento", "literal", "obligatorio", "observacion", "resultado", "verificadoEn", "verificador" ],
+        "type" : "object"
+      },
+      "RequisitoVerificado" : {
+        "properties" : {
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "idDocumento" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "observacion" : {
+            "type" : [ "string", "null" ]
+          },
+          "resultado" : {
+            "$ref" : "#/components/schemas/ResultadoDeRequisito",
+            "type" : "null"
+          }
+        },
+        "required" : [ "id", "idDocumento", "observacion", "resultado" ],
+        "type" : "object"
+      },
       "ResponsableDisponible" : {
         "properties" : {
           "docente" : {
@@ -837,6 +919,10 @@
         },
         "required" : [ "docente", "idPeriodo" ],
         "type" : "object"
+      },
+      "ResultadoDeRequisito" : {
+        "enum" : [ "CUMPLE", "NO_CUMPLE" ],
+        "type" : "string"
       },
       "ResumenConvocatoria" : {
         "properties" : {
@@ -948,6 +1034,12 @@
           "estudiante" : {
             "type" : "string"
           },
+          "faltaParaAdmitir" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
           "id" : {
             "format" : "int32",
             "type" : "integer"
@@ -958,13 +1050,19 @@
           },
           "motivoEstado" : {
             "type" : [ "string", "null" ]
+          },
+          "requisitos" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RequisitoPorVerificar"
+            },
+            "type" : "array"
           }
         },
-        "required" : [ "asignatura", "aval", "convocatoria", "correo", "declarados", "docente", "documentos", "enviadaEn", "estado", "estudiante", "id", "inscripcionHasta", "motivoEstado" ],
+        "required" : [ "asignatura", "aval", "convocatoria", "correo", "declarados", "docente", "documentos", "enviadaEn", "estado", "estudiante", "faltaParaAdmitir", "id", "inscripcionHasta", "motivoEstado", "requisitos" ],
         "type" : "object"
       },
       "TareaDeRevision" : {
-        "enum" : [ "DOCUMENTOS", "AVAL" ],
+        "enum" : [ "DOCUMENTOS", "AVAL", "ADMISION" ],
         "type" : "string"
       },
       "TipoConvocatoria" : {
@@ -1703,6 +1801,43 @@
         "tags" : [ "Revisión de postulaciones" ]
       }
     },
+    "/api/v1/revision/postulaciones/{id}/admision" : {
+      "post" : {
+        "operationId" : "decidirAdmision",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DecisionDeAdmision"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RevisionDePostulacion"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Revisión de postulaciones" ]
+      }
+    },
     "/api/v1/revision/postulaciones/{id}/aval" : {
       "put" : {
         "operationId" : "registrarAval",
@@ -1807,6 +1942,46 @@
                 "schema" : {
                   "format" : "binary",
                   "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Revisión de postulaciones" ]
+      }
+    },
+    "/api/v1/revision/postulaciones/{id}/requisitos" : {
+      "put" : {
+        "operationId" : "verificarRequisitos",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "items" : {
+                  "$ref" : "#/components/schemas/RequisitoVerificado"
+                },
+                "type" : "array"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RevisionDePostulacion"
                 }
               }
             },

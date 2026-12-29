@@ -26,7 +26,7 @@ public class ConsultaRevision {
 
   /** Lo que falta hacer con una postulación enviada. */
   @Schema(name = "TareaDeRevision", enumAsRef = true)
-  public enum Tarea { DOCUMENTOS, AVAL }
+  public enum Tarea { DOCUMENTOS, AVAL, ADMISION }
 
   @Schema(name = "PostulacionPorRevisar")
   public record Resumen(int id, String estudiante, String asignatura, String convocatoria, Estado estado, OffsetDateTime enviadaEn, int documentosPorRevisar, int documentosObservados,
@@ -38,11 +38,29 @@ public class ConsultaRevision {
   @Schema(name = "AsignaturaPorRevisar")
   public record Asignatura(int idOferta, String nombre) {}
 
-  /** Los datos académicos son declarados: nadie los ha comprobado en el SGA (RN-19). */
+  @Schema(name = "ResultadoDeRequisito", enumAsRef = true)
+  public enum Resultado { CUMPLE, NO_CUMPLE }
+
+  /**
+   * Los datos académicos son declarados: nadie los ha comprobado en el SGA (RN-19).
+   *
+   * @param requisitos solo para el coordinador, que es quien los verifica
+   * @param faltaParaAdmitir por qué todavía no se puede admitir; solo para el coordinador y mientras esté en revisión
+   */
   @Schema(name = "RevisionDePostulacion")
   public record Detalle(int id, Estado estado, @Schema(nullable = true) String motivoEstado, OffsetDateTime enviadaEn, String estudiante, String correo, String convocatoria,
       LocalDate inscripcionHasta, String asignatura, @Schema(nullable = true) String docente, Declarados declarados, List<Documento> documentos,
-      @Schema(nullable = true) Aval aval) {}
+      @Schema(nullable = true) Aval aval, List<Requisito> requisitos, List<String> faltaParaAdmitir) {}
+
+  /**
+   * @param aplica falso si solo se exige para la práctica laboral y no es el caso
+   * @param esAval lo cumple el aval favorable del docente
+   * @param documentos los que lo respaldan según el reglamento
+   */
+  @Schema(name = "RequisitoPorVerificar")
+  public record Requisito(int id, String literal, String descripcion, boolean obligatorio, boolean aplica, boolean esAval, List<String> documentos,
+      @Schema(nullable = true) Resultado resultado, @Schema(nullable = true) String observacion, @Schema(nullable = true) Integer idDocumento,
+      @Schema(nullable = true) String verificador, @Schema(nullable = true) OffsetDateTime verificadoEn) {}
 
   @Schema(name = "AvalDelDocente")
   public record Aval(boolean favorable, @Schema(nullable = true) String observacion, String docente, OffsetDateTime registradoEn) {}
@@ -123,8 +141,35 @@ public class ConsultaRevision {
         SELECT v.favorable, v.observacion, concat_ws(' ', u.titulo, u.nombres, u.apellidos) AS docente, v.registrado_en
           FROM seleccion.aval_docente v JOIN seguridad.usuario u ON u.id_usuario = v.id_docente WHERE v.id_postulacion = :id""")
         .param("id", id).query(Aval.class).optional().orElse(null);
+    boolean coordina = UsuarioActual.obligatorio().rol().equals(Roles.COORDINADOR);
     return new Detalle(f.id(), f.estado(), f.motivoEstado(), f.enviadaEn(), f.estudiante(), f.correo(), f.convocatoria(), f.inscripcionHasta(), f.asignatura(), f.docente(),
-        new Declarados(f.carrera(), f.semestre(), f.porcentajeMalla(), f.calificacion(), f.horasDisponibles(), f.practicaLaboral()), documentos, aval);
+        new Declarados(f.carrera(), f.semestre(), f.porcentajeMalla(), f.calificacion(), f.horasDisponibles(), f.practicaLaboral()), documentos, aval, coordina ? requisitos(id) : List.of(),
+        coordina && f.estado() == Estado.ENVIADA ? faltaParaAdmitir(id) : List.of());
+  }
+
+  /** Lo que impide admitirla. La regla está en la base, que la vuelve a comprobar al guardar (RF-015, RF-016). */
+  List<String> faltaParaAdmitir(int id) {
+    var falta = new ArrayList<>(jdbc.sql("SELECT regexp_replace(e, '^[A-Z]+-[0-9]+: ', '') FROM seleccion.fn_errores_admision(:id) e").param("id", id).query(String.class).list());
+    boolean sinRevisar = jdbc.sql("SELECT " + condicion(Tarea.DOCUMENTOS) + " FROM seleccion.postulacion p WHERE p.id_postulacion = :id").param("id", id).query(Boolean.class).single();
+    if (sinRevisar) falta.addFirst("hay documentos sin revisar");
+    return falta.stream().map(t -> Character.toUpperCase(t.charAt(0)) + t.substring(1)).toList();
+  }
+
+  private List<Requisito> requisitos(int id) {
+    return jdbc.sql("""
+        SELECT r.id_requisito, r.literal, r.descripcion, r.obligatorio, r.condicion = 'SIEMPRE' OR p.practica_laboral, r.responsable = 'DOCENTE',
+               ARRAY(SELECT t.nombre FROM normativa.requisito_documento x JOIN normativa.tipo_documento t USING (id_tipo_documento) WHERE x.id_requisito = r.id_requisito ORDER BY t.orden),
+               v.resultado, v.observacion, v.id_documento, concat_ws(' ', u.titulo, u.nombres, u.apellidos), v.verificado_en
+          FROM seleccion.postulacion p JOIN normativa.requisito r ON r.id_version = seleccion.fn_version_postulacion(p.id_postulacion)
+          LEFT JOIN seleccion.verificacion_requisito v ON v.id_postulacion = p.id_postulacion AND v.id_requisito = r.id_requisito
+          LEFT JOIN seguridad.usuario u ON u.id_usuario = v.id_verificador
+         WHERE p.id_postulacion = :id ORDER BY r.literal""").param("id", id)
+        .query((f, i) -> {
+          String resultado = f.getString(8);
+          return new Requisito(f.getInt(1), f.getString(2), f.getString(3), f.getBoolean(4), f.getBoolean(5), f.getBoolean(6), List.of((String[]) f.getArray(7).getArray()),
+              resultado == null ? null : Resultado.valueOf(resultado), f.getString(9), f.getObject(10, Integer.class), resultado == null ? null : f.getString(11),
+              f.getObject(12, OffsetDateTime.class));
+        }).list();
   }
 
   @Transactional(readOnly = true)
@@ -138,6 +183,7 @@ public class ConsultaRevision {
     return switch (t) {
       case DOCUMENTOS -> "EXISTS (SELECT 1 FROM seleccion.documento_postulacion d WHERE d.id_postulacion = p.id_postulacion AND d.vigente AND d.estado = 'PENDIENTE')";
       case AVAL -> "NOT EXISTS (SELECT 1 FROM seleccion.aval_docente v WHERE v.id_postulacion = p.id_postulacion)";
+      case ADMISION -> "NOT " + condicion(Tarea.DOCUMENTOS) + " AND NOT " + condicion(Tarea.AVAL);
     };
   }
 

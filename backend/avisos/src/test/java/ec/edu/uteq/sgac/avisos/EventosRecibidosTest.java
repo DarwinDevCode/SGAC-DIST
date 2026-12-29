@@ -102,6 +102,16 @@ class EventosRecibidosTest {
     assertThat(aviso.get("correo_estado")).isEqualTo("NO_APLICA");
   }
 
+  @Test
+  @DisplayName("Un cambio de estado de la postulación deja un aviso")
+  void estadoCambiado() {
+    publicar(evento(61, 1, "Estudiante"));
+    var aviso = avisar(Topologia.POSTULACION_ESTADO_CAMBIADO, 61);
+    assertThat(aviso.get("titulo")).isEqualTo("Tu postulación fue admitida");
+    assertThat(aviso.get("mensaje")).isEqualTo("Estructuras de Datos, Convocatoria ordinaria 2026-2027 (II).");
+    assertThat(aviso.get("enlace")).isEqualTo("/estudiante/postulaciones/90");
+  }
+
   /** Publica el ejemplo del contrato para esa persona y devuelve su aviso. */
   private Map<String, Object> avisar(String tipo, int destinatario) {
     ObjectNode e = (ObjectNode) json.readTree(Contratos.leer("eventos/" + tipo + ".v1.json"));

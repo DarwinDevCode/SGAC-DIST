@@ -34,12 +34,14 @@ public class Postulaciones {
   private final Inscripcion inscripcion;
   private final Versiones versiones;
   private final Archivos archivos;
+  private final CambioDeEstado cambio;
 
-  Postulaciones(JdbcClient jdbc, Inscripcion inscripcion, Versiones versiones, Archivos archivos) {
+  Postulaciones(JdbcClient jdbc, Inscripcion inscripcion, Versiones versiones, Archivos archivos, CambioDeEstado cambio) {
     this.jdbc = jdbc;
     this.inscripcion = inscripcion;
     this.versiones = versiones;
     this.archivos = archivos;
+    this.cambio = cambio;
   }
 
   /** Registra los datos y los documentos juntos: si algo falla, no queda nada guardado. */
@@ -97,8 +99,7 @@ public class Postulaciones {
     if (!estado.equals("ENVIADA") && !estado.equals("ADMITIDA")) throw ReglaException.conflicto("Ya no puedes desistir de esta postulación.");
     boolean citada = jdbc.sql("SELECT EXISTS (SELECT 1 FROM seleccion.oposicion WHERE id_postulacion = :id)").param("id", id).query(Boolean.class).single();
     if (citada) throw ReglaException.conflicto("Ya no puedes desistir porque te citaron a la oposición.");
-    jdbc.sql("UPDATE seleccion.postulacion SET estado = 'DESISTIDA', motivo_estado = :motivo, revision = revision + 1 WHERE id_postulacion = :id")
-        .param("motivo", texto).param("id", id).update();
+    cambio.registrar(id, ConsultaPostulaciones.Estado.DESISTIDA, texto);
   }
 
   /** Devuelve su estado. El bloqueo evita que la revisen, la admitan o la citen mientras el estudiante la cambia. */

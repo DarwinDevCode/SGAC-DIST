@@ -13,7 +13,8 @@ const POSTULACION: RevisionDePostulacion = {
   id: 90, estado: 'ENVIADA', motivoEstado: null, enviadaEn: '2026-12-29T03:30:00Z', estudiante: 'Carlos Andrade', correo: 'c@uteq.edu.ec', convocatoria: 'Ordinaria',
   inscripcionHasta: '2027-01-05', asignatura: 'Base de Datos I', docente: null,
   declarados: { carrera: 'Software', semestre: 6, porcentajeMalla: 62.5, calificacion: 9.35, horasDisponibles: 8, practicaLaboral: false },
-  aval: null,
+  aval: null, faltaParaAdmitir: ['No hay aval favorable del docente'],
+  requisitos: [{ id: 6, literal: 'f', descripcion: 'Contar con el aval', obligatorio: true, aplica: true, esAval: true, documentos: [], resultado: null, observacion: null, idDocumento: null, verificador: null, verificadoEn: null }],
   documentos: [
     { id: 3, tipo: 'Horario de clases', nombre: 'horario.pdf', tamano: 2048, estado: 'PENDIENTE', observacion: null, revisor: null, revisadoEn: null },
     { id: 4, tipo: 'Récord académico', nombre: 'record.pdf', tamano: 2048, estado: 'APROBADO', observacion: null, revisor: 'Ing. Jorge Salazar', revisadoEn: '2026-12-29T03:30:00Z' },
@@ -36,7 +37,7 @@ describe('RevisionPostulacion', () => {
     await pantalla.whenStable();
   };
   const turno = async () => { await new Promise((r) => setTimeout(r)); await pantalla.whenStable(); };
-  const guardar = () => html().querySelector<HTMLButtonElement>('.pie .btn-primario')!;
+  const guardar = () => html().querySelector<HTMLButtonElement>('app-documentos-revision .pie .btn-primario')!;
 
   it('el coordinador observa un documento: exige el texto y envía solo lo que cambió', async () => {
     await abrir('COORDINADOR');
@@ -57,6 +58,41 @@ describe('RevisionPostulacion', () => {
     await turno();
     expect(html().querySelector('.lista')!.textContent).toContain('Observado');
     expect(guardar().disabled).toBe(true);
+  });
+
+  it('sin aval favorable no se puede marcar ese requisito ni admitir, y se dice qué falta', async () => {
+    await abrir('COORDINADOR');
+    expect(html().querySelectorAll<HTMLInputElement>('app-admision input[type=radio]')[1].disabled).toBe(true);
+    expect(html().querySelector<HTMLButtonElement>('app-admision .seccion .btn-primario')!.disabled).toBe(true);
+    expect(html().querySelector('.falta')!.textContent).toContain('No hay aval favorable');
+  });
+
+  it('verifica el requisito y después admite', async () => {
+    await abrir('COORDINADOR');
+    const aval = { favorable: true, observacion: null, docente: 'Ing. Laura Paredes', registradoEn: '2026-12-29T03:30:00Z' };
+    pantalla.componentInstance['consulta'].datos.set({ ...POSTULACION, aval, faltaParaAdmitir: [] });
+    await turno();
+    const admitir = () => html().querySelector<HTMLButtonElement>('app-admision .seccion .btn-primario')!;
+    html().querySelectorAll<HTMLInputElement>('app-admision input[type=radio]')[1].click();
+    await turno();
+    expect(admitir().disabled).toBe(true);
+    html().querySelector<HTMLButtonElement>('app-admision .pie .btn')!.click();
+    const envio = servidor.expectOne(`${RUTA}/requisitos`);
+    expect(envio.request.body).toEqual([{ id: 6, resultado: 'CUMPLE', observacion: '', idDocumento: null }]);
+    envio.flush({ ...POSTULACION, aval, faltaParaAdmitir: [], requisitos: [{ ...POSTULACION.requisitos[0], resultado: 'CUMPLE' }] });
+    await turno();
+    const dialogo = html().querySelector<HTMLDialogElement>('app-admision dialog')!;
+    dialogo.showModal = () => dialogo.setAttribute('open', '');
+    dialogo.close = () => dialogo.removeAttribute('open');
+    admitir().click();
+    await turno();
+    dialogo.querySelector<HTMLButtonElement>('.btn-primario')!.click();
+    const decision = servidor.expectOne(`${RUTA}/admision`);
+    expect(decision.request.body).toEqual({ admitida: true, motivo: null });
+    decision.flush({ ...POSTULACION, estado: 'ADMITIDA' });
+    await turno();
+    expect(html().querySelector('.titulo-estado')!.textContent).toContain('Admitida');
+    expect(html().querySelector('app-admision .pie')).toBeNull();
   });
 
   it('el docente registra su aval después de elegir una decisión', async () => {

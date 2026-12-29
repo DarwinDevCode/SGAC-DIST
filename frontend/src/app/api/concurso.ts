@@ -260,6 +260,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/revision/postulaciones/{id}/admision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["decidirAdmision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/revision/postulaciones/{id}/aval": {
         parameters: {
             query?: never;
@@ -301,6 +317,22 @@ export interface paths {
         };
         get: operations["documento"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revision/postulaciones/{id}/requisitos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["verificarRequisitos"];
         post?: never;
         delete?: never;
         options?: never;
@@ -428,6 +460,10 @@ export interface components {
             practicaLaboral: boolean;
             /** Format: int32 */
             semestre: number | null;
+        };
+        DecisionDeAdmision: {
+            admitida: boolean;
+            motivo: string | null;
         };
         DecisionDeAval: {
             favorable: boolean;
@@ -614,11 +650,38 @@ export interface components {
             obligatorio: boolean;
             soloPracticaLaboral: boolean;
         };
+        RequisitoPorVerificar: {
+            aplica: boolean;
+            descripcion: string;
+            documentos: string[];
+            esAval: boolean;
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            idDocumento: number | null;
+            literal: string;
+            obligatorio: boolean;
+            observacion: string | null;
+            resultado: components["schemas"]["ResultadoDeRequisito"];
+            /** Format: date-time */
+            verificadoEn: string | null;
+            verificador: string | null;
+        };
+        RequisitoVerificado: {
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            idDocumento: number | null;
+            observacion: string | null;
+            resultado: components["schemas"]["ResultadoDeRequisito"];
+        };
         ResponsableDisponible: {
             docente: string;
             /** Format: int32 */
             idPeriodo: number;
         };
+        /** @enum {string} */
+        ResultadoDeRequisito: "CUMPLE" | "NO_CUMPLE";
         ResumenConvocatoria: {
             asignaturas: components["schemas"]["AsignaturaOfertada"][];
             carrera: string;
@@ -659,14 +722,16 @@ export interface components {
             enviadaEn: string;
             estado: components["schemas"]["EstadoPostulacion"];
             estudiante: string;
+            faltaParaAdmitir: string[];
             /** Format: int32 */
             id: number;
             /** Format: date */
             inscripcionHasta: string;
             motivoEstado: string | null;
+            requisitos: components["schemas"]["RequisitoPorVerificar"][];
         };
         /** @enum {string} */
-        TareaDeRevision: "DOCUMENTOS" | "AVAL";
+        TareaDeRevision: "DOCUMENTOS" | "AVAL" | "ADMISION";
         /** @enum {string} */
         TipoConvocatoria: "ORDINARIA" | "EXTRAORDINARIA";
         VersionNormativa: {
@@ -1186,6 +1251,32 @@ export interface operations {
             };
         };
     };
+    decidirAdmision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionDeAdmision"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RevisionDePostulacion"];
+                };
+            };
+        };
+    };
     registrarAval: {
         parameters: {
             query?: never;
@@ -1257,6 +1348,32 @@ export interface operations {
                 };
                 content: {
                     "application/octet-stream": string;
+                };
+            };
+        };
+    };
+    verificarRequisitos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequisitoVerificado"][];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RevisionDePostulacion"];
                 };
             };
         };

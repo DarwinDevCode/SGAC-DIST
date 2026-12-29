@@ -37,6 +37,7 @@ class EventosRecibidos {
       case Topologia.CUENTA_ACTUALIZADA -> cuentas.aplicar(json.treeToValue(e.datos(), CopiaDeCuentas.Cuenta.class), e.secuencia());
       case Topologia.OFERTA_CARRERA_ANTERIOR -> avisos.carreraAnterior(e.idEvento(), json.treeToValue(e.datos(), RegistroDeAvisos.CarreraAnterior.class));
       case Topologia.DOCUMENTO_OBSERVADO -> avisos.documentoObservado(e.idEvento(), json.treeToValue(e.datos(), RegistroDeAvisos.DocumentoObservado.class));
+      case Topologia.POSTULACION_ESTADO_CAMBIADO -> avisos.estadoCambiado(e.idEvento(), json.treeToValue(e.datos(), RegistroDeAvisos.EstadoCambiado.class));
       default -> throw new IllegalArgumentException("Tipo de evento no esperado: " + e.tipo());
     }
   }

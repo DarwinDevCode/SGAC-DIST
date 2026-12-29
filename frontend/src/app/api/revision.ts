@@ -1,11 +1,11 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import type { ConvocatoriaPorRevisar, DocumentoRevisado, PaginaPorRevisar, RevisionDePostulacion } from './tipos';
+import type { ConvocatoriaPorRevisar, DocumentoRevisado, PaginaPorRevisar, RequisitoVerificado, RevisionDePostulacion } from './tipos';
 
 const API = '/api/v1/revision/postulaciones';
 
-/** Postulaciones a cargo del coordinador o del docente que ingresó (CU-20, CU-21). */
+/** Postulaciones a cargo del coordinador o del docente que ingresó (CU-20 a CU-22). */
 @Injectable({ providedIn: 'root' })
 export class ApiRevision {
   private readonly http = inject(HttpClient);
@@ -20,6 +20,12 @@ export class ApiRevision {
 
   revisarDocumentos(id: number, revisados: DocumentoRevisado[]): Observable<RevisionDePostulacion> {
     return this.http.put<RevisionDePostulacion>(`${API}/${id}/documentos`, revisados);
+  }
+  verificarRequisitos(id: number, verificados: RequisitoVerificado[]): Observable<RevisionDePostulacion> {
+    return this.http.put<RevisionDePostulacion>(`${API}/${id}/requisitos`, verificados);
+  }
+  decidirAdmision(id: number, admitida: boolean, motivo: string | null): Observable<RevisionDePostulacion> {
+    return this.http.post<RevisionDePostulacion>(`${API}/${id}/admision`, { admitida, motivo });
   }
   registrarAval(id: number, favorable: boolean, observacion: string): Observable<RevisionDePostulacion> {
     return this.http.put<RevisionDePostulacion>(`${API}/${id}/aval`, { favorable, observacion });

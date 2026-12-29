@@ -15,6 +15,8 @@ public class RegistroDeAvisos {
 
   public record DocumentoObservado(int idPostulacion, String asignatura, String convocatoria, List<String> documentos, List<Integer> destinatarios) {}
 
+  public record EstadoCambiado(int idPostulacion, String asignatura, String convocatoria, String estado, List<Integer> destinatarios) {}
+
   private static final String POSTULACION = "/estudiante/postulaciones/";
 
   private final JdbcClient jdbc;
@@ -36,6 +38,18 @@ public class RegistroDeAvisos {
     registrar(evento, d.destinatarios(), uno ? "Un documento de tu postulación tiene una observación" : "Varios documentos de tu postulación tienen observaciones", """
         Revisa %s en tu postulación a %s (%s). Puedes reemplazar lo observado mientras la inscripción siga abierta."""
         .formatted(String.join(", ", d.documentos()), d.asignatura(), d.convocatoria()), POSTULACION + d.idPostulacion());
+  }
+
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void estadoCambiado(UUID evento, EstadoCambiado d) {
+    String titulo = switch (d.estado()) {
+      case "ADMITIDA" -> "Tu postulación fue admitida";
+      case "NO_ADMITIDA" -> "Tu postulación no fue admitida";
+      case "DESISTIDA" -> "Desististe de tu postulación";
+      default -> throw new IllegalArgumentException("Estado sin aviso: " + d.estado());
+    };
+    String detalle = d.estado().equals("NO_ADMITIDA") ? " Abre la postulación para ver el motivo." : "";
+    registrar(evento, d.destinatarios(), titulo, "%s, %s.%s".formatted(d.asignatura(), d.convocatoria(), detalle), POSTULACION + d.idPostulacion());
   }
 
   /** Un mismo evento deja como máximo un aviso a cada persona. */

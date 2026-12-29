@@ -1,0 +1,15 @@
+{
+  "idEvento": "c1f3a8d2-4b57-4e0a-9d36-71e5b8a90f24",
+  "tipo": "postulacion.estado-cambiado",
+  "version": 1,
+  "fechaHora": "2027-01-11T15:20:33-05:00",
+  "productor": "concurso",
+  "secuencia": 64,
+  "datos": {
+    "idPostulacion": 90,
+    "asignatura": "Estructuras de Datos",
+    "convocatoria": "Convocatoria ordinaria 2026-2027 (II)",
+    "estado": "ADMITIDA",
+    "destinatarios": [7]
+  }
+}

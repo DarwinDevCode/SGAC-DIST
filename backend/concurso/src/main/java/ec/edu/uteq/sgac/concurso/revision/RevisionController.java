@@ -13,6 +13,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -63,6 +64,18 @@ class RevisionController {
   @PreAuthorize("hasRole('DOCENTE')")
   ConsultaRevision.Detalle registrarAval(@PathVariable int id, @RequestBody Revision.DecisionDeAval decision) {
     revision.aval(id, decision);
+    return consulta.obtener(id);
+  }
+
+  @PutMapping("/{id}/requisitos")
+  ConsultaRevision.Detalle verificarRequisitos(@PathVariable int id, @RequestBody List<Revision.RequisitoVerificado> verificados) {
+    revision.requisitos(id, verificados);
+    return consulta.obtener(id);
+  }
+
+  @PostMapping("/{id}/admision")
+  ConsultaRevision.Detalle decidirAdmision(@PathVariable int id, @RequestBody Revision.DecisionDeAdmision decision) {
+    revision.decidir(id, decision);
     return consulta.obtener(id);
   }
 

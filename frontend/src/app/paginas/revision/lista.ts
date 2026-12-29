@@ -13,9 +13,9 @@ import { Paginacion } from '../../ui/paginacion';
 import { textoDeRuta } from '../../ui/parametro';
 
 const ESTADOS: EstadoPostulacion[] = ['ENVIADA', 'ADMITIDA', 'NO_ADMITIDA', 'DESISTIDA', 'ANULADA'];
-const TAREAS: { id: TareaDeRevision; texto: string }[] = [{ id: 'DOCUMENTOS', texto: 'Documentos por revisar' }, { id: 'AVAL', texto: 'Sin aval' }];
+const TAREAS: { id: TareaDeRevision; texto: string }[] = [{ id: 'DOCUMENTOS', texto: 'Documentos por revisar' }, { id: 'AVAL', texto: 'Sin aval' }, { id: 'ADMISION', texto: 'Por decidir' }];
 /** Lo que le corresponde a cada rol. */
-const DEL_ROL: Record<string, TareaDeRevision[]> = { COORDINADOR: ['DOCUMENTOS', 'AVAL'], DOCENTE: ['AVAL'] };
+const DEL_ROL: Record<string, TareaDeRevision[]> = { COORDINADOR: ['DOCUMENTOS', 'AVAL', 'ADMISION'], DOCENTE: ['AVAL'] };
 const VACIO = { convocatoria: null, asignatura: null, estado: null, tarea: null, buscar: null, pagina: null };
 
 /**

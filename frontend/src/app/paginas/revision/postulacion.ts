@@ -7,13 +7,14 @@ import { Sesion } from '../../sesion/sesion';
 import { Espera } from '../../ui/espera';
 import { Insignia } from '../../ui/insignia';
 import { textoDeRuta } from '../../ui/parametro';
+import { Admision } from './admision';
 import { Aval } from './aval';
 import { DocumentosRevision } from './documentos';
 
-/** Una postulación, vista por quien la revisa. El docente registra su aval; el coordinador revisa los documentos (CU-20, CU-21). */
+/** Una postulación, vista por quien la revisa. El docente registra su aval; el coordinador revisa los documentos, verifica los requisitos y decide la admisión (CU-20 a CU-22). */
 @Component({
   selector: 'app-revision-postulacion',
-  imports: [RouterLink, DatePipe, DecimalPipe, Insignia, Espera, DocumentosRevision, Aval],
+  imports: [RouterLink, DatePipe, DecimalPipe, Insignia, Espera, DocumentosRevision, Aval, Admision],
   template: `
     @if (consulta.datos(); as p) {
       <nav class="migas" aria-label="Ubicación"><a [routerLink]="lista">Postulaciones</a> / <span aria-current="page">{{ p.estudiante }}</span></nav>
@@ -26,6 +27,7 @@ import { DocumentosRevision } from './documentos';
       <div class="rejilla-principal">
         <div class="pila contenido-max">
           <app-documentos-revision [postulacion]="p" [editable]="coordina() && p.estado === 'ENVIADA'" (guardada)="consulta.datos.set($event)" />
+          @if (coordina()) { <app-admision [postulacion]="p" [editable]="p.estado === 'ENVIADA'" (guardada)="consulta.datos.set($event)" /> }
         </div>
         <div class="pila contenido-max">
           <app-aval [postulacion]="p" [editable]="!coordina() && p.estado === 'ENVIADA'" (guardada)="consulta.datos.set($event)" />

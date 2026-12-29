@@ -2,6 +2,7 @@ package ec.edu.uteq.sgac.concurso;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ec.edu.uteq.sgac.comun.eventos.Topologia;
 import ec.edu.uteq.sgac.comun.pruebas.LlavesDePrueba;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
@@ -184,6 +185,7 @@ class PostulacionesTest extends PruebaDePostulaciones {
     assertThat(r.cuerpo().get("historial").get(0).get("estado").asString()).as("el cambio queda registrado").isEqualTo("DESISTIDA");
     assertThat(r.cuerpo().get("puedeDesistir").asBoolean()).isFalse();
     assertThat(enviar(ruta + "/desistimiento", token, new HashMap<>()).estado()).as("otra vez").isEqualTo(409);
+    assertThat(eventos(Topologia.POSTULACION_ESTADO_CAMBIADO, p.get("id").asInt())).as("un solo aviso").hasSize(1);
     assertThat(postular(token, datos(), documentos()).estado()).as("vuelve a postular").isEqualTo(201);
   }
 
