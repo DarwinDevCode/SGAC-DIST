@@ -41,6 +41,12 @@ public class CambioDeEstado {
     }
   }
 
+  /** Con una corrección ya registrada (RN-27). No deja evento: si los resultados son públicos, sale uno con el nuevo orden. */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void corregir(int id, Estado resultado) {
+    jdbc.sql("UPDATE seleccion.postulacion SET estado = :estado, revision = revision + 1 WHERE id_postulacion = :id").param("estado", resultado.name()).param("id", id).update();
+  }
+
   /** Quien llama ya bloqueó la postulación y comprobó que el cambio procede. */
   @Transactional(propagation = Propagation.MANDATORY)
   public void registrar(int id, Estado estado, String motivo) {

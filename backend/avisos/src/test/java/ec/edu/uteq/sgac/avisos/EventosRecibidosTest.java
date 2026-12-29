@@ -164,6 +164,22 @@ class EventosRecibidosTest {
   }
 
   @Test
+  @DisplayName("Una corrección avisa solo a quienes les cambió el resultado")
+  void correccion() {
+    for (int id : new int[] {94, 95, 96}) publicar(evento(id, 1, "Estudiante"));
+    ObjectNode e = (ObjectNode) json.readTree(Contratos.leer("eventos/resultados.corregidos.v1.json"));
+    e.put("idEvento", UUID.randomUUID().toString());
+    int quien = 94;
+    for (var oferta : e.get("datos").get("ofertas")) for (var p : oferta.get("postulaciones")) ((ObjectNode) p).put("idEstudiante", quien++);
+    publicar(Topologia.RESULTADOS_CORREGIDOS, e);
+    var avisos = await().atMost(Duration.ofSeconds(10)).until(() -> jdbc.sql("SELECT * FROM soporte.aviso WHERE id_evento = :id ORDER BY id_usuario")
+        .param("id", UUID.fromString(e.get("idEvento").asString())).query().listOfRows(), l -> !l.isEmpty());
+    assertThat(avisos).extracting(a -> a.get("id_usuario")).containsExactly(94, 95);
+    assertThat(avisos.getFirst().get("titulo")).isEqualTo("Se corrigió tu resultado en Estructuras de Datos");
+    assertThat(avisos.getFirst().get("mensaje")).isEqualTo("Convocatoria ordinaria 2026-2027 (II). Ahora tienes el puesto 1 con 33,60 puntos. Ganaste el concurso.");
+  }
+
+  @Test
   @DisplayName("Una alerta de operación deja un aviso sin enlace")
   void alerta() {
     publicar(evento(81, 1, "Administradora"));

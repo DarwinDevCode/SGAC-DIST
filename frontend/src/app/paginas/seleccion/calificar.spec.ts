@@ -11,7 +11,7 @@ const MERITOS = {
     { id: 12, nombre: 'Colaboración', calculo: 'POR_UNIDAD', puntajeMaximo: 4, puntosPorUnidad: 2, ventanaMeses: 24, rangos: [] },
   ],
 };
-const SIN_CALIFICAR = { componente: MERITOS, puntaje: { idComponente: 1, puntaje: null, completo: false }, calificaciones: [], impedimento: null };
+const SIN_CALIFICAR = { corregible: false, componente: MERITOS, puntaje: { idComponente: 1, puntaje: null, completo: false }, calificaciones: [], impedimento: null };
 const POSTULACION = { id: 5, declarados: { calificacion: 9.5, semestre: 4 }, documentos: [{ id: 3, tipo: 'Historial', nombre: 'h.pdf', tamano: 1 }] } as unknown as EvaluacionDePostulacion;
 
 describe('Calificar', () => {
@@ -70,5 +70,36 @@ describe('Calificar', () => {
     await mostrar({ ...hecha, impedimento: 'La calificación de esta asignatura ya se cerró.' });
     expect(html().querySelector('form')).toBeNull();
     expect(html().textContent).toContain('ya se cerró');
+  });
+
+  it('al corregir pide motivo y resolución, muestra el nuevo orden y solo después lo guarda', async () => {
+    HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
+    HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); };
+    const boton = (t: string) => [...html().querySelectorAll('button')].filter((b) => b.textContent!.trim() === t)[0];
+    const cerrada = { ...SIN_CALIFICAR, corregible: true, impedimento: 'La calificación de esta asignatura ya se cerró.', componente: { ...MERITOS, rubros: MERITOS.rubros.slice(0, 1) },
+      calificaciones: [{ integrante: 'Ing. Laura Paredes', cargo: 'Integrante', registradaEn: '2027-01-10T10:00:00-05:00', puntaje: 9, propia: true, rubros: [{ idRubro: 10, puntos: 9, datos: [{ descripcion: 'Valor', valor: 9.35, idDocumento: null }] }] }] };
+    await mostrar(cerrada);
+    pantalla.componentRef.setInput('postulacion', { ...POSTULACION, asignatura: 'Base de Datos I', resultadosPublicados: true, componentes: [cerrada] });
+    boton('Corregir').click();
+    pantalla.detectChanges();
+    await pantalla.whenStable();
+    escribir('r10', '8');
+    boton('Ver el nuevo orden').click();
+    pantalla.detectChanges();
+    expect(html().querySelector('#motivo-1-err')).not.toBeNull();
+    expect(html().querySelector('#res-num-err')).not.toBeNull();
+    escribir('motivo-1', 'Se copió mal');
+    escribir('res-num', 'R-9');
+    escribir('res-fec', '2027-02-10');
+    boton('Ver el nuevo orden').click();
+    const puesto = (idPostulacion: number, estudiante: string, resultado: string) => ({ posicion: 1, idPostulacion, estudiante, puntajes: [{ idComponente: 1, puntaje: 9, completo: true }], total: 30, resultado, criterio: null });
+    servidor.expectOne('/api/v1/seleccion/postulaciones/5/correcciones/previa').flush({ estado: 'CONSOLIDADA', impedimentos: [], puestos: [puesto(6, 'Beto', 'GANADORA'), puesto(5, 'Ana', 'NO_GANADORA')], empates: [], criterios: [] });
+    await pantalla.whenStable();
+    pantalla.detectChanges();
+    expect(html().querySelector('dialog')!.textContent).toContain('Beto');
+    html().querySelector<HTMLButtonElement>('dialog .btn-primario')!.click();
+    const envio = servidor.expectOne('/api/v1/seleccion/postulaciones/5/correcciones');
+    expect(envio.request.body).toEqual({ idComponente: 1, rubros: [{ idRubro: 10, datos: [{ descripcion: 'Valor', valor: 8, idDocumento: null }] }], motivo: 'Se copió mal',
+      resolucion: { organo: 'Consejo Directivo', numero: 'R-9', fecha: '2027-02-10' }, orden: [6, 5], desempates: [] });
   });
 });

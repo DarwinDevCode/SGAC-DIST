@@ -1,24 +1,27 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, computed, inject, input, linkedSignal, output } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Envio } from '../../api/consulta';
 import { ApiSeleccion } from '../../api/seleccion';
-import type { EvaluacionDeComponente, EvaluacionDePostulacion, RubroDeEvaluacion } from '../../api/tipos';
+import type { DatosDeRubro, EvaluacionDeComponente, EvaluacionDePostulacion, OrdenDeMerito, RubroDeEvaluacion } from '../../api/tipos';
 import { Campo } from '../../ui/campo';
+import { CamposResolucion, resolucionNueva } from '../../ui/campos-resolucion';
+import { Dialogo } from '../../ui/dialogo';
 import { ErrorEnvio } from '../../ui/espera';
 import { Icono } from '../../ui/icono';
 import { Mensajes } from '../../ui/mensajes';
+import { Puestos } from './puestos';
 
 interface Dato { descripcion: string; valor: number | null; idDocumento: number | null; }
 const nuevo = (): Dato => ({ descripcion: '', valor: null, idDocumento: null });
 
 /**
- * Formulario de un componente del modelo de evaluación (CU-24, CU-26). Los rubros, sus tablas y sus topes llegan del reglamento;
+ * Formulario de un componente del modelo de evaluación (CU-24, CU-26) y su corrección cuando la asignatura ya se cerró (CU-30). Los rubros, sus tablas y sus topes llegan del reglamento;
  * los puntos los calcula el servidor al guardar.
  */
 @Component({
   selector: 'app-calificar',
-  imports: [FormsModule, DatePipe, DecimalPipe, Campo, ErrorEnvio, Icono],
+  imports: [FormsModule, DatePipe, DecimalPipe, Campo, CamposResolucion, Dialogo, ErrorEnvio, Icono, Puestos],
   template: `
     @let c = evaluacion().componente;
     <section class="hoja" [attr.aria-labelledby]="'t-c' + c.id">
@@ -32,15 +35,16 @@ const nuevo = (): Dato => ({ descripcion: '', valor: null, idDocumento: null });
           }
         </ul>
       }
-      @if (evaluacion().impedimento; as motivo) {
+      @if (evaluacion().impedimento && !corrigiendo()) {
         <div class="hoja-cuerpo pila-8">
-          <p class="texto-sec">{{ motivo }}</p>
+          <p class="texto-sec">{{ evaluacion().impedimento }}</p>
           @if (registrada(); as r) {
             <dl class="datos renglones">@for (x of c.rubros; track x.id) { <dt>{{ x.nombre }}</dt><dd>{{ puntos(x) | number: '1.2-2' }}</dd> }</dl>
           }
+          @if (evaluacion().corregible) { <div><button type="button" class="btn btn-secundario" (click)="corrigiendo.set(true)">Corregir</button></div> }
         </div>
       } @else {
-        <form class="hoja-cuerpo pila" (ngSubmit)="guardar()">
+        <form class="hoja-cuerpo pila" (ngSubmit)="corrigiendo() ? revisar() : guardar()">
           <app-error-envio [error]="envio.error()" />
           @for (r of c.rubros; track r.id) {
             @let ds = datos()[r.id];
@@ -75,8 +79,31 @@ const nuevo = (): Dato => ({ descripcion: '', valor: null, idDocumento: null });
               </fieldset>
             }
           }
-          <div class="fila"><button type="submit" class="btn btn-primario" [disabled]="envio.enviando()">{{ registrada() ? 'Guardar cambios' : 'Guardar calificación' }}</button><ng-content /></div>
+          @if (corrigiendo()) {
+            <fieldset class="grupo">
+              <legend>Corrección</legend>
+              <app-campo [para]="'motivo-' + c.id" etiqueta="Motivo" [error]="envio.campos()['motivo']"><textarea rows="3" maxlength="500" [id]="'motivo-' + c.id" name="motivo" [(ngModel)]="motivo"></textarea></app-campo>
+              @if (postulacion().resultadosPublicados) {
+                <p class="ayuda">Los resultados ya se publicaron. Escribe la resolución que autoriza el cambio.</p>
+                <app-campos-resolucion [resolucion]="resolucion" [errores]="envio.campos()" />
+              }
+            </fieldset>
+            <div class="fila"><button type="submit" class="btn btn-primario" [disabled]="envio.enviando()">Ver el nuevo orden</button><button type="button" class="btn btn-secundario" (click)="cancelar()">Cancelar</button></div>
+          } @else {
+            <div class="fila"><button type="submit" class="btn btn-primario" [disabled]="envio.enviando()">{{ registrada() ? 'Guardar cambios' : 'Guardar calificación' }}</button><ng-content /></div>
+          }
         </form>
+      }
+      @if (evaluacion().corregible) {
+        <app-dialogo titulo="Nuevo orden de mérito" [ancho]="true" [abierto]="!!previa()" (cerrar)="previa.set(null)">
+          <app-error-envio [error]="confirmacion.error()" />
+          @if (previa(); as v) { <app-puestos class="previa" [vista]="v" [componentes]="componentes()" [asignatura]="postulacion().asignatura" [errores]="confirmacion.campos()" /> }
+          <p>Se generará un acta nueva{{ postulacion().resultadosPublicados ? ' y los postulantes a quienes les cambie el resultado recibirán un aviso' : '' }}.</p>
+          <ng-container pie>
+            <button type="button" class="btn btn-secundario" (click)="previa.set(null)">Cancelar</button>
+            <button type="button" class="btn btn-primario" [disabled]="confirmacion.enviando()" (click)="corregir()">Corregir</button>
+          </ng-container>
+        </app-dialogo>
       }
     </section>
   `,
@@ -93,7 +120,8 @@ const nuevo = (): Dato => ({ descripcion: '', valor: null, idDocumento: null });
     .semestres { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: var(--e3); }
     .unidad { display: grid; grid-template-columns: minmax(0, 1fr) 220px 44px; gap: var(--e3); }
     .unidad .btn { align-self: start; margin-top: 27px; padding-inline: 10px; }
-    @media (max-width: 767px) { .unidad { grid-template-columns: minmax(0, 1fr) 44px; } .unidad app-campo:first-child { grid-column: 1 / -1; } }
+    .previa { display: block; margin-inline: calc(-1 * var(--e6)); }
+    @media (max-width: 767px) { .previa { margin-inline: -16px; } .unidad { grid-template-columns: minmax(0, 1fr) 44px; } .unidad app-campo:first-child { grid-column: 1 / -1; } }
   `,
 })
 export class Calificar {
@@ -105,7 +133,16 @@ export class Calificar {
   protected readonly envio = new Envio();
   /** En los méritos hay una sola calificación, de quien sea; en la oposición, la de quien consulta. */
   protected readonly registrada = computed(() => this.evaluacion().calificaciones.find((x) => x.propia || this.evaluacion().componente.modo === 'UNICA'));
-  protected readonly datos = linkedSignal<Record<number, Dato[]>>(() => Object.fromEntries(this.evaluacion().componente.rubros.map((r) => [r.id, this.iniciales(r)])));
+  protected readonly datos = linkedSignal<Record<number, Dato[]>>(() => this.registrados());
+
+  protected readonly corrigiendo = signal(false);
+  protected readonly confirmacion = new Envio();
+  /** El orden de mérito que resultaría; la comisión lo revisa antes de corregir. */
+  protected readonly previa = signal<OrdenDeMerito | null>(null);
+  protected readonly componentes = computed(() => this.postulacion().componentes.map((x) => x.componente));
+  protected motivo = '';
+  protected resolucion = resolucionNueva();
+  private readonly puestos = viewChild(Puestos);
 
   protected puntos(r: RubroDeEvaluacion): number | null { return this.registrada()?.rubros.find((x) => x.idRubro === r.id)?.puntos ?? null; }
 
@@ -121,16 +158,60 @@ export class Calificar {
   protected agregar(datos: Dato[]): void { datos.push(nuevo()); }
 
   protected guardar(): void {
-    const c = this.evaluacion().componente;
-    const rubros = c.rubros.map((r) => ({
-      idRubro: r.id,
-      datos: this.datos()[r.id].map((d) => ({ descripcion: d.descripcion || null, valor: r.calculo === 'POR_UNIDAD' ? 1 : d.valor, idDocumento: d.idDocumento })),
-    }));
-    void this.envio.hacer(this.api.calificar(this.postulacion().id, c.id, rubros), (e) => {
+    void this.envio.hacer(this.api.calificar(this.postulacion().id, this.evaluacion().componente.id, this.rubros()), (e) => {
       this.guardada.emit(e);
       this.mensajes.exito('Calificación guardada.');
     });
   }
+
+  protected revisar(): void {
+    const r = this.resolucion;
+    const publicados = this.postulacion().resultadosPublicados;
+    const faltan = {
+      ...(!this.motivo.trim() && { motivo: 'Escribe el motivo de la corrección.' }),
+      ...(publicados && !r.organo.trim() && { 'resolucion.organo': 'Escribe el órgano que la emitió.' }),
+      ...(publicados && !r.numero.trim() && { 'resolucion.numero': 'Escribe el número de la resolución.' }),
+      ...(publicados && !r.fecha && { 'resolucion.fecha': 'Indica la fecha de la resolución.' }),
+    };
+    if (this.envio.rechazar(faltan)) return;
+    this.confirmacion.limpiar();
+    void this.envio.hacer(this.api.previaDeCorreccion(this.postulacion().id, this.pedido()), (v) => this.previa.set(v));
+  }
+
+  protected async corregir(): Promise<void> {
+    const tabla = this.puestos()!;
+    if (this.confirmacion.rechazar(tabla.pendientes())) return;
+    await this.confirmacion.hacer(this.api.corregir(this.postulacion().id, { ...this.pedido(), ...tabla.pedido() }), (e) => {
+      this.cancelar();
+      this.guardada.emit(e);
+      this.mensajes.exito('Calificación corregida.');
+    });
+    // Lo que se corrige en el formulario se señala allí
+    const campos = this.confirmacion.campos();
+    if (Object.keys(campos).some((k) => !k.startsWith('desempates'))) { this.previa.set(null); this.envio.rechazar(campos); }
+  }
+
+  protected cancelar(): void {
+    this.previa.set(null);
+    this.corrigiendo.set(false);
+    this.envio.limpiar();
+    this.motivo = '';
+    this.resolucion = resolucionNueva();
+    this.datos.set(this.registrados());
+  }
+
+  private pedido() {
+    return { idComponente: this.evaluacion().componente.id, rubros: this.rubros(), motivo: this.motivo, resolucion: this.postulacion().resultadosPublicados ? this.resolucion : null, orden: [], desempates: [] };
+  }
+
+  private rubros(): DatosDeRubro[] {
+    return this.evaluacion().componente.rubros.map((r) => ({
+      idRubro: r.id,
+      datos: this.datos()[r.id].map((d) => ({ descripcion: d.descripcion || null, valor: r.calculo === 'POR_UNIDAD' ? 1 : d.valor, idDocumento: d.idDocumento })),
+    }));
+  }
+
+  private registrados(): Record<number, Dato[]> { return Object.fromEntries(this.evaluacion().componente.rubros.map((r) => [r.id, this.iniciales(r)])); }
 
   private iniciales(r: RubroDeEvaluacion): Dato[] {
     const previa = this.registrada()?.rubros.find((x) => x.idRubro === r.id);

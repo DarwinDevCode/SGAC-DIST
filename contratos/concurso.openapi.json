@@ -557,6 +557,42 @@
         "required" : [ "asignaturas", "id", "nombre" ],
         "type" : "object"
       },
+      "CorreccionDeCalificacion" : {
+        "properties" : {
+          "desempates" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Desempate"
+            },
+            "type" : "array"
+          },
+          "idComponente" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "motivo" : {
+            "type" : [ "string", "null" ]
+          },
+          "orden" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array"
+          },
+          "resolucion" : {
+            "$ref" : "#/components/schemas/Resolucion",
+            "type" : "null"
+          },
+          "rubros" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DatosDeRubro"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "desempates", "idComponente", "motivo", "orden", "resolucion", "rubros" ],
+        "type" : "object"
+      },
       "CorreccionDeConvocatoria" : {
         "properties" : {
           "calendario" : {
@@ -600,6 +636,34 @@
           }
         },
         "required" : [ "formatos", "tamanoMaximoKb" ],
+        "type" : "object"
+      },
+      "CorreccionRegistrada" : {
+        "properties" : {
+          "autor" : {
+            "type" : "string"
+          },
+          "corregidaEn" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "detalle" : {
+            "type" : "string"
+          },
+          "motivo" : {
+            "type" : "string"
+          },
+          "resolucion" : {
+            "type" : [ "string", "null" ]
+          },
+          "valorAnterior" : {
+            "type" : "string"
+          },
+          "valorNuevo" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "autor", "corregidaEn", "detalle", "motivo", "resolucion", "valorAnterior", "valorNuevo" ],
         "type" : "object"
       },
       "CriterioDeDesempate" : {
@@ -1029,6 +1093,9 @@
           "componente" : {
             "$ref" : "#/components/schemas/ComponenteDeEvaluacion"
           },
+          "corregible" : {
+            "type" : "boolean"
+          },
           "impedimento" : {
             "type" : [ "string", "null" ]
           },
@@ -1036,7 +1103,7 @@
             "$ref" : "#/components/schemas/PuntajeDeComponente"
           }
         },
-        "required" : [ "calificaciones", "componente", "impedimento", "puntaje" ],
+        "required" : [ "calificaciones", "componente", "corregible", "impedimento", "puntaje" ],
         "type" : "object"
       },
       "EvaluacionDePostulacion" : {
@@ -1056,6 +1123,12 @@
           },
           "convocatoria" : {
             "type" : "string"
+          },
+          "correcciones" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CorreccionRegistrada"
+            },
+            "type" : "array"
           },
           "declarados" : {
             "$ref" : "#/components/schemas/DatosDeclarados"
@@ -1082,9 +1155,12 @@
           },
           "impideInasistencia" : {
             "type" : [ "string", "null" ]
+          },
+          "resultadosPublicados" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "asignatura", "citacion", "componentes", "convocatoria", "declarados", "documentos", "estado", "estudiante", "id", "idOferta", "impideInasistencia" ],
+        "required" : [ "asignatura", "citacion", "componentes", "convocatoria", "correcciones", "declarados", "documentos", "estado", "estudiante", "id", "idOferta", "impideInasistencia", "resultadosPublicados" ],
         "type" : "object"
       },
       "IntegranteDeComision" : {
@@ -3547,6 +3623,80 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/EvaluacionDePostulacion"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Selección" ]
+      }
+    },
+    "/api/v1/seleccion/postulaciones/{id}/correcciones" : {
+      "post" : {
+        "operationId" : "corregirCalificacion",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CorreccionDeCalificacion"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EvaluacionDePostulacion"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Selección" ]
+      }
+    },
+    "/api/v1/seleccion/postulaciones/{id}/correcciones/previa" : {
+      "post" : {
+        "operationId" : "previaDeCorreccion",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CorreccionDeCalificacion"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrdenDeMerito"
                 }
               }
             },

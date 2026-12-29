@@ -87,10 +87,6 @@ class PublicacionTest extends PruebaDeSeleccion {
     assertThat(eventos().getFirst().get("ofertas").get(0).get("postulaciones")).hasSize(350);
   }
 
-  private void unaAsignatura() {
-    forzar("DELETE FROM seleccion.oferta WHERE id_convocatoria = %d AND id_oferta <> %d".formatted(convocatoria, oferta));
-  }
-
   private Respuesta publicar(String quien, Map<String, ?> pedido) {
     return enviar("/api/v1/convocatorias/" + convocatoria + "/resultados", quien, pedido);
   }

@@ -58,6 +58,7 @@ export type PaginaPorCalificar = Omit<Concurso['PaginaPostulacionPorCalificar'],
 export type EvaluacionDePostulacion = ConNulos<Concurso['EvaluacionDePostulacion'], 'citacion'>;
 export type EvaluacionDeComponente = Concurso['EvaluacionDeComponente'];
 export type RubroDeEvaluacion = Concurso['RubroDeEvaluacion'];
+export type CorreccionDeCalificacion = Omit<Concurso['CorreccionDeCalificacion'], 'rubros' | 'resolucion'> & { rubros: DatosDeRubro[]; resolucion: ResolucionPorRegistrar | null };
 export type DocumentoDelPostulante = Concurso['DocumentoDelPostulante'];
 export type OrdenDeMerito = Concurso['OrdenDeMerito'];
 export type PuestoDeMerito = Concurso['PuestoDeMerito'];

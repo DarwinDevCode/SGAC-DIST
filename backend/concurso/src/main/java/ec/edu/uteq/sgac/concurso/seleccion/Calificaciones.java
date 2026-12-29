@@ -13,6 +13,7 @@ import ec.edu.uteq.sgac.concurso.seleccion.Modelo.Rubro;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -50,16 +51,31 @@ public class Calificaciones {
   @Transactional
   public void registrar(int idPostulacion, int idComponente, List<DatosDeRubro> recibidos) {
     Situacion s = consulta.situacion(idPostulacion, true);
-    Componente c = modelo.deVersion(s.idVersion()).stream().filter(x -> x.id() == idComponente).findFirst()
-        .orElseThrow(() -> ReglaException.noEncontrado("Ese componente no es del modelo de evaluación de la convocatoria."));
+    Componente c = componente(s, idComponente);
     String impedimento = consulta.impedimento(s, c, consulta.citacion(idPostulacion));
     if (impedimento != null) throw ReglaException.conflicto(impedimento);
-    Map<Integer, List<Dato>> porRubro = recibidos.stream().collect(Collectors.toMap(DatosDeRubro::idRubro, DatosDeRubro::datos, (a, b) -> b));
-    List<Integer> documentos = jdbc.sql("SELECT id_documento FROM seleccion.documento_postulacion WHERE id_postulacion = :id").param("id", idPostulacion).query(Integer.class).list();
     var errores = new Errores();
-    c.rubros().forEach(r -> validar(errores, r, porRubro.getOrDefault(r.id(), List.of()), documentos));
+    Map<Integer, List<Dato>> porRubro = validar(errores, s, c, recibidos);
     errores.lanzar();
-    c.rubros().forEach(r -> guardar(s, c, r, porRubro.getOrDefault(r.id(), List.of())));
+    c.rubros().forEach(r -> guardar(s, c, r, porRubro.get(r.id())));
+  }
+
+  Componente componente(Situacion s, int idComponente) {
+    return modelo.deVersion(s.idVersion()).stream().filter(x -> x.id() == idComponente).findFirst()
+        .orElseThrow(() -> ReglaException.noEncontrado("Ese componente no es del modelo de evaluación de la convocatoria."));
+  }
+
+  /** Devuelve los datos de todos los rubros, listos para guardar si no hubo errores. */
+  Map<Integer, List<Dato>> validar(Errores errores, Situacion s, Componente c, List<DatosDeRubro> recibidos) {
+    Map<Integer, List<Dato>> porRubro = recibidos.stream().collect(Collectors.toMap(DatosDeRubro::idRubro, DatosDeRubro::datos, (a, b) -> b));
+    List<Integer> documentos = jdbc.sql("SELECT id_documento FROM seleccion.documento_postulacion WHERE id_postulacion = :id").param("id", s.id()).query(Integer.class).list();
+    Map<Integer, List<Dato>> validos = new HashMap<>();
+    for (Rubro r : c.rubros()) {
+      List<Dato> datos = porRubro.getOrDefault(r.id(), List.of());
+      validar(errores, r, datos, documentos);
+      validos.put(r.id(), completar(r, datos));
+    }
+    return validos;
   }
 
   /** Queda fuera del orden de mérito y no impide cerrar la asignatura. */
@@ -87,14 +103,18 @@ public class Calificaciones {
     }
   }
 
-  /** En la calificación única se conserva la fila y cambia quién la registró; en el promedio, cada integrante tiene la suya. */
-  private void guardar(Situacion s, Componente c, Rubro r, List<Dato> datos) {
+  private static List<Dato> completar(Rubro r, List<Dato> datos) {
     List<Dato> completos = new ArrayList<>();
     for (int i = 0; i < datos.size(); i++) {
       Dato d = datos.get(i);
       String descripcion = d.descripcion() == null || d.descripcion().isBlank() ? (r.calculo() == Calculo.RANGO_ACUMULADO ? "Semestre " + (i + 1) : "Valor") : d.descripcion().strip();
       completos.add(new Dato(descripcion, r.calculo() == Calculo.POR_UNIDAD ? BigDecimal.ONE : d.valor(), d.idDocumento()));
     }
+    return completos;
+  }
+
+  /** En la calificación única se conserva la fila y cambia quién la registró; en el promedio, cada integrante tiene la suya. */
+  void guardar(Situacion s, Componente c, Rubro r, List<Dato> completos) {
     BigDecimal puntos = Puntos.de(r, completos.stream().map(Dato::valor).toList());
     var actual = jdbc.sql("SELECT id_calificacion FROM seleccion.calificacion WHERE id_postulacion = :id AND id_rubro = :rubro" + (c.modo() == Modo.PROMEDIO ? " AND id_integrante = :integrante" : ""))
         .param("id", s.id()).param("rubro", r.id()).param("integrante", s.idIntegrante()).query(Integer.class).optional();

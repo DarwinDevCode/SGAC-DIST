@@ -4,6 +4,7 @@ import ec.edu.uteq.sgac.comun.copias.CopiasDeAcceso;
 import ec.edu.uteq.sgac.comun.eventos.BandejaEntrada;
 import ec.edu.uteq.sgac.comun.eventos.SobreEvento;
 import ec.edu.uteq.sgac.comun.eventos.Topologia;
+import java.util.List;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.context.annotation.Import;
@@ -35,7 +36,8 @@ class EventosRecibidos {
 
   private void aplicar(SobreEvento e) {
     if (copias.aplicar(e)) return;
-    if (!e.tipo().equals(Topologia.RESULTADOS_PUBLICADOS)) throw new IllegalArgumentException("Tipo de evento no esperado: " + e.tipo());
+    // Una corrección trae el concurso completo, igual que la publicación
+    if (!List.of(Topologia.RESULTADOS_PUBLICADOS, Topologia.RESULTADOS_CORREGIDOS).contains(e.tipo())) throw new IllegalArgumentException("Tipo de evento no esperado: " + e.tipo());
     resultados.aplicar(json.treeToValue(e.datos(), CopiaDeResultados.Resultados.class), e.secuencia());
   }
 }

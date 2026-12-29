@@ -34,6 +34,9 @@ public class RegistroDeAvisos {
     public record Puesto(int id, int idEstudiante, String estado, BigDecimal puntajeTotal, int posicion) {}
   }
 
+  /** @param afectadas las postulaciones cuyo resultado cambió */
+  public record ResultadosCorregidos(String convocatoria, List<Resultados.Oferta> ofertas, List<Integer> afectadas) {}
+
   public record Alerta(String titulo, String mensaje, List<Integer> destinatarios) {}
 
   private static final String POSTULACION = "/estudiante/postulaciones/";
@@ -107,10 +110,31 @@ public class RegistroDeAvisos {
           case "NO_GANADORA" -> " No obtuviste un cupo.";
           default -> " No alcanzaste el puntaje mínimo.";
         };
-        registrar(evento, List.of(p.idEstudiante()), titulo, "%s. Puesto %d con %s puntos.%s".formatted(d.convocatoria(), p.posicion(),
-            p.puntajeTotal().setScale(2, RoundingMode.HALF_UP).toPlainString().replace('.', ','), detalle), POSTULACION + p.id());
+        registrar(evento, List.of(p.idEstudiante()), titulo, "%s. Puesto %d con %s puntos.%s".formatted(d.convocatoria(), p.posicion(), puntos(p.puntajeTotal()), detalle), POSTULACION + p.id());
       }
     }
+  }
+
+  /** Solo a quienes les cambió el resultado. */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void resultadosCorregidos(UUID evento, ResultadosCorregidos d) {
+    for (var oferta : d.ofertas()) {
+      for (var p : oferta.postulaciones()) {
+        if (!d.afectadas().contains(p.id())) continue;
+        String situacion = switch (p.estado()) {
+          case "GANADORA" -> "Ganaste el concurso.";
+          case "NO_GANADORA" -> "No obtuviste un cupo.";
+          case "DESIERTA" -> "No alcanzaste el puntaje mínimo.";
+          default -> throw new IllegalArgumentException("Resultado sin aviso: " + p.estado());
+        };
+        registrar(evento, List.of(p.idEstudiante()), "Se corrigió tu resultado en " + oferta.asignatura(),
+            "%s. Ahora tienes el puesto %d con %s puntos. %s".formatted(d.convocatoria(), p.posicion(), puntos(p.puntajeTotal()), situacion), POSTULACION + p.id());
+      }
+    }
+  }
+
+  private static String puntos(BigDecimal n) {
+    return n.setScale(2, RoundingMode.HALF_UP).toPlainString().replace('.', ',');
   }
 
   /** No lleva enlace: se atiende en el servidor. */

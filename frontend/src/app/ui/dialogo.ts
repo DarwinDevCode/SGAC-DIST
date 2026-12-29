@@ -11,7 +11,7 @@ let contador = 0;
   selector: 'app-dialogo',
   imports: [Icono],
   template: `
-    <dialog #dlg class="dialogo" [attr.aria-labelledby]="idTitulo" (cancel)="$event.preventDefault(); cerrar.emit()">
+    <dialog #dlg class="dialogo" [class.ancho]="ancho()" [attr.aria-labelledby]="idTitulo" (cancel)="$event.preventDefault(); cerrar.emit()">
       <div class="dialogo-cabecera">
         <h2 [id]="idTitulo">{{ titulo() }}</h2>
         <button type="button" class="btn btn-texto btn-pequeno" (click)="cerrar.emit()" aria-label="Cerrar"><app-icono nombre="x" /></button>
@@ -24,6 +24,8 @@ let contador = 0;
 export class Dialogo {
   readonly titulo = input.required<string>();
   readonly abierto = input(false);
+  /** Para mostrar una tabla. */
+  readonly ancho = input(false);
   readonly cerrar = output<void>();
   protected readonly idTitulo = `dlg-titulo-${++contador}`;
   private readonly dlg = viewChild.required<ElementRef<HTMLDialogElement>>('dlg');

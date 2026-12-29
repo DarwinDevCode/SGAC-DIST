@@ -63,14 +63,22 @@ public class ConsultaSeleccion {
 
   @Schema(name = "EvaluacionDePostulacion")
   public record Evaluacion(int id, int idOferta, String estudiante, String asignatura, String convocatoria, Estado estado, Declarados declarados, List<Documento> documentos,
-      @Schema(nullable = true) Citacion citacion, List<EvaluacionDeComponente> componentes, @Schema(nullable = true) String impideInasistencia) {}
+      @Schema(nullable = true) Citacion citacion, List<EvaluacionDeComponente> componentes, @Schema(nullable = true) String impideInasistencia, boolean resultadosPublicados,
+      List<Correccion> correcciones) {}
+
+  /** @param detalle el rubro corregido o «Orden de mérito» */
+  @Schema(name = "CorreccionRegistrada")
+  public record Correccion(OffsetDateTime corregidaEn, String autor, String detalle, String valorAnterior, String valorNuevo, String motivo, @Schema(nullable = true) String resolucion) {}
 
   @Schema(name = "DocumentoDelPostulante")
   public record Documento(int id, String tipo, String nombre, long tamano) {}
 
-  /** @param impedimento por qué quien consulta no puede calificarlo ahora */
+  /**
+   * @param impedimento por qué quien consulta no puede calificarlo ahora
+   * @param corregible la asignatura ya se cerró y quien consulta puede corregir esta calificación con un motivo (RN-27)
+   */
   @Schema(name = "EvaluacionDeComponente")
-  public record EvaluacionDeComponente(Componente componente, Puntaje puntaje, List<Calificacion> calificaciones, @Schema(nullable = true) String impedimento) {}
+  public record EvaluacionDeComponente(Componente componente, Puntaje puntaje, List<Calificacion> calificaciones, @Schema(nullable = true) String impedimento, boolean corregible) {}
 
   /** @param propia de quien consulta, que la puede cambiar mientras no se cierre la asignatura */
   @Schema(name = "CalificacionRegistrada")
@@ -163,10 +171,27 @@ public class ConsultaSeleccion {
     Map<Integer, List<Calificacion>> calificaciones = calificaciones(id);
     var puntajes = puntajes(List.of(id));
     var componentes = modelo.deVersion(s.idVersion()).stream()
-        .map(c -> new EvaluacionDeComponente(c, puntaje(puntajes, id, c.id()), calificaciones.getOrDefault(c.id(), List.of()), impedimento(s, c, citacion))).toList();
+        .map(c -> new EvaluacionDeComponente(c, puntaje(puntajes, id, c.id()), calificaciones.getOrDefault(c.id(), List.of()), impedimento(s, c, citacion),
+            cerrada(s) && calificaciones.getOrDefault(c.id(), List.of()).stream().anyMatch(x -> x.propia() || c.modo() == Modo.UNICA))).toList();
     return new Evaluacion(id, s.idOferta(), f.estudiante(), f.asignatura(), f.convocatoria(), s.estado(),
         new Declarados(f.carrera(), f.semestre(), f.porcentajeMalla(), f.calificacion(), f.horasDisponibles(), f.practicaLaboral()), documentos, citacion, componentes,
-        impideInasistencia(s, citacion));
+        impideInasistencia(s, citacion), publicados(s.idConvocatoria()), correcciones(id));
+  }
+
+  private List<Correccion> correcciones(int id) {
+    return jdbc.sql("""
+        SELECT x.corregida_en, concat_ws(' ', u.titulo, u.nombres, u.apellidos) AS autor, x.detalle, x.valor_anterior, x.valor_nuevo, x.motivo, r.organo || ' ' || r.numero AS resolucion
+          FROM seleccion.correccion x JOIN seguridad.usuario u ON u.id_usuario = x.id_autor LEFT JOIN soporte.resolucion r USING (id_resolucion)
+         WHERE x.id_postulacion = :id ORDER BY x.id_correccion DESC""").param("id", id).query(Correccion.class).list();
+  }
+
+  boolean publicados(int idConvocatoria) {
+    return jdbc.sql("SELECT estado = 'RESULTADOS_PUBLICADOS' FROM seleccion.convocatoria WHERE id_convocatoria = :id").param("id", idConvocatoria).query(Boolean.class).single();
+  }
+
+  /** Ya tiene un lugar en el orden de mérito. */
+  static boolean cerrada(Situacion s) {
+    return s.estado() == Estado.GANADORA || s.estado() == Estado.NO_GANADORA || s.estado() == Estado.DESIERTA;
   }
 
   @Transactional(readOnly = true)

@@ -14,11 +14,13 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Cierre de la calificación de una asignatura: orden de mérito, desempates y ganadores (CU-27; RF-024). */
@@ -81,16 +83,7 @@ public class Cierre {
     List<String> impedimentos = impedimentos(o, candidatos, puntajes);
     if (!impedimentos.isEmpty()) return new Vista(o.estado(), impedimentos, List.of(), List.of(), List.of());
     List<FilaCriterio> criterios = criterios(o.id());
-    Orden orden = ordenar(candidatos, puntajes, o.puntajeMinimo(), criterios);
-    Map<Integer, String> nombres = candidatos.stream().collect(Collectors.toMap(Candidato::id, Candidato::estudiante));
-    Map<Integer, String> descripciones = criterios.stream().collect(Collectors.toMap(FilaCriterio::id, FilaCriterio::descripcion));
-    List<Puesto> puestos = new ArrayList<>();
-    for (var p : orden.puestos()) {
-      int posicion = puestos.size() + 1;
-      puestos.add(new Puesto(posicion, p.id(), nombres.get(p.id()), o.componentes().stream().map(c -> puntajes.get(p.id()).get(c.id())).toList(), p.total(),
-          resultado(posicion, p.total(), orden, o), p.idCriterio() == null ? null : descripciones.get(p.idCriterio())));
-    }
-    return new Vista(o.estado(), List.of(), puestos, orden.empates(), criterios.stream().filter(c -> c.idComponente() == null).map(c -> new Criterio(c.id(), c.descripcion())).toList());
+    return vista(o, candidatos, puntajes, ordenar(candidatos, puntajes, o.puntajeMinimo(), criterios), criterios);
   }
 
   /** Después ya no se califica. El resultado se conoce cuando se publica, no aquí (RF-026). */
@@ -122,6 +115,62 @@ public class Cierre {
     jdbc.sql("UPDATE seleccion.oferta SET estado = :estado, consolidada_en = now(), id_consolidada_por = :usuario WHERE id_oferta = :id")
         .param("estado", (desierta ? EstadoOferta.DESIERTA : EstadoOferta.CONSOLIDADA).name()).param("usuario", ConsultaSeleccion.usuario()).param("id", idOferta).update();
     actas.pedir(idOferta);
+  }
+
+  /** Lo que tenía o tiene una postulación en el orden de mérito. */
+  record Lugar(Estado estado, BigDecimal total, int posicion) {}
+
+  /** @param cambios de cada postulación afectada, su lugar anterior y el nuevo */
+  record Recalculo(Vista vista, Map<Integer, List<Lugar>> cambios) {}
+
+  /**
+   * Vuelve a ordenar una asignatura cerrada después de una corrección (RF-061). Quien llama ya la bloqueó y registró la corrección.
+   *
+   * @param pedido nulo para calcular el orden sin guardarlo
+   */
+  @Transactional(propagation = Propagation.MANDATORY)
+  Recalculo recalcular(int idOferta, Pedido pedido) {
+    var o = consulta.oferta(idOferta);
+    List<Candidato> candidatos = jdbc.sql("""
+        SELECT p.id_postulacion AS id, u.apellidos || ' ' || u.nombres AS estudiante, p.estado FROM seleccion.postulacion p JOIN seguridad.usuario u ON u.id_usuario = p.id_estudiante
+          JOIN seleccion.resultado r USING (id_postulacion) WHERE p.id_oferta = :id ORDER BY p.enviada_en, p.id_postulacion""").param("id", idOferta).query(Candidato.class).list();
+    List<FilaCriterio> criterios = criterios(idOferta);
+    var puntajes = consulta.puntajes(candidatos.stream().map(Candidato::id).toList());
+    Orden orden = ordenar(candidatos, puntajes, o.puntajeMinimo(), criterios);
+    if (pedido == null) return new Recalculo(vista(o, candidatos, puntajes, orden, criterios), Map.of());
+    Map<Integer, Integer> elegidos = desempatar(pedido, orden, criterios);
+    if (!coincide(pedido.orden(), orden)) throw ReglaException.conflicto("El orden de mérito cambió. Revísalo de nuevo antes de corregir.");
+    Map<Integer, OrdenDeMerito.Puesto> porId = orden.puestos().stream().collect(Collectors.toMap(OrdenDeMerito.Puesto::id, p -> p));
+    Map<Integer, List<Lugar>> cambios = new LinkedHashMap<>();
+    boolean desierta = true;
+    for (int i = 0; i < pedido.orden().size(); i++) {
+      var p = porId.get(pedido.orden().get(i));
+      Lugar anterior = jdbc.sql("SELECT p.estado, r.puntaje_total AS total, r.posicion FROM seleccion.resultado r JOIN seleccion.postulacion p USING (id_postulacion) WHERE r.id_postulacion = :id")
+          .param("id", p.id()).query(Lugar.class).single();
+      Lugar nuevo = new Lugar(resultado(i + 1, p.total(), orden, o), p.total(), i + 1);
+      desierta &= nuevo.estado() != Estado.GANADORA;
+      jdbc.sql("UPDATE seleccion.resultado SET puntaje_total = :total, posicion = :posicion, id_criterio = :criterio WHERE id_postulacion = :id")
+          .param("id", p.id()).param("total", nuevo.total()).param("posicion", nuevo.posicion()).param("criterio", elegidos.getOrDefault(p.id(), p.idCriterio())).update();
+      if (anterior.estado() == nuevo.estado() && anterior.posicion() == nuevo.posicion() && anterior.total().compareTo(nuevo.total()) == 0) continue;
+      if (anterior.estado() != nuevo.estado()) cambio.corregir(p.id(), nuevo.estado());
+      cambios.put(p.id(), List.of(anterior, nuevo));
+    }
+    jdbc.sql("UPDATE seleccion.oferta SET estado = :estado WHERE id_oferta = :id AND estado <> :estado").param("estado", (desierta ? EstadoOferta.DESIERTA : EstadoOferta.CONSOLIDADA).name())
+        .param("id", idOferta).update();
+    actas.pedir(idOferta);
+    return new Recalculo(null, cambios);
+  }
+
+  private static Vista vista(ConsultaSeleccion.Oferta o, List<Candidato> candidatos, Map<Integer, Map<Integer, Puntaje>> puntajes, Orden orden, List<FilaCriterio> criterios) {
+    Map<Integer, String> nombres = candidatos.stream().collect(Collectors.toMap(Candidato::id, Candidato::estudiante));
+    Map<Integer, String> descripciones = criterios.stream().collect(Collectors.toMap(FilaCriterio::id, FilaCriterio::descripcion));
+    List<Puesto> puestos = new ArrayList<>();
+    for (var p : orden.puestos()) {
+      int posicion = puestos.size() + 1;
+      puestos.add(new Puesto(posicion, p.id(), nombres.get(p.id()), o.componentes().stream().map(c -> puntajes.get(p.id()).get(c.id())).toList(), p.total(),
+          resultado(posicion, p.total(), orden, o), p.idCriterio() == null ? null : descripciones.get(p.idCriterio())));
+    }
+    return new Vista(o.estado(), List.of(), puestos, orden.empates(), criterios.stream().filter(c -> c.idComponente() == null).map(c -> new Criterio(c.id(), c.descripcion())).toList());
   }
 
   /** El criterio que la comisión aplicó a cada persona de un empate. */

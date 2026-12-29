@@ -13,8 +13,10 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Publicación de los resultados con la resolución que los aprueba (CU-29; RF-026). Los avisos y la copia de Ayudantías salen después, con el evento. */
@@ -26,6 +28,9 @@ public class Publicacion {
 
   /** Todo lo que necesitan los demás servicios: no vuelven a preguntar por el concurso. */
   record Resultados(int idConvocatoria, String convocatoria, int idCarrera, int idPeriodo, Version version, List<Oferta> ofertas) {}
+
+  /** @param afectadas las postulaciones cuyo resultado cambió */
+  record Corregidos(int idConvocatoria, String convocatoria, int idCarrera, int idPeriodo, Version version, List<Oferta> ofertas, List<Integer> afectadas) {}
 
   record Version(int id, String nombre, BigDecimal puntajeMinimo, int maxAyudantias, String periodicidadInforme, int umbralIncumplimientos, List<Modalidad> modalidades, List<Causal> causales) {}
 
@@ -65,13 +70,24 @@ public class Publicacion {
     bandeja.registrar(Topologia.RESULTADOS_PUBLICADOS, "seleccion.convocatoria", id, new Resultados(id, c.nombre(), c.idCarrera(), c.idPeriodo(), version(c.idVersion()), ofertas(id)));
   }
 
+  /** Después de una corrección, si los resultados ya son públicos. Lleva el concurso completo y a quiénes les cambió el resultado (RF-061). */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void corregir(int id, Set<Integer> afectadas) {
+    jdbc.sql("""
+        SELECT c.nombre, c.id_carrera, c.id_periodo, c.id_version, k.id_unidad, c.estado FROM seleccion.convocatoria c JOIN academico.carrera k USING (id_carrera)
+         WHERE c.id_convocatoria = :id AND c.estado = 'RESULTADOS_PUBLICADOS'""").param("id", id).query(Fila.class).optional()
+        .ifPresent(c -> bandeja.registrar(Topologia.RESULTADOS_CORREGIDOS, "seleccion.convocatoria", id,
+            new Corregidos(id, c.nombre(), c.idCarrera(), c.idPeriodo(), version(c.idVersion()), ofertas(id), afectadas.stream().sorted().toList())));
+  }
+
   /**
    * Envía de nuevo los eventos ya publicados. Conservan su identificador: quien ya los aplicó los ignora y quien perdió datos los recupera.
    * Devuelve cuántos son.
    */
   @Transactional
   public int republicar() {
-    return jdbc.sql("UPDATE soporte.evento SET procesado_en = NULL WHERE tipo = :tipo AND procesado_en IS NOT NULL").param("tipo", Topologia.RESULTADOS_PUBLICADOS).update();
+    return jdbc.sql("UPDATE soporte.evento SET procesado_en = NULL WHERE tipo IN (:tipos) AND procesado_en IS NOT NULL")
+        .param("tipos", List.of(Topologia.RESULTADOS_PUBLICADOS, Topologia.RESULTADOS_CORREGIDOS)).update();
   }
 
   private void comprobar(int id, Fila c) {

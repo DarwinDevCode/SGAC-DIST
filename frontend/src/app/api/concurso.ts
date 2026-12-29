@@ -612,6 +612,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/seleccion/postulaciones/{id}/correcciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["corregirCalificacion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seleccion/postulaciones/{id}/correcciones/previa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["previaDeCorreccion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/seleccion/postulaciones/{id}/documentos/{idDocumento}": {
         parameters: {
             query?: never;
@@ -841,6 +873,15 @@ export interface components {
             id: number;
             nombre: string;
         };
+        CorreccionDeCalificacion: {
+            desempates: components["schemas"]["Desempate"][];
+            /** Format: int32 */
+            idComponente: number;
+            motivo: string | null;
+            orden: number[];
+            resolucion: components["schemas"]["Resolucion"];
+            rubros: components["schemas"]["DatosDeRubro"][];
+        };
         CorreccionDeConvocatoria: {
             calendario: components["schemas"]["EdicionActividad"][];
             cupos: components["schemas"]["CuposDeOferta"][];
@@ -854,6 +895,16 @@ export interface components {
             formatos: string[];
             /** Format: int32 */
             tamanoMaximoKb: number;
+        };
+        CorreccionRegistrada: {
+            autor: string;
+            /** Format: date-time */
+            corregidaEn: string;
+            detalle: string;
+            motivo: string;
+            resolucion: string | null;
+            valorAnterior: string;
+            valorNuevo: string;
         };
         CriterioDeDesempate: {
             descripcion: string;
@@ -1016,6 +1067,7 @@ export interface components {
         EvaluacionDeComponente: {
             calificaciones: components["schemas"]["CalificacionRegistrada"][];
             componente: components["schemas"]["ComponenteDeEvaluacion"];
+            corregible: boolean;
             impedimento: string | null;
             puntaje: components["schemas"]["PuntajeDeComponente"];
         };
@@ -1024,6 +1076,7 @@ export interface components {
             citacion: components["schemas"]["CitacionAOposicion"];
             componentes: components["schemas"]["EvaluacionDeComponente"][];
             convocatoria: string;
+            correcciones: components["schemas"]["CorreccionRegistrada"][];
             declarados: components["schemas"]["DatosDeclarados"];
             documentos: components["schemas"]["DocumentoDelPostulante"][];
             estado: components["schemas"]["EstadoPostulacion"];
@@ -1033,6 +1086,7 @@ export interface components {
             /** Format: int32 */
             idOferta: number;
             impideInasistencia: string | null;
+            resultadosPublicados: boolean;
         };
         IntegranteDeComision: {
             /** Format: date-time */
@@ -2460,6 +2514,58 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["EvaluacionDePostulacion"];
+                };
+            };
+        };
+    };
+    corregirCalificacion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorreccionDeCalificacion"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EvaluacionDePostulacion"];
+                };
+            };
+        };
+    };
+    previaDeCorreccion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorreccionDeCalificacion"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrdenDeMerito"];
                 };
             };
         };

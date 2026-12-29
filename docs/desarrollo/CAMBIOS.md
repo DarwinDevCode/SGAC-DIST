@@ -33,6 +33,21 @@ Los documentos de las fases A y B quedaron congelados el 28/12/2026. Cuando una 
 | 29/12/2026 | Una prórroga puede reabrir una inscripción ya cerrada, siempre antes de la fecha prevista de la oposición | RF-058 no lo limita | DIS-01 CU-14 |
 | 29/12/2026 | Corregir una convocatoria publicada alcanza la fecha de la oposición, los cupos y el calendario | Son los datos que cambian sin alterar lo que cada postulante ya presentó. Lo demás se resuelve retirando la asignatura | DIS-01 CU-14 |
 | 29/12/2026 | «Anulada» no es un estado nuevo: es una convocatoria con todas sus asignaturas retiradas | El modelo de datos no tiene ese estado y RF-058 describe retiros | BD-07 |
+| 29/12/2026 | La comisión puede guardarse incompleta y corregirse hasta la primera calificación o el primer reemplazo. Los candidatos son autoridades y docentes de la Facultad | La designación suele llegar por partes; desde que alguien califica, un cambio debe quedar como reemplazo con su resolución | DIS-01 CU-23 |
+| 29/12/2026 | Un promedio menor que 7,10 aporta 0 puntos en méritos. Pendiente de confirmar | La tabla del reglamento empieza en 7,10 y no dice qué pasa debajo | DIS-01 CU-24 |
+| 29/12/2026 | Los méritos tienen una calificación única que cualquier integrante puede corregir hasta el cierre. La oposición se califica después de su fecha y la califica cada integrante | Así lo distingue el modo de calificación de cada componente | DIS-01 CU-24 y CU-26 |
+| 29/12/2026 | La citación se hace cuando termina la inscripción y en el orden en que se inscribieron. Quien ya estaba citado sin cambios no recibe otro aviso | RF-023; citar antes obligaría a cambiar el orden | DIS-01 CU-25 |
+| 29/12/2026 | Los empates por debajo del puntaje mínimo no piden criterio y conservan el orden de inscripción | No deciden a ningún ganador | DIS-01 CU-27 |
+| 29/12/2026 | El acta se pide sola al cerrar cada asignatura. Volver a generarla reemplaza a la anterior y muestra a los integrantes vigentes. El formato de la plantilla es propio y está pendiente de confirmar con la Facultad | RF-025. La cola se llama `sgac.concurso.documentos` | B1 §6, DIS-01 CU-28 |
+| 29/12/2026 | `openhtmltopdf` 1.5.8 en lugar de 1.4.1 | Es la versión que se comprobó con Java 21 | ADR-010 |
+| 29/12/2026 | Los resultados publicados no se deshacen. El aviso de resultados llega a quien terminó el concurso; quien no se presentó ya fue avisado. El estudiante ve su puntaje por componente | RF-026 y RNF-004: solo ve los suyos | DIS-01 CU-29 |
+| 29/12/2026 | La comprobación de los demás servicios está en Concurso y no en Avisos. Un mismo problema se alerta una vez cada 24 horas | Concurso tiene dos instancias: puede avisar aunque Avisos esté caído. Pendiente de aprobación del responsable | B1 §9 |
+| 29/12/2026 | Las copias de cuentas y catálogos pasan al módulo común | Concurso y Ayudantías necesitan las mismas. Avisos conserva la suya, más pequeña | B1_diseno_datos §4 |
+| 29/12/2026 | Los resultados viajan completos en un evento, con las condiciones de la versión normativa | Ayudantías puede designar aunque Concurso no responda (ADR-005) | B1_diseno_datos |
+| 29/12/2026 | Un evento espera mientras la base de quien lo recibe no admita cambios, en lugar de pasar a los descartes | Una base detenida unos minutos dejaba cambios por recuperar a mano | ADR-004 |
+| 29/12/2026 | Con la base del concurso caída se consulta en la réplica. Al promoverla, sus datos pasan al lugar de la base principal y los anteriores se conservan aparte | Las direcciones no cambian y la base anterior no puede volver a escribir: habría dos versiones de los datos | ADR-008, B1 §8 |
+| 29/12/2026 | Una calificación ya cerrada la corrige la comisión: los méritos cualquier integrante y la oposición solo quien la puso. Antes de confirmar se revisa el nuevo orden de mérito. Si los resultados ya se publicaron hace falta la resolución, y el aviso llega solo a quienes les cambió el puesto, el puntaje o el resultado | RF-061 y RN-27 | DIS-01 CU-30 |
+| 29/12/2026 | La corrección de una admisión ya cerrada y de las calificaciones de un integrante reemplazado no está incluida. Pendiente de confirmar quién las corrige | La ERS no lo define | DIS-01 CU-30 |
 
 ## Piezas distribuidas: qué necesita el SGAC en producción
 

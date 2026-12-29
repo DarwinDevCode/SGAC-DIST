@@ -2,11 +2,11 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { pedirArchivo } from './archivo';
-import type { ActasPedidas, CierreDeAsignatura, CitacionDePostulante, ConcursoDeAsignatura, ConvocatoriaPorCalificar, DatosDeRubro, EvaluacionDePostulacion, OrdenDeMerito, PaginaPorCalificar } from './tipos';
+import type { ActasPedidas, CierreDeAsignatura, CitacionDePostulante, ConcursoDeAsignatura, ConvocatoriaPorCalificar, CorreccionDeCalificacion, DatosDeRubro, EvaluacionDePostulacion, OrdenDeMerito, PaginaPorCalificar } from './tipos';
 
 const API = '/api/v1/seleccion';
 
-/** Trabajo de la comisión de selección (CU-24 a CU-28). */
+/** Trabajo de la comisión de selección (CU-24 a CU-28, CU-30). */
 @Injectable({ providedIn: 'root' })
 export class ApiSeleccion {
   private readonly http = inject(HttpClient);
@@ -26,5 +26,8 @@ export class ApiSeleccion {
   calificar(id: number, idComponente: number, rubros: DatosDeRubro[]): Observable<EvaluacionDePostulacion> {
     return this.http.put<EvaluacionDePostulacion>(`${API}/postulaciones/${id}/calificaciones/${idComponente}`, rubros);
   }
+  /** Cómo quedaría el orden de mérito; no guarda nada. */
+  previaDeCorreccion(id: number, pedido: CorreccionDeCalificacion): Observable<OrdenDeMerito> { return this.http.post<OrdenDeMerito>(`${API}/postulaciones/${id}/correcciones/previa`, pedido); }
+  corregir(id: number, pedido: CorreccionDeCalificacion): Observable<EvaluacionDePostulacion> { return this.http.post<EvaluacionDePostulacion>(`${API}/postulaciones/${id}/correcciones`, pedido); }
   inasistencia(id: number): Observable<EvaluacionDePostulacion> { return this.http.post<EvaluacionDePostulacion>(`${API}/postulaciones/${id}/inasistencia`, null); }
 }

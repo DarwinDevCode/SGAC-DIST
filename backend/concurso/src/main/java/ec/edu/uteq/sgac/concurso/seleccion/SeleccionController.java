@@ -34,13 +34,15 @@ class SeleccionController {
   private final Calificaciones calificaciones;
   private final Citaciones citaciones;
   private final Cierre cierre;
+  private final Correcciones correcciones;
   private final Actas actas;
 
-  SeleccionController(ConsultaSeleccion consulta, Calificaciones calificaciones, Citaciones citaciones, Cierre cierre, Actas actas) {
+  SeleccionController(ConsultaSeleccion consulta, Calificaciones calificaciones, Citaciones citaciones, Cierre cierre, Correcciones correcciones, Actas actas) {
     this.consulta = consulta;
     this.calificaciones = calificaciones;
     this.citaciones = citaciones;
     this.cierre = cierre;
+    this.correcciones = correcciones;
     this.actas = actas;
   }
 
@@ -107,6 +109,18 @@ class SeleccionController {
   @PutMapping("/postulaciones/{id}/calificaciones/{idComponente}")
   ConsultaSeleccion.Evaluacion calificar(@PathVariable int id, @PathVariable int idComponente, @RequestBody List<Calificaciones.DatosDeRubro> rubros) {
     calificaciones.registrar(id, idComponente, rubros);
+    return consulta.evaluacion(id);
+  }
+
+  /** Cómo quedaría el orden de mérito. No guarda nada. */
+  @PostMapping("/postulaciones/{id}/correcciones/previa")
+  Cierre.Vista previaDeCorreccion(@PathVariable int id, @RequestBody Correcciones.Pedido pedido) {
+    return correcciones.previa(id, pedido);
+  }
+
+  @PostMapping("/postulaciones/{id}/correcciones")
+  ConsultaSeleccion.Evaluacion corregirCalificacion(@PathVariable int id, @RequestBody Correcciones.Pedido pedido) {
+    correcciones.corregir(id, pedido);
     return consulta.evaluacion(id);
   }
 

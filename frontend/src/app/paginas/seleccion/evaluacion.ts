@@ -14,7 +14,7 @@ import { Mensajes } from '../../ui/mensajes';
 import { textoDeRuta } from '../../ui/parametro';
 import { Calificar } from './calificar';
 
-/** Calificación de un postulante por la comisión: méritos, oposición o inasistencia (CU-24, CU-26). */
+/** Calificación de un postulante por la comisión: méritos, oposición o inasistencia (CU-24, CU-26, CU-30). */
 @Component({
   selector: 'app-evaluacion',
   imports: [RouterLink, DatePipe, DecimalPipe, Insignia, Icono, Espera, ErrorEnvio, Calificar],
@@ -32,6 +32,16 @@ import { Calificar } from './calificar';
             <app-calificar [postulacion]="e" [evaluacion]="c" (guardada)="consulta.datos.set($event)">
               @if (c.componente.modo === 'PROMEDIO' && !e.impideInasistencia) { <button type="button" class="btn btn-secundario" [disabled]="envio.enviando()" (click)="noSePresento(e)">No se presentó</button> }
             </app-calificar>
+          }
+          @if (e.correcciones.length) {
+            <section class="hoja" aria-labelledby="t-cor"><div class="hoja-cab"><h2 id="t-cor">Correcciones</h2></div>
+              <ul class="lista">
+                @for (x of e.correcciones; track $index) {
+                  <li><div class="crece"><p>{{ x.detalle }}</p><p>De {{ x.valorAnterior }} a {{ x.valorNuevo }}</p>
+                    <p class="texto-sec pequeno">{{ x.motivo }}</p>
+                    <p class="texto-sec pequeno">{{ x.autor }}, {{ x.corregidaEn | date: 'dd/MM/yyyy, HH:mm' : '-0500' }}@if (x.resolucion) { · {{ x.resolucion }} }</p></div></li>
+                }
+              </ul></section>
           }
         </div>
         <div class="pila contenido-max">

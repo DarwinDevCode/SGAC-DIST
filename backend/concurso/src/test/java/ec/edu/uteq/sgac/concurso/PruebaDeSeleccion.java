@@ -84,6 +84,11 @@ abstract class PruebaDeSeleccion extends PruebaDePostulaciones {
     fechas(HOY.minusDays(10).toString(), HOY.minusDays(1).toString());
   }
 
+  /** Deja la convocatoria solo con la asignatura de la prueba. */
+  protected void unaAsignatura() {
+    forzar("DELETE FROM seleccion.oferta WHERE id_convocatoria = %d AND id_oferta <> %d".formatted(convocatoria, oferta));
+  }
+
   protected void calificar(int id, String nota, String material, String exposicion, String respuestas) {
     calificarMeritos(comision.getFirst(), id, nota, "9.5");
     opositar(id);

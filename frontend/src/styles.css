@@ -348,13 +348,14 @@ dl.ficha dd { margin: 0; font-weight: 600; }
 
 /* ── Diálogos ── */
 dialog.dialogo { border: none; border-radius: var(--radio-hoja); padding: 0; width: min(560px, calc(100vw - 32px)); box-shadow: var(--sombra-flotante); color: var(--neutro-900); }
+dialog.dialogo.ancho { width: min(820px, calc(100vw - 32px)); }
 dialog.dialogo::backdrop { background: rgb(1 40 18 / 48%); }
 .dialogo-cabecera { padding: 15px var(--e6); display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: var(--borde); }
 .dialogo-cabecera .btn { margin-right: -10px; color: var(--neutro-600); }
 .dialogo-cuerpo { padding: var(--e5) var(--e6) var(--e6); display: flex; flex-direction: column; gap: var(--e4); }
 .dialogo-pie { padding: 14px var(--e6); display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; border-top: var(--borde); background: var(--neutro-50); }
 @media (max-width: 767px) {
-  dialog.dialogo { width: 100vw; max-width: 100vw; margin: auto 0 0; max-height: 92dvh; border-radius: var(--radio-hoja) var(--radio-hoja) 0 0; }
+  dialog.dialogo, dialog.dialogo.ancho { width: 100vw; max-width: 100vw; margin: auto 0 0; max-height: 92dvh; border-radius: var(--radio-hoja) var(--radio-hoja) 0 0; }
   dialog.dialogo[open] { display: flex; flex-direction: column; }
   .dialogo-cabecera, .dialogo-cuerpo, .dialogo-pie { padding-inline: 16px; }
   .dialogo-cuerpo { flex: 1; overflow: auto; }

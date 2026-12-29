@@ -29,7 +29,7 @@ class ResultadosTest {
   @Autowired JsonMapper json;
 
   @Test
-  @DisplayName("Guarda los resultados del contrato una sola vez y un cambio atrasado no reemplaza al reciente")
+  @DisplayName("Guarda los resultados una sola vez, aplica las correcciones y un cambio atrasado no reemplaza al reciente")
   void copia() {
     ObjectNode e = resultados(100, 95);
     publicar(Topologia.RESULTADOS_PUBLICADOS, e);
@@ -40,9 +40,9 @@ class ResultadosTest {
 
     publicar(Topologia.RESULTADOS_PUBLICADOS, resultados(100, 90));
     publicar(Topologia.RESULTADOS_PUBLICADOS, e);
-    ObjectNode corregido = resultados(100, 99);
+    ObjectNode corregido = resultados(Topologia.RESULTADOS_CORREGIDOS, 100, 99);
     ((ObjectNode) corregido.at("/datos/ofertas/0/postulaciones/0")).put("puntajeTotal", 34);
-    publicar(Topologia.RESULTADOS_PUBLICADOS, corregido);
+    publicar(Topologia.RESULTADOS_CORREGIDOS, corregido);
     esperar(100, 99);
     assertThat(jdbc.sql("SELECT puntaje_total::text FROM seleccion.resultado WHERE id_postulacion = 10090").query(String.class).single()).isEqualTo("34.00");
     assertThat(rabbit.receive(Topologia.COLA_AYUDANTIAS + Topologia.DESCARTES)).as("ningún evento se descarta").isNull();
@@ -74,7 +74,11 @@ class ResultadosTest {
 
   /** El ejemplo del contrato con otra convocatoria. */
   private ObjectNode resultados(int convocatoria, long secuencia) {
-    ObjectNode e = evento(Topologia.RESULTADOS_PUBLICADOS, secuencia);
+    return resultados(Topologia.RESULTADOS_PUBLICADOS, convocatoria, secuencia);
+  }
+
+  private ObjectNode resultados(String tipo, int convocatoria, long secuencia) {
+    ObjectNode e = evento(tipo, secuencia);
     ObjectNode d = (ObjectNode) e.get("datos");
     d.put("idConvocatoria", convocatoria);
     d.get("ofertas").forEach(o -> {
