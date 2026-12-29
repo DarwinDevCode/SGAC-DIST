@@ -36,6 +36,29 @@ docker compose up -d --build --wait
 infra\republicar.ps1
 ```
 
+## Respaldo
+
+`respaldar.ps1` copia las bases y los archivos sin detener el sistema. La copia debe quedar en otro equipo: indica una carpeta de red.
+
+```powershell
+infra\respaldar.ps1 -Destino \\servidor\respaldos
+```
+
+Para que se ejecute cada día a las 2:00, desde la carpeta del sistema y como administrador:
+
+```powershell
+schtasks /Create /TN "Respaldo del SGAC" /SC DAILY /ST 02:00 /TR "powershell -NoProfile -File '$PWD\infra\respaldar.ps1' -Destino \\servidor\respaldos"
+```
+
+`restaurar.ps1` reemplaza los datos actuales por los de una copia. En un equipo nuevo, ejecuta antes `infra\preparar.ps1` y `docker compose build`.
+
+```powershell
+infra\restaurar.ps1 -Copia \\servidor\respaldos\sgac-20261229-020000
+infra\republicar.ps1
+```
+
+La copia tiene datos personales; limita quién puede leerla. No incluye `.env`, que se guarda aparte.
+
 ## Partes
 
 | Carpeta | Contenido |
@@ -58,6 +81,7 @@ cd frontend; npm ci; npm test               # Node 22
 pruebas\distribuidas\incremento-1.ps1       # con el sistema en marcha y datos ficticios
 pruebas\distribuidas\incremento-2.ps1
 pruebas\distribuidas\incremento-3.ps1
+pruebas\distribuidas\respaldo.ps1            # en un ambiente aparte: copia, borra y restaura
 ```
 
 `pruebas\carga\carga.ps1` mide las postulaciones con 350 cuentas ficticias en un ambiente aparte, que elimina al terminar. Detén antes el sistema con `docker compose stop`. Los resultados están en [MEDICIONES](docs/desarrollo/MEDICIONES.md).

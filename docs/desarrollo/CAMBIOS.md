@@ -23,6 +23,8 @@ Los documentos de las fases A y B quedaron congelados el 28/12/2026. Cuando una 
 | 29/12/2026 | Si no se puede conectar con una instancia de Concurso, el *gateway* pasa la solicitud a la otra, sea una consulta o un envío. Si la conexión se corta después, solo repite las consultas | Sin conexión, la solicitud no llegó a ninguna parte y repetirla no duplica nada. Con la conexión ya establecida, un envío pudo haberse registrado | ADR-006, B1 §8 |
 | 29/12/2026 | El *gateway* encuentra las instancias de Concurso por el DNS de Docker, sin un registro de servicios | Agregar o quitar una instancia no requiere cambiar la configuración ni otra pieza que mantener | ADR-006 |
 | 29/12/2026 | El *gateway* envía cada solicitud a la instancia con menos solicitudes en curso, y las conexiones cortadas no cuentan para abrir el circuito | La prueba de carga mostró que los turnos iguales acumulan las solicitudes en la más lenta, y que la caída de una instancia dejaba sin servicio a la otra. Los resultados están en [MEDICIONES](MEDICIONES.md) | ADR-006, B1 §8 |
+| 29/12/2026 | El respaldo copia las bases en este orden: Avisos, Concurso y Acceso; al final, los archivos. Al restaurar se vacían las colas | Acceso numera los eventos: si su copia fuera anterior a las demás, los cambios que envíe después se tomarían por antiguos. Los eventos en cola son posteriores a la copia | B1, diseño de datos (respaldo) |
+| 29/12/2026 | Los documentos que pide la postulación y sus formatos salen de la versión normativa. Si la modalidad es de práctica laboral se registra así aunque el estudiante no lo marque | RN-26 y Art. 15 b). Evita que falten requisitos por un descuido | DIS-01 CU-16 |
 
 ## Piezas distribuidas: qué necesita el SGAC en producción
 
