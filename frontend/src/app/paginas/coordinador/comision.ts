@@ -94,7 +94,6 @@ interface Puesto { cargo: CargoDeComision; idUsuario: number | null; }
     .falta { margin-bottom: var(--e5); }
     .falta ul { margin: 4px 0 0; padding-left: 18px; }
     .tres { display: grid; grid-template-columns: 2fr 2fr 170px; gap: var(--e4); }
-    .integrantes { padding-inline: var(--e5); }
     .integrantes > li { display: flex; justify-content: space-between; align-items: center; gap: var(--e3); }
     .resolucion { margin-block: var(--e3) var(--e5); }
     .normal { font-weight: 400; }

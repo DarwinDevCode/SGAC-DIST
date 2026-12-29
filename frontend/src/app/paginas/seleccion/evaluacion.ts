@@ -37,7 +37,7 @@ import { Calificar } from './calificar';
             <section class="hoja" aria-labelledby="t-cor"><div class="hoja-cab"><h2 id="t-cor">Correcciones</h2></div>
               <ul class="lista">
                 @for (x of e.correcciones; track $index) {
-                  <li><div class="crece"><p>{{ x.detalle }}</p><p>De {{ x.valorAnterior }} a {{ x.valorNuevo }}</p>
+                  <li><div class="crece"><p class="fuerte">{{ x.detalle }}</p><p>Antes: {{ x.valorAnterior }}</p><p>Ahora: {{ x.valorNuevo }}</p>
                     <p class="texto-sec pequeno">{{ x.motivo }}</p>
                     <p class="texto-sec pequeno">{{ x.autor }}, {{ x.corregidaEn | date: 'dd/MM/yyyy, HH:mm' : '-0500' }}@if (x.resolucion) { · {{ x.resolucion }} }</p></div></li>
                 }

@@ -33,9 +33,9 @@ import { textoDeRuta } from '../../ui/parametro';
           @if (c.etapa === 'BORRADOR') { <a class="btn btn-primario" [routerLink]="[lista, c.id, 'editar']">Editar borrador</a> }
           @if (cerrada()) { <button type="button" class="btn btn-primario" (click)="publicar.abrir()">Publicar resultados</button> }
           @if (modificable()) {
-            <button type="button" class="btn btn-secundario" (click)="modificar.abrir('prorroga')">Prorrogar inscripción</button>
+            @if (!algunaCerrada()) { <button type="button" class="btn btn-secundario" (click)="modificar.abrir('prorroga')">Prorrogar inscripción</button> }
             <button type="button" class="btn btn-secundario" (click)="modificar.abrir('correccion')">Corregir datos</button>
-            <button type="button" class="btn btn-secundario peligro" (click)="modificar.abrir('anulacion')">Anular</button>
+            @if (!algunaCerrada()) { <button type="button" class="btn btn-secundario peligro" (click)="modificar.abrir('anulacion')">Anular</button> }
           }
         </div>
       </div>
@@ -47,7 +47,7 @@ import { textoDeRuta } from '../../ui/parametro';
             <div class="tabla-contenedor">
               <table class="tabla tabla-tarjetas">
                 <caption class="sr-only">Asignaturas de la convocatoria</caption>
-                <thead><tr><th scope="col">Asignatura</th><th scope="col">Modalidad</th><th scope="col" class="num">Horas semanales</th><th scope="col" class="num">Cupos</th>@if (admite()) { <th scope="col"><span class="sr-only">Postular</span></th> }@if (modificable()) { <th scope="col"><span class="sr-only">Retirar</span></th> }</tr></thead>
+                <thead><tr><th scope="col">Asignatura</th><th scope="col">Modalidad</th><th scope="col" class="num">Horas semanales</th><th scope="col" class="num">Cupos</th>@if (admite()) { <th scope="col"><span class="sr-only">Postular</span></th> }@if (retirable()) { <th scope="col"><span class="sr-only">Retirar</span></th> }</tr></thead>
                 <tbody>
                   @for (o of c.ofertas; track o.id) {
                     <tr>
@@ -56,7 +56,7 @@ import { textoDeRuta } from '../../ui/parametro';
                       <td data-etiqueta="Horas" class="num">{{ o.horasSemanales | number }} h</td>
                       <td data-etiqueta="Cupos" class="num">{{ o.cupos }}</td>
                       @if (admite()) { <td class="acciones">@if (o.estado === 'ACTIVA') { <a class="btn btn-primario btn-pequeno" [routerLink]="[lista, c.id, 'postular', o.id]" [attr.aria-label]="'Postular a ' + o.asignatura">Postular</a> }</td> }
-                      @if (modificable()) { <td class="acciones">@if (o.estado === 'ACTIVA') { <button type="button" class="btn btn-texto btn-pequeno" (click)="modificar.abrir('retiro', o)" [attr.aria-label]="'Retirar ' + o.asignatura">Retirar</button> }</td> }
+                      @if (retirable()) { <td class="acciones">@if (o.estado === 'ACTIVA') { <button type="button" class="btn btn-texto btn-pequeno" (click)="modificar.abrir('retiro', o)" [attr.aria-label]="'Retirar ' + o.asignatura">Retirar</button> }</td> }
                     </tr>
                   } @empty { <tr><td colspan="5" class="texto-sec">Sin asignaturas.</td></tr> }
                 </tbody>
@@ -140,6 +140,8 @@ export class PaginaConvocatoria {
   protected readonly tipos = { PRORROGA: 'Prórroga', CORRECCION: 'Corrección', RETIRO: 'Asignatura retirada', ANULACION: 'Convocatoria anulada' };
   protected readonly coordina = this.lista.startsWith('/coordinador/');
   protected readonly modificable = computed(() => this.coordina && ['PUBLICADA', 'INSCRIPCION_ABIERTA', 'INSCRIPCION_CERRADA'].includes(this.consulta.datos()?.etapa ?? ''));
+  protected readonly algunaCerrada = computed(() => !!this.consulta.datos()?.ofertas.some((o) => o.estado === 'CONSOLIDADA' || o.estado === 'DESIERTA'));
+  protected readonly retirable = computed(() => this.modificable() && !!this.consulta.datos()?.ofertas.some((o) => o.estado === 'ACTIVA'));
   /** La comisión ya cerró todas las asignaturas y falta publicar (RF-026). */
   protected readonly cerrada = computed(() => {
     const c = this.consulta.datos();

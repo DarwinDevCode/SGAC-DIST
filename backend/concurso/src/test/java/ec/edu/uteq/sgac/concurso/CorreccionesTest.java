@@ -55,6 +55,11 @@ class CorreccionesTest extends PruebaDeSeleccion {
     assertThat(correcciones(segunda)).as("también cambió su puesto").isEqualTo(1);
     assertThat(actas()).isEqualTo(actas + 1);
     assertThat(eventos()).isEmpty();
+
+    unaAsignatura();
+    assertThat(enviar("/api/v1/convocatorias/" + convocatoria + "/resultados", coordinador, Map.of("resolucion", resolucion("H-" + convocatoria))).estado()).isEqualTo(200);
+    assertThat(vista(primera).get("historial").valueStream().map(h -> h.get("estado").asString())).as("el estudiante no ve los cambios anteriores a la publicación")
+        .contains("NO_GANADORA").doesNotContain("GANADORA");
   }
 
   @Test
@@ -72,7 +77,8 @@ class CorreccionesTest extends PruebaDeSeleccion {
     String ejemplo = "eventos/resultados.corregidos.v1.json";
     Contratos.comprobarEvento(ejemplo, ((ObjectNode) json.readTree(Contratos.leer(ejemplo))).set("datos", datos).toString());
     assertThat(datos.get("afectadas").valueStream().map(JsonNode::asInt)).containsExactly(primera, segunda);
-    var vista = obtener("/api/v1/postulaciones/" + segunda, LlavesDePrueba.token(PROPIETARIO.sql("SELECT id_estudiante FROM seleccion.postulacion WHERE id_postulacion = " + segunda).query(Integer.class).single(), "ESTUDIANTE")).cuerpo();
+    var vista = vista(segunda);
+    assertThat(vista.get("historial").valueStream().map(h -> h.get("estado").asString())).as("la corrección pública sí se ve").contains("NO_GANADORA", "GANADORA");
     assertThat(vista.get("estado").asString()).isEqualTo("GANADORA");
     assertThat(vista.get("resultado").get("posicion").asInt()).isEqualTo(1);
   }
@@ -131,6 +137,11 @@ class CorreccionesTest extends PruebaDeSeleccion {
 
   private static Map<String, Object> resolucion(String numero) {
     return Map.of("organo", "Consejo Directivo", "numero", numero, "fecha", HOY.toString());
+  }
+
+  private JsonNode vista(int id) {
+    int estudiante = PROPIETARIO.sql("SELECT id_estudiante FROM seleccion.postulacion WHERE id_postulacion = " + id).query(Integer.class).single();
+    return obtener("/api/v1/postulaciones/" + id, LlavesDePrueba.token(estudiante, "ESTUDIANTE")).cuerpo();
   }
 
   private static String estado(int id) {

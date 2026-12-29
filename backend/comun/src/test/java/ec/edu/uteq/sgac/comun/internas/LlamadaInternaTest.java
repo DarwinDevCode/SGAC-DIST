@@ -18,7 +18,9 @@ class LlamadaInternaTest {
   @Test
   void entregaLaRespuestaYReenviaElToken() {
     otro.responder(200, "{\"valor\":7}", 0);
-    assertThat(llamada.consultar("abc", Map.class, "/interno/{id}", 5)).containsEntry("valor", 7);
+    // Con tiempo de sobra: la primera lectura de JSON carga clases y aquí no se mide la espera
+    var sinPrisa = new LlamadaInterna("otro", RestClient.builder(), otro.url(), Duration.ofSeconds(10));
+    assertThat(sinPrisa.consultar("abc", Map.class, "/interno/{id}", 5)).containsEntry("valor", 7);
     assertThat(otro.ultimaAutorizacion()).isEqualTo("Bearer abc");
   }
 

@@ -53,7 +53,7 @@ INSERT INTO academico.estudiante (id_estudiante) SELECT id_usuario FROM n
   Assert-Que 'Concurso recibe las 350 cuentas' (Wait-Hasta { [int](Get-Dato concurso 'SELECT count(*) FROM academico.estudiante') -ge 350 } 90)
   $script:token = Get-Token 'jorge.salazar@uteq.edu.ec'
   $primera = (New-Convocatoria).id
-  $segunda = (New-Convocatoria).id
+  $segunda = (New-Convocatoria 2 2).id
   $instancias = @(docker compose ps -q concurso)
 
   Write-Host '350 postulaciones de 100 personas a la vez, con otras 50 consultando. Los servicios acaban de iniciar'

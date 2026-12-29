@@ -55,6 +55,14 @@ class ModificacionesTest extends PruebaDePostulaciones {
   }
 
   @Test
+  @DisplayName("No se prorroga cuando el concurso de una asignatura ya terminó")
+  void concursoTerminado() {
+    fechas(HOY.minusDays(9).toString(), HOY.minusDays(1).toString());
+    forzar("UPDATE seleccion.oferta SET estado = 'DESIERTA', consolidada_en = now(), id_consolidada_por = 1 WHERE id_oferta = " + oferta);
+    assertThat(prorrogar(HOY, MOTIVO).detalle()).startsWith("El concurso de una asignatura ya terminó");
+  }
+
+  @Test
   @DisplayName("Corrige la oposición, los cupos y el calendario, y deja una línea por cada dato que cambió")
   void correccion() {
     var c = correccion(HOY.plusDays(25), 3, List.of(Map.of("nombre", " Publicación de resultados ", "fecha", HOY.plusDays(30).toString())));

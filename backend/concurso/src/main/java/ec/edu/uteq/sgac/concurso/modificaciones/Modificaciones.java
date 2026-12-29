@@ -57,7 +57,11 @@ public class Modificaciones {
 
   private record Convocatoria(int id, String nombre, String estado, LocalDate inscripcionHasta, LocalDate oposicionPrevista, int revision) {}
 
-  private record Publicada(Convocatoria convocatoria, List<Oferta> ofertas) {}
+  private record Publicada(Convocatoria convocatoria, List<Oferta> ofertas) {
+    boolean conConcursoCerrado() {
+      return ofertas.stream().anyMatch(o -> o.estado() == EstadoOferta.CONSOLIDADA || o.estado() == EstadoOferta.DESIERTA);
+    }
+  }
 
   /** Una de las dos partes falta cuando algo se agrega o se quita. */
   private record Cambio(String anterior, String nuevo) {}
@@ -74,10 +78,12 @@ public class Modificaciones {
     this.cambioDeEstado = cambioDeEstado;
   }
 
-  /** También reabre una inscripción que ya terminó, mientras no llegue la oposición prevista. */
+  /** También reabre una inscripción que ya terminó, mientras no llegue la oposición prevista ni se cierre el concurso de una asignatura. */
   @Transactional
   public void prorrogar(int id, Prorroga d) {
-    Convocatoria c = bloquear(id).convocatoria();
+    Publicada p = bloquear(id);
+    if (p.conConcursoCerrado()) throw ReglaException.conflicto("El concurso de una asignatura ya terminó: la inscripción no se puede prorrogar.");
+    Convocatoria c = p.convocatoria();
     LocalDate hasta = d.inscripcionHasta();
     var errores = motivo(d.motivo()).si(hasta == null, "inscripcionHasta", "Indica el nuevo fin de la inscripción.");
     if (hasta != null) {
@@ -147,7 +153,7 @@ public class Modificaciones {
   public void anular(int id, Anulacion d) {
     Publicada p = bloquear(id);
     motivo(d.motivo()).lanzar();
-    if (p.ofertas().stream().anyMatch(o -> o.estado() == EstadoOferta.CONSOLIDADA || o.estado() == EstadoOferta.DESIERTA)) {
+    if (p.conConcursoCerrado()) {
       throw ReglaException.conflicto("El concurso de una asignatura ya terminó. Retira solo las que siguen abiertas.");
     }
     retirar(p.convocatoria(), TipoModificacion.ANULACION, d.motivo(), p.ofertas().stream().filter(o -> o.estado() == EstadoOferta.ACTIVA).toList());

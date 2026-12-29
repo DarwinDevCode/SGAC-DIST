@@ -45,7 +45,6 @@ public abstract class PruebaDeAcceso {
   @DynamicPropertySource
   static void concurso(DynamicPropertyRegistry r) {
     r.add("sgac.concurso.url", CONCURSO::url);
-    r.add("sgac.concurso.espera", () -> "500ms");
   }
 
   @BeforeEach

@@ -66,7 +66,7 @@ export class Resultado {
     const si = await this.confirmacion.pedir({
       titulo: 'Cerrar la calificación',
       mensaje: ganan.length ? `${ganan.length === 1 ? 'Gana' : 'Ganan'} ${ganan.join(' y ')} en ${this.concurso().asignatura}.` : `El concurso de ${this.concurso().asignatura} quedará desierto.`,
-      aviso: 'Ya no se podrá calificar. Los postulantes conocerán el resultado cuando el coordinador lo publique.', irreversible: true, confirmar: 'Cerrar',
+      aviso: 'Después solo se podrá corregir, con un motivo. Los postulantes conocerán el resultado cuando el coordinador lo publique.', irreversible: true, confirmar: 'Cerrar',
     });
     if (!si) return;
     const pedido = tabla?.pedido() ?? { orden: [], desempates: [] };

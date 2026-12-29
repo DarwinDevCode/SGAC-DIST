@@ -17,10 +17,10 @@ import { Insignia } from '../../ui/insignia';
       <tbody>
         @for (p of puestos(); track p.idPostulacion; let i = $index) {
           <tr><td data-etiqueta="Puesto" class="num">{{ i + 1 }}</td>
-            <th scope="row">{{ p.estudiante }}@if (p.criterio) { <span class="sub">Empate resuelto por: {{ p.criterio }}</span> }
+            <th scope="row"><div>{{ p.estudiante }}@if (p.criterio) { <span class="sub">Empate resuelto por: {{ p.criterio }}</span> }
               @if (empate(p); as e) { <span class="mover"><span class="sub">Empate por resolver</span>
                 <button type="button" class="btn btn-texto btn-pequeno" [disabled]="puestoEnEmpate(e, p) === 0" (click)="mover(p, -1)" [attr.aria-label]="'Subir a ' + p.estudiante">Subir</button>
-                <button type="button" class="btn btn-texto btn-pequeno" [disabled]="puestoEnEmpate(e, p) === e.length - 1" (click)="mover(p, 1)" [attr.aria-label]="'Bajar a ' + p.estudiante">Bajar</button></span> }</th>
+                <button type="button" class="btn btn-texto btn-pequeno" [disabled]="puestoEnEmpate(e, p) === e.length - 1" (click)="mover(p, 1)" [attr.aria-label]="'Bajar a ' + p.estudiante">Bajar</button></span> }</div></th>
             @for (x of p.puntajes; track x.idComponente; let j = $index) { <td [attr.data-etiqueta]="componentes()[j].nombre" class="num">{{ x.puntaje | number: '1.2-2' }}</td> }
             <td data-etiqueta="Total" class="num"><strong>{{ p.total | number: '1.2-2' }}</strong></td><td data-etiqueta="Resultado"><app-insignia [clave]="'postulacion.' + v.puestos[i].resultado" /></td></tr>
         }

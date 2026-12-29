@@ -40,7 +40,7 @@ import { Resultado } from './resultado';
                     <tr class="clicable" (click)="abrir(p)">
                       <td data-etiqueta="Orden" class="num">{{ p.orden }}</td>
                       <th scope="row"><a [routerLink]="['/seleccion/postulaciones', p.id]" (click)="$event.stopPropagation()">{{ p.estudiante }}</a></th>
-                      <td data-etiqueta="Oposición">@if (p.citacion; as x) { <div>{{ x.fechaHora | date: 'dd/MM/yyyy, HH:mm' : '-0500' }}<span class="sub">{{ x.lugar }}</span></div> } @else { <span class="texto-sec">Sin fecha</span> }</td>
+                      <td data-etiqueta="Citación">@if (p.citacion; as x) { <div>{{ x.fechaHora | date: 'dd/MM/yyyy, HH:mm' : '-0500' }}<span class="sub">{{ x.lugar }}</span></div> } @else { <span class="texto-sec">Sin fecha</span> }</td>
                       @for (x of p.puntajes; track x.idComponente; let i = $index) {
                         <td [attr.data-etiqueta]="o.componentes[i].nombre" class="num">@if (x.puntaje !== null) { <div>{{ x.puntaje | number: '1.2-2' }}@if (!x.completo) { <span class="sub">incompleto</span> }</div> } @else { <span class="texto-sec">—</span> }</td>
                       }

@@ -33,11 +33,11 @@ const TEXTOS: Record<CambioPublicada, { titulo: string; boton: string; listo: st
         }
         @case ('correccion') {
           <app-campo para="m-opo" etiqueta="Oposición prevista" [error]="envio.campos()['oposicionPrevista']"><input type="date" id="m-opo" name="oposicion" [(ngModel)]="oposicion" /></app-campo>
-          <fieldset class="grupo"><legend>Cupos</legend>
+          @if (cupos.length) {<fieldset class="grupo"><legend>Cupos</legend>
             @for (o of cupos; track o.idOferta) {
               <app-campo [para]="'m-cupos' + o.idOferta" [etiqueta]="o.asignatura" [error]="envio.campos()['cupos[' + o.idOferta + ']']"><input type="number" min="1" class="corto" [id]="'m-cupos' + o.idOferta" [name]="'cupos' + o.idOferta" [(ngModel)]="o.cupos" /></app-campo>
             }
-          </fieldset>
+          </fieldset>}
           <fieldset class="grupo"><legend>Otras actividades</legend>
             @for (a of calendario; track a; let i = $index) {
               <div class="actividad">

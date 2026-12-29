@@ -48,6 +48,8 @@ Los documentos de las fases A y B quedaron congelados el 28/12/2026. Cuando una 
 | 29/12/2026 | Con la base del concurso caída se consulta en la réplica. Al promoverla, sus datos pasan al lugar de la base principal y los anteriores se conservan aparte | Las direcciones no cambian y la base anterior no puede volver a escribir: habría dos versiones de los datos | ADR-008, B1 §8 |
 | 29/12/2026 | Una calificación ya cerrada la corrige la comisión: los méritos cualquier integrante y la oposición solo quien la puso. Antes de confirmar se revisa el nuevo orden de mérito. Si los resultados ya se publicaron hace falta la resolución, y el aviso llega solo a quienes les cambió el puesto, el puntaje o el resultado | RF-061 y RN-27 | DIS-01 CU-30 |
 | 29/12/2026 | La corrección de una admisión ya cerrada y de las calificaciones de un integrante reemplazado no está incluida. Pendiente de confirmar quién las corrige | La ERS no lo define | DIS-01 CU-30 |
+| 29/12/2026 | La inscripción no se prorroga cuando el concurso de alguna asignatura ya terminó | Se admitirían postulantes a una convocatoria que ya tiene ganadores | DIS-01 CU-14 |
+| 29/12/2026 | El historial del estudiante muestra el resultado con la fecha en que se publicó. Lo que la comisión cambió antes queda solo en la auditoría | RF-026: el resultado se conoce al publicarse | DIS-01 CU-29 |
 
 ## Piezas distribuidas: qué necesita el SGAC en producción
 

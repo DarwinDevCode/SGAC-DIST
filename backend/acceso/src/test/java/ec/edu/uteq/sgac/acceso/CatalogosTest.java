@@ -110,7 +110,7 @@ class CatalogosTest extends PruebaDeAcceso {
     CONCURSO.responder(200, "{\"tieneOfertas\":false}", 0);
     assertThat(mover(id, b, "Otro nombre").cuerpo().get("idCarrera").asInt()).isEqualTo(b);
 
-    CONCURSO.responder(200, "{\"tieneOfertas\":false}", 2000);
+    CONCURSO.responder(200, "{\"tieneOfertas\":false}", 4000);
     assertThat(mover(id, a, "Otro nombre").texto("detail")).as("respuesta tardía").isEqualTo(noComprobado);
     CONCURSO.responder(200, "{}", 0);
     assertThat(mover(id, a, "Otro nombre").texto("detail")).as("respuesta incompleta").isEqualTo(noComprobado);
