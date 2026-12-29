@@ -10,6 +10,7 @@ Los documentos de las fases A y B quedaron congelados el 28/12/2026. Cuando una 
 | 28/12/2026 | Contraseña de al menos 8 caracteres, configurable | «No vacía» es insuficiente para un sistema publicado en la red. Se puede cambiar sin modificar el código | PA-12 |
 | 28/12/2026 | Se agrega Bouncy Castle (`bcprov`) | Spring Security la necesita para proteger las contraseñas con Argon2, que ya estaba decidido | ADR-010 |
 | 28/12/2026 | El *gateway* repite un GET solo si se corta la conexión, no si se agota la espera | Repetir una consulta a un servicio lento aumenta su carga y duplica la espera de la persona | ADR-006, B1 §8 |
+| 28/12/2026 | El repositorio es público. Se quitaron de A2 los nombres de repositorios de terceros y de uno privado propio | El responsable decidió publicarlo; esos datos no hacen falta para entender el análisis | A2 §1, B2, PA-07 |
 
 ## Piezas distribuidas: qué necesita el SGAC en producción
 
