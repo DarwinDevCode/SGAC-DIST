@@ -19,10 +19,31 @@ class CatalogosTest extends PruebaDeAcceso {
     assertThat(List.of(vacio.error("nombre"), vacio.error("fechaInicio"), vacio.error("fechaFin"))).noneMatch(String::isEmpty);
     assertThat(enviar("/api/v1/periodos", admin, Map.of("nombre", nombre, "fechaInicio", "2027-05-10", "fechaFin", "2027-05-01")).error("fechaFin")).isNotEmpty();
     assertThat(enviar("/api/v1/periodos", admin, Map.of("nombre", nombre, "fechaInicio", "ayer", "fechaFin", "2027-05-01")).estado()).isEqualTo(400);
-    int id = periodo(nombre);
-    assertThat(enviar("/api/v1/periodos", admin, Map.of("nombre", nombre.toUpperCase(), "fechaInicio", "2027-05-01", "fechaFin", "2027-09-30")).error("nombre")).isNotEmpty();
-    assertThat(cambiar("/api/v1/periodos/" + id, admin, Map.of("nombre", nombre, "fechaInicio", "2027-05-03", "fechaFin", "2027-09-30")).texto("fechaInicio")).isEqualTo("2027-05-03");
+    int anio = anio();
+    int id = periodo(nombre, anio + "-05-01", anio + "-09-30").cuerpo().get("id").asInt();
+    assertThat(periodo(nombre.toUpperCase(), anio + "-11-01", anio + "-12-30").error("nombre")).isNotEmpty();
+    assertThat(cambiar("/api/v1/periodos/" + id, admin, Map.of("nombre", nombre, "fechaInicio", anio + "-05-03", "fechaFin", anio + "-09-30")).texto("fechaInicio")).isEqualTo(anio + "-05-03");
     assertThat(cambiar("/api/v1/periodos/999999", admin, Map.of("nombre", "x", "fechaInicio", "2027-05-03", "fechaFin", "2027-09-30")).estado()).isEqualTo(404);
+  }
+
+  @Test
+  @DisplayName("Dos períodos no comparten ningún día, tampoco si se registran a la vez")
+  void periodosSinCruce() throws InterruptedException {
+    int anio = anio();
+    String nombre = "Período " + numero();
+    int id = periodo(nombre, anio + "-03-01", anio + "-06-30").cuerpo().get("id").asInt();
+    assertThat(periodo("Período " + numero(), anio + "-06-30", anio + "-10-31").error("fechaInicio")).contains(nombre, "01/03/" + anio, "30/06/" + anio);
+    assertThat(periodo("Período " + numero(), anio + "-01-10", anio + "-12-31").estado()).as("lo contiene").isEqualTo(400);
+    assertThat(periodo("Período " + numero(), anio + "-04-01", anio + "-05-01").estado()).as("queda dentro").isEqualTo(400);
+    int siguiente = periodo("Período " + numero(), anio + "-07-01", anio + "-10-31").cuerpo().get("id").asInt();
+    assertThat(cambiar("/api/v1/periodos/" + siguiente, admin, Map.of("nombre", "Período " + numero(), "fechaInicio", anio + "-06-15", "fechaFin", anio + "-10-31")).error("fechaInicio")).contains(nombre);
+    assertThat(cambiar("/api/v1/periodos/" + id, admin, Map.of("nombre", nombre, "fechaInicio", anio + "-03-05", "fechaFin", anio + "-06-30")).estado()).as("no choca consigo mismo").isEqualTo(200);
+
+    int otro = anio();
+    var estados = new ConcurrentLinkedQueue<Integer>();
+    var hilos = List.of(1, 2, 3, 4).stream().map(i -> Thread.ofVirtual().start(() -> estados.add(periodo("Período " + numero(), otro + "-03-0" + i, otro + "-06-30").estado()))).toList();
+    for (Thread h : hilos) h.join();
+    assertThat(estados).hasSize(4).containsOnlyOnce(201).allMatch(e -> e == 201 || e == 400 || e == 409);
   }
 
   @Test
@@ -133,7 +154,17 @@ class CatalogosTest extends PruebaDeAcceso {
   }
 
   private int periodo(String nombre) {
-    return enviar("/api/v1/periodos", admin, Map.of("nombre", nombre, "fechaInicio", "2027-05-01", "fechaFin", "2027-09-30")).cuerpo().get("id").asInt();
+    int anio = anio();
+    return periodo(nombre, anio + "-05-01", anio + "-09-30").cuerpo().get("id").asInt();
+  }
+
+  private Respuesta periodo(String nombre, String inicio, String fin) {
+    return enviar("/api/v1/periodos", admin, Map.of("nombre", nombre, "fechaInicio", inicio, "fechaFin", fin));
+  }
+
+  /** Un año distinto cada vez, para que los períodos de una prueba no se crucen con los de otra. */
+  private static int anio() {
+    return 2100 + numero();
   }
 
   private static int vigentes() {

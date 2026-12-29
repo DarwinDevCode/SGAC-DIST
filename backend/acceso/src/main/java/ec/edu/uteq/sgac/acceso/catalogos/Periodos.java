@@ -5,7 +5,9 @@ import ec.edu.uteq.sgac.comun.errores.Errores;
 import ec.edu.uteq.sgac.comun.errores.ReglaException;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +23,7 @@ public class Periodos {
   public record EdicionPeriodo(String nombre, @Schema(nullable = true) LocalDate fechaInicio, @Schema(nullable = true) LocalDate fechaFin) {}
 
   private static final String CONSULTA = "SELECT id_periodo AS id, nombre, fecha_inicio, fecha_fin, vigente FROM academico.periodo_academico";
+  private static final DateTimeFormatter DIA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
   private static final String NO_EXISTE = "El período no existe.";
 
   private final JdbcClient jdbc;
@@ -81,7 +84,18 @@ public class Periodos {
             "La fecha de fin debe ser posterior a la de inicio.");
     boolean repetido = jdbc.sql("SELECT EXISTS (SELECT 1 FROM academico.periodo_academico WHERE lower(nombre) = lower(:nombre) AND id_periodo <> :id)")
         .param("nombre", nombre).param("id", excepto).query(Boolean.class).single();
-    e.si(repetido, "nombre", "Ya existe un período con ese nombre.").lanzar();
+    e.si(repetido, "nombre", "Ya existe un período con ese nombre.");
+    if (!e.tiene("fechaInicio") && !e.tiene("fechaFin")) cruce(d, excepto).ifPresent(c -> e.si(true, "fechaInicio", c));
+    e.lanzar();
     return nombre;
+  }
+
+  /** Dos períodos no comparten ningún día. La base repite esta comprobación por si dos personas registran a la vez. */
+  private Optional<String> cruce(EdicionPeriodo d, int excepto) {
+    return jdbc.sql(CONSULTA + "\n" + """
+         WHERE id_periodo <> :id AND daterange(fecha_inicio, fecha_fin, '[]') && daterange(:inicio::date, :fin::date, '[]')
+         ORDER BY fecha_inicio LIMIT 1""")
+        .param("id", excepto).param("inicio", d.fechaInicio()).param("fin", d.fechaFin()).query(Periodo.class).optional()
+        .map(p -> "Las fechas se cruzan con el período %s, del %s al %s.".formatted(p.nombre(), DIA.format(p.fechaInicio()), DIA.format(p.fechaFin())));
   }
 }
