@@ -1,0 +1,5 @@
+# Para trabajar en el cliente con «npm start»: publica el gateway solo en este equipo.
+# Uso: docker compose -f compose.yml -f compose.desarrollo.yml up -d
+services:
+  gateway:
+    ports: ["127.0.0.1:8089:8080"]

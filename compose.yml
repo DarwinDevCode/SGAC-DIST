@@ -1,0 +1,191 @@
+# SGAC. Uso: infra\preparar.ps1 (una vez) y luego: docker compose up -d --build
+name: sgac
+
+x-servicio: &servicio
+  restart: unless-stopped
+  mem_limit: 400m
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  read_only: true
+  tmpfs: [/tmp]
+  logging: &registros
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
+x-base: &base
+  image: postgres:18.7-alpine
+  restart: unless-stopped
+  mem_limit: 256m
+  security_opt: ["no-new-privileges:true"]
+  logging: *registros
+
+# Trazas y métricas. Solo se envían si se activa la observabilidad
+x-observabilidad: &observabilidad
+  MANAGEMENT_TRACING_EXPORT_OTLP_ENABLED: ${SGAC_OBSERVABILIDAD:-false}
+  MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT: http://observabilidad:4318/v1/traces
+  MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED: ${SGAC_OBSERVABILIDAD:-false}
+  MANAGEMENT_OTLP_METRICS_EXPORT_URL: http://observabilidad:4318/v1/metrics
+
+services:
+  llaves:
+    image: eclipse-temurin:21-jre-alpine
+    command: ["sh", "/generar.sh"]
+    volumes:
+      - ./infra/llaves/generar.sh:/generar.sh:ro
+      - clave-privada:/privada
+      - clave-publica:/publica
+      - tls:/tls
+    network_mode: none
+
+  web:
+    <<: *servicio
+    build: { context: ., dockerfile: frontend/Dockerfile }
+    image: sgac/web
+    mem_limit: 64m
+    environment:
+      PUERTO_HTTPS: ${PUERTO_HTTPS:-8443}
+    ports:
+      - "${PUERTO_HTTPS:-8443}:8443"
+      - "${PUERTO_HTTP:-8088}:8080"
+    volumes: ["tls:/tls:ro"]
+    networks: [entrada]
+    depends_on:
+      llaves: { condition: service_completed_successfully }
+      gateway: { condition: service_healthy }
+
+  gateway:
+    <<: *servicio
+    build: { context: backend, args: { MODULO: gateway } }
+    image: sgac/gateway
+    environment:
+      <<: *observabilidad
+      SGAC_JWT_CLAVE_PUBLICA: file:/llaves/publica.pem
+    volumes: ["clave-publica:/llaves:ro"]
+    networks: [entrada, servicios]
+    depends_on:
+      llaves: { condition: service_completed_successfully }
+
+  acceso:
+    <<: *servicio
+    build: { context: backend, args: { MODULO: acceso } }
+    image: sgac/acceso
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SGAC_PERFILES:-}
+      BD_ACCESO_CLAVE: ${BD_ACCESO_CLAVE:?Ejecuta infra/preparar.ps1}
+      BD_ACCESO_PROPIETARIO_CLAVE: ${BD_ACCESO_PROPIETARIO_CLAVE:?Ejecuta infra/preparar.ps1}
+      RABBITMQ_USUARIO: ${RABBITMQ_USUARIO:-sgac}
+      RABBITMQ_CLAVE: ${RABBITMQ_CLAVE:?Ejecuta infra/preparar.ps1}
+      <<: *observabilidad
+      SGAC_JWT_CLAVE_PUBLICA: file:/llaves/publica.pem
+      SGAC_JWT_CLAVE_PRIVADA: file:/privada/privada.pem
+      SGAC_DOMINIO_CORREO: ${SGAC_DOMINIO_CORREO:-uteq.edu.ec}
+      SGAC_ADMIN_CORREO: ${SGAC_ADMIN_CORREO:-}
+      SGAC_ADMIN_CEDULA: ${SGAC_ADMIN_CEDULA:-}
+      SGAC_ADMIN_CLAVE: ${SGAC_ADMIN_CLAVE:-}
+      SGAC_DEMO_CLAVE: ${SGAC_DEMO_CLAVE:-}
+    volumes: ["clave-publica:/llaves:ro", "clave-privada:/privada:ro"]
+    networks: [servicios, datos-acceso]
+    depends_on:
+      llaves: { condition: service_completed_successfully }
+      bd-acceso: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+
+  avisos:
+    <<: *servicio
+    build: { context: backend, args: { MODULO: avisos } }
+    image: sgac/avisos
+    environment:
+      BD_AVISOS_CLAVE: ${BD_AVISOS_CLAVE:?Ejecuta infra/preparar.ps1}
+      BD_AVISOS_PROPIETARIO_CLAVE: ${BD_AVISOS_PROPIETARIO_CLAVE:?Ejecuta infra/preparar.ps1}
+      RABBITMQ_USUARIO: ${RABBITMQ_USUARIO:-sgac}
+      RABBITMQ_CLAVE: ${RABBITMQ_CLAVE:?Ejecuta infra/preparar.ps1}
+      <<: *observabilidad
+      SGAC_JWT_CLAVE_PUBLICA: file:/llaves/publica.pem
+    volumes: ["clave-publica:/llaves:ro"]
+    networks: [servicios, datos-avisos]
+    depends_on:
+      llaves: { condition: service_completed_successfully }
+      bd-avisos: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+
+  bd-acceso:
+    <<: *base
+    environment:
+      POSTGRES_DB: acceso
+      POSTGRES_USER: propietario
+      POSTGRES_PASSWORD: ${BD_ACCESO_PROPIETARIO_CLAVE:?Ejecuta infra/preparar.ps1}
+      USUARIO_SERVICIO: acceso
+      CLAVE_SERVICIO: ${BD_ACCESO_CLAVE:?Ejecuta infra/preparar.ps1}
+      TZ: America/Guayaquil
+    volumes:
+      - datos-acceso:/var/lib/postgresql
+      - ./infra/postgres/crear-usuario.sh:/docker-entrypoint-initdb.d/crear-usuario.sh:ro
+    networks: [datos-acceso]
+    healthcheck: &salud-bd
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  bd-avisos:
+    <<: *base
+    environment:
+      POSTGRES_DB: avisos
+      POSTGRES_USER: propietario
+      POSTGRES_PASSWORD: ${BD_AVISOS_PROPIETARIO_CLAVE:?Ejecuta infra/preparar.ps1}
+      USUARIO_SERVICIO: avisos
+      CLAVE_SERVICIO: ${BD_AVISOS_CLAVE:?Ejecuta infra/preparar.ps1}
+      TZ: America/Guayaquil
+    volumes:
+      - datos-avisos:/var/lib/postgresql
+      - ./infra/postgres/crear-usuario.sh:/docker-entrypoint-initdb.d/crear-usuario.sh:ro
+    networks: [datos-avisos]
+    healthcheck: *salud-bd
+
+  rabbitmq:
+    image: rabbitmq:4.4.2-management-alpine
+    # El nombre fijo conserva las colas cuando el contenedor se vuelve a crear
+    hostname: rabbitmq
+    restart: unless-stopped
+    mem_limit: 384m
+    security_opt: ["no-new-privileges:true"]
+    logging: *registros
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USUARIO:-sgac}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_CLAVE:?Ejecuta infra/preparar.ps1}
+    volumes: ["datos-rabbitmq:/var/lib/rabbitmq"]
+    networks: [servicios]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 10s
+      timeout: 8s
+      retries: 12
+      start_period: 20s
+
+  # Opcional: docker compose --profile observabilidad up -d (con SGAC_OBSERVABILIDAD=true en .env)
+  observabilidad:
+    image: grafana/otel-lgtm:0.44.0
+    profiles: [observabilidad]
+    mem_limit: 1g
+    logging: *registros
+    ports: ["127.0.0.1:3000:3000"]
+    volumes: ["datos-observabilidad:/data"]
+    networks: [servicios, entrada]
+
+networks:
+  entrada:
+  servicios:
+    internal: true
+  datos-acceso:
+    internal: true
+  datos-avisos:
+    internal: true
+
+volumes:
+  datos-acceso:
+  datos-avisos:
+  datos-rabbitmq:
+  datos-observabilidad:
+  clave-privada:
+  clave-publica:
+  tls:

@@ -1,1 +1,60 @@
-# SGAC-DIST
+# SGAC
+
+Sistema de Gestión de Ayudantías de Cátedra de la Facultad de Ciencias de la Computación de la UTEQ.
+
+## Ponerlo en marcha
+
+Necesitas Docker Desktop encendido y los puertos 8443 y 8088 libres. Se cambian en `.env`.
+
+```powershell
+infra\preparar.ps1 -Demo
+docker compose up -d --build --wait
+```
+
+Abre <https://localhost:8443>. El navegador avisa que el certificado no es de confianza porque se genera en tu equipo; en un servidor se usa uno válido.
+
+`preparar.ps1` crea `.env` con contraseñas aleatorias. Ahí están las del primer administrador (`SGAC_ADMIN_CORREO`, `SGAC_ADMIN_CLAVE`) y la de las cuentas ficticias (`SGAC_DEMO_CLAVE`). Sin `-Demo` el sistema empieza sin datos ficticios.
+
+| Cuenta ficticia | Rol |
+|---|---|
+| marco.cedeno@uteq.edu.ec | Administrador |
+| jorge.salazar@uteq.edu.ec | Coordinador de Software y docente |
+| laura.paredes@uteq.edu.ec | Docente |
+| alonso.murillo@uteq.edu.ec | Decano |
+| gabriela.zambrano@uteq.edu.ec | Gestora normativa |
+| maria.rios@uteq.edu.ec | Estudiante |
+
+Para detenerlo, `docker compose down`. Los datos se conservan.
+
+## Partes
+
+| Carpeta | Contenido |
+|---|---|
+| `backend/comun` | Seguridad, errores, eventos y auditoría que comparten los servicios |
+| `backend/gateway` | Única entrada a la API: rutas, límites y *circuit breaker* |
+| `backend/acceso` | Sesión, cuentas, roles y catálogos |
+| `backend/avisos` | Avisos a los usuarios. Por ahora solo mantiene su copia de las cuentas |
+| `frontend` | Cliente web en Angular |
+| `contratos` | Descripción de la API y ejemplos de los eventos. Las pruebas comprueban que el código los cumple |
+| `infra` | Nginx, claves, usuarios de las bases y preparación del entorno |
+| `docs/desarrollo` | Análisis, arquitectura, decisiones y [cambios](docs/desarrollo/CAMBIOS.md) |
+
+## Pruebas
+
+```powershell
+cd backend; .\mvnw.cmd -T 3 verify          # Java 21; Docker encendido
+cd frontend; npm ci; npm test               # Node 22
+pruebas\distribuidas\incremento-1.ps1       # con el sistema en marcha y datos ficticios
+```
+
+Si cambia la API, `.\mvnw.cmd -pl acceso -am verify "-Dcontratos.actualizar=true"` actualiza el contrato y `npm run tipos`, en `frontend`, sus tipos.
+
+## Trazas
+
+Con `SGAC_OBSERVABILIDAD=true` en `.env`:
+
+```powershell
+docker compose --profile observabilidad up -d
+```
+
+El panel queda en <http://localhost:3000>. Los registros de cada servicio, en JSON y con el identificador de la traza, se ven con `docker compose logs`.
