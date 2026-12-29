@@ -47,11 +47,13 @@ class ConvocatoriasController {
   }
 
   @GetMapping
+  @PreAuthorize("hasAnyRole('COORDINADOR', 'ESTUDIANTE')")
   List<ConsultaConvocatorias.Resumen> listar() {
     return consulta.listar();
   }
 
   @GetMapping("/{id}")
+  @PreAuthorize("hasAnyRole('COORDINADOR', 'ESTUDIANTE')")
   ConsultaConvocatorias.Detalle obtener(@PathVariable int id) {
     return consulta.obtener(id);
   }
@@ -105,6 +107,7 @@ class ConvocatoriasController {
   }
 
   @GetMapping("/{id}/bases")
+  @PreAuthorize("hasAnyRole('COORDINADOR', 'ESTUDIANTE')")
   @ApiResponse(responseCode = "200", content = @Content(mediaType = "application/pdf", schema = @Schema(type = "string", format = "binary")))
   ResponseEntity<Resource> bases(@PathVariable int id) {
     var c = consulta.bases(id);

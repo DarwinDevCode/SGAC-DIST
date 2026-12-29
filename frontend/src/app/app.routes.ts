@@ -46,6 +46,15 @@ export const routes: Routes = [
           { path: '', pathMatch: 'full', redirectTo: 'convocatorias' },
         ],
       },
+      {
+        path: 'estudiante',
+        canActivateChild: [guardaRol('ESTUDIANTE')],
+        children: [
+          { path: 'convocatorias', title: 'Convocatorias · SGAC', loadComponent: () => import('./paginas/estudiante/convocatorias').then((m) => m.ConvocatoriasPublicadas) },
+          { path: 'convocatorias/:id', title: 'Convocatoria · SGAC', loadComponent: () => import('./paginas/comun/convocatoria').then((m) => m.PaginaConvocatoria) },
+          { path: '', pathMatch: 'full', redirectTo: 'convocatorias' },
+        ],
+      },
       { path: '**', title: 'Página no encontrada · SGAC', loadComponent: () => import('./paginas/comun/no-encontrada').then((m) => m.NoEncontrada) },
     ],
   },

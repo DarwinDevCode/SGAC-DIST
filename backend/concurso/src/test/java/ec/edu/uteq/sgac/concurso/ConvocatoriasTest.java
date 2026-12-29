@@ -153,6 +153,33 @@ class ConvocatoriasTest extends PruebaDeConcurso {
   }
 
   @Test
+  @DisplayName("CU-15: un estudiante ve las convocatorias publicadas de todas las carreras y sus bases, y nunca un borrador")
+  void consultaDelEstudiante() {
+    var publicada = publicada(token, periodo, asignatura);
+    int otraCarrera = carrera();
+    int otra = asignatura(otraCarrera);
+    responsable(otra, periodo, docente());
+    var deOtraCarrera = publicada(coordinador(otraCarrera), periodo, otra);
+    var borrador = borradorCompleto(token, periodo, asignatura);
+
+    String estudiante = LlavesDePrueba.token(persona("ESTUDIANTE", null), "ESTUDIANTE");
+    List<Integer> vistas = new ArrayList<>();
+    obtener(RUTA, estudiante).cuerpo().forEach(c -> vistas.add(c.get("id").asInt()));
+    assertThat(vistas).contains(publicada.get("id").asInt(), deOtraCarrera.get("id").asInt()).doesNotContain(borrador.get("id").asInt());
+    String ruta = RUTA + "/" + publicada.get("id").asInt();
+    var detalle = obtener(ruta, estudiante).cuerpo();
+    assertThat(detalle.get("version").get("requisitos").size()).isPositive();
+    assertThat(detalle.get("ofertas").get(0).get("cupos").asInt()).isOne();
+    assertThat(obtener(ruta + "/bases", estudiante).original().getContentAsByteArray()).isEqualTo(PDF);
+
+    String oculta = RUTA + "/" + borrador.get("id").asInt();
+    for (String r : List.of(oculta, oculta + "/bases")) assertThat(obtener(r, estudiante).estado()).as(r).isEqualTo(404);
+    assertThat(cambiar(ruta, estudiante, edicion(periodo)).estado()).isEqualTo(403);
+    assertThat(subirBases(borrador.get("id").asInt(), estudiante, "bases.pdf", PDF).estado()).isEqualTo(403);
+    assertThat(obtener(RUTA, LlavesDePrueba.token(persona("DOCENTE", null), "DOCENTE")).estado()).isEqualTo(403);
+  }
+
+  @Test
   @DisplayName("Las bases se admiten por su contenido, hasta 5 MB, y se descargan tal como se subieron")
   void bases() {
     int id = enviar(RUTA, token, edicion(periodo, asignatura)).cuerpo().get("id").asInt();

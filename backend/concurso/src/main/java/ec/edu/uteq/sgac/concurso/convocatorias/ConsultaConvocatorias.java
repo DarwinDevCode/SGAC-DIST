@@ -1,6 +1,7 @@
 package ec.edu.uteq.sgac.concurso.convocatorias;
 
 import ec.edu.uteq.sgac.comun.errores.ReglaException;
+import ec.edu.uteq.sgac.comun.seguridad.Roles;
 import ec.edu.uteq.sgac.comun.seguridad.UsuarioActual;
 import ec.edu.uteq.sgac.concurso.archivos.Archivos;
 import ec.edu.uteq.sgac.concurso.normativa.Versiones;
@@ -15,7 +16,9 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Lectura de las convocatorias, limitada a lo que puede ver cada rol. */
+/**
+ * Lectura de las convocatorias. El coordinador ve las de su carrera; un estudiante, las publicadas de todas las carreras (RF-010).
+ */
 @Service
 public class ConsultaConvocatorias {
 
@@ -63,7 +66,7 @@ public class ConsultaConvocatorias {
         FROM seleccion.convocatoria c JOIN seleccion.v_etapa_convocatoria e USING (id_convocatoria)
         JOIN academico.periodo_academico p ON p.id_periodo = c.id_periodo JOIN academico.carrera k ON k.id_carrera = c.id_carrera
         LEFT JOIN soporte.archivo a ON a.id_archivo = c.id_archivo_bases
-       WHERE c.id_carrera = :carrera""";
+       WHERE\s""";
 
   private final JdbcClient jdbc;
   private final Versiones versiones;
@@ -77,7 +80,7 @@ public class ConsultaConvocatorias {
 
   @Transactional(readOnly = true)
   public List<Resumen> listar() {
-    List<Fila> filas = jdbc.sql(CONVOCATORIAS + " ORDER BY c.inscripcion_desde DESC NULLS FIRST, c.id_convocatoria DESC")
+    List<Fila> filas = jdbc.sql(CONVOCATORIAS + alcance() + " ORDER BY c.inscripcion_desde DESC NULLS FIRST, c.id_convocatoria DESC")
         .param("carrera", UsuarioActual.obligatorio().idCarrera()).query(Fila.class).list();
     if (filas.isEmpty()) return List.of();
     record Ofertada(int idConvocatoria, String nombre, int cupos) {}
@@ -113,9 +116,17 @@ public class ConsultaConvocatorias {
     return archivos.leer(f.idArchivoBases());
   }
 
+  private static String alcance() {
+    return switch (UsuarioActual.obligatorio().rol()) {
+      case Roles.COORDINADOR -> "c.id_carrera = :carrera";
+      case Roles.ESTUDIANTE -> "c.estado <> 'BORRADOR'";
+      default -> throw new IllegalStateException("El rol no consulta convocatorias");
+    };
+  }
+
   /** Lo que la persona no puede ver se informa igual que lo que no existe. */
   private Fila visible(int id) {
-    return jdbc.sql(CONVOCATORIAS + " AND c.id_convocatoria = :id").param("carrera", UsuarioActual.obligatorio().idCarrera()).param("id", id)
-        .query(Fila.class).optional().orElseThrow(() -> ReglaException.noEncontrado("La convocatoria no existe o no puedes verla."));
+    return jdbc.sql(CONVOCATORIAS + alcance() + " AND c.id_convocatoria = :id")
+        .param("carrera", UsuarioActual.obligatorio().idCarrera()).param("id", id).query(Fila.class).optional().orElseThrow(() -> ReglaException.noEncontrado("La convocatoria no existe o no puedes verla."));
   }
 }
