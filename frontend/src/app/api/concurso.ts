@@ -116,6 +116,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/convocatorias/{id}/comision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["comision"];
+        put: operations["registrarComision"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/convocatorias/{id}/comision/reemplazos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reemplazarIntegrante"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/convocatorias/{id}/correccion": {
         parameters: {
             query?: never;
@@ -450,6 +482,14 @@ export interface components {
             /** Format: date-time */
             fecha: string;
         };
+        CargoDeComision: {
+            /** Format: int32 */
+            cantidad: number;
+            descripcion: string;
+            /** Format: int32 */
+            id: number;
+            nombre: string;
+        };
         CarreraActiva: {
             /** Format: int32 */
             id: number;
@@ -459,6 +499,18 @@ export interface components {
             /** Format: date */
             hasta: string;
             noLaborables: components["schemas"]["DiaNoLaborable"][];
+        };
+        Comision: {
+            candidatos: components["schemas"]["PersonaDeComision"][];
+            cargos: components["schemas"]["CargoDeComision"][];
+            convocatoria: string;
+            corregible: boolean;
+            faltantes: string[];
+            /** Format: int32 */
+            idConvocatoria: number;
+            integrantes: components["schemas"]["IntegranteDeComision"][];
+            reemplazable: boolean;
+            resolucion: components["schemas"]["Resolucion"];
         };
         CondicionesDeInscripcion: {
             carreras: components["schemas"]["CarreraActiva"][];
@@ -552,6 +604,12 @@ export interface components {
             favorable: boolean;
             observacion: string | null;
         };
+        DesignadoDeComision: {
+            /** Format: int32 */
+            idCargo: number;
+            /** Format: int32 */
+            idUsuario: number;
+        };
         Desistimiento: {
             motivo: string | null;
         };
@@ -638,6 +696,21 @@ export interface components {
         EstadoPostulacion: "ENVIADA" | "ADMITIDA" | "NO_ADMITIDA" | "DESISTIDA" | "ANULADA" | "CALIFICADA" | "NO_SE_PRESENTO" | "GANADORA" | "NO_GANADORA" | "DESIERTA";
         /** @enum {string} */
         EtapaConvocatoria: "BORRADOR" | "PUBLICADA" | "INSCRIPCION_ABIERTA" | "INSCRIPCION_CERRADA" | "RESULTADOS_PUBLICADOS" | "ANULADA";
+        IntegranteDeComision: {
+            /** Format: date-time */
+            desde: string;
+            documentoReemplazo: string | null;
+            /** Format: date-time */
+            hasta: string | null;
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            idCargo: number;
+            /** Format: int32 */
+            idUsuario: number;
+            motivoReemplazo: string | null;
+            nombre: string;
+        };
         Modalidad: {
             horasMax: number;
             horasMin: number;
@@ -701,6 +774,11 @@ export interface components {
             nombre: string;
             vigente: boolean;
         };
+        PersonaDeComision: {
+            /** Format: int32 */
+            id: number;
+            nombre: string;
+        };
         Postulacion: {
             asignatura: string;
             convocatoria: string;
@@ -740,6 +818,18 @@ export interface components {
             inscripcionHasta: string;
             motivo: string;
         };
+        ReemplazoDeIntegrante: {
+            documento: string;
+            /** Format: int32 */
+            idIntegrante: number;
+            /** Format: int32 */
+            idUsuario: number;
+            motivo: string;
+        };
+        RegistroDeComision: {
+            integrantes: components["schemas"]["DesignadoDeComision"][];
+            resolucion: components["schemas"]["Resolucion"];
+        };
         Requisito: {
             descripcion: string;
             /** Format: int32 */
@@ -772,6 +862,12 @@ export interface components {
             idDocumento: number | null;
             observacion: string | null;
             resultado: components["schemas"]["ResultadoDeRequisito"];
+        };
+        Resolucion: {
+            /** Format: date */
+            fecha: string;
+            numero: string;
+            organo: string;
         };
         ResponsableDisponible: {
             docente: string;
@@ -1109,6 +1205,80 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Convocatoria"];
+                };
+            };
+        };
+    };
+    comision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Comision"];
+                };
+            };
+        };
+    };
+    registrarComision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistroDeComision"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Comision"];
+                };
+            };
+        };
+    };
+    reemplazarIntegrante: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReemplazoDeIntegrante"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Comision"];
                 };
             };
         };

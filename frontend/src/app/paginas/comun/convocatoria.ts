@@ -28,6 +28,7 @@ import { textoDeRuta } from '../../ui/parametro';
         </div>
         <div class="fila">
           @if (c.bases) { <button type="button" class="btn btn-secundario" (click)="bajarBases(c)"><app-icono nombre="download" />Descargar bases</button> }
+          @if (modificable() || (coordina && c.etapa === 'RESULTADOS_PUBLICADOS')) { <a class="btn btn-secundario" [routerLink]="[lista, c.id, 'comision']">Comisión</a> }
           @if (c.etapa === 'BORRADOR') { <a class="btn btn-primario" [routerLink]="[lista, c.id, 'editar']">Editar borrador</a> }
           @if (modificable()) {
             <button type="button" class="btn btn-secundario" (click)="modificar.abrir('prorroga')">Prorrogar inscripción</button>
@@ -134,7 +135,8 @@ export class PaginaConvocatoria {
   });
 
   protected readonly tipos = { PRORROGA: 'Prórroga', CORRECCION: 'Corrección', RETIRO: 'Asignatura retirada', ANULACION: 'Convocatoria anulada' };
-  protected readonly modificable = computed(() => this.lista.startsWith('/coordinador/') && ['PUBLICADA', 'INSCRIPCION_ABIERTA', 'INSCRIPCION_CERRADA'].includes(this.consulta.datos()?.etapa ?? ''));
+  protected readonly coordina = this.lista.startsWith('/coordinador/');
+  protected readonly modificable = computed(() => this.coordina && ['PUBLICADA', 'INSCRIPCION_ABIERTA', 'INSCRIPCION_CERRADA'].includes(this.consulta.datos()?.etapa ?? ''));
   /** Una corrección deja un registro por cada dato: se muestran juntos. */
   protected readonly cambios = computed(() => {
     const grupos = new Map<string, Convocatoria['modificaciones'][number] & { valores: { anterior: string | null; nuevo: string | null }[] }>();

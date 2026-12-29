@@ -98,6 +98,7 @@ public abstract class PruebaDeConcurso {
 
   protected int carrera() {
     int id = numero();
+    PROPIETARIO.sql("INSERT INTO academico.unidad_academica VALUES (1, 'Facultad de prueba', true, 1) ON CONFLICT DO NOTHING").update();
     PROPIETARIO.sql("INSERT INTO academico.carrera VALUES (:id, 1, :codigo, :nombre, true, 1)").param("id", id).param("codigo", "C" + id).param("nombre", "Carrera " + id).update();
     return id;
   }

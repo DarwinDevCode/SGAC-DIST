@@ -116,6 +116,26 @@
         "required" : [ "estado", "fecha" ],
         "type" : "object"
       },
+      "CargoDeComision" : {
+        "properties" : {
+          "cantidad" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "descripcion" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "nombre" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "cantidad", "descripcion", "id", "nombre" ],
+        "type" : "object"
+      },
       "CarreraActiva" : {
         "properties" : {
           "id" : {
@@ -143,6 +163,53 @@
           }
         },
         "required" : [ "hasta", "noLaborables" ],
+        "type" : "object"
+      },
+      "Comision" : {
+        "properties" : {
+          "candidatos" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PersonaDeComision"
+            },
+            "type" : "array"
+          },
+          "cargos" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CargoDeComision"
+            },
+            "type" : "array"
+          },
+          "convocatoria" : {
+            "type" : "string"
+          },
+          "corregible" : {
+            "type" : "boolean"
+          },
+          "faltantes" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "idConvocatoria" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "integrantes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/IntegranteDeComision"
+            },
+            "type" : "array"
+          },
+          "reemplazable" : {
+            "type" : "boolean"
+          },
+          "resolucion" : {
+            "$ref" : "#/components/schemas/Resolucion",
+            "type" : "null"
+          }
+        },
+        "required" : [ "candidatos", "cargos", "convocatoria", "corregible", "faltantes", "idConvocatoria", "integrantes", "reemplazable", "resolucion" ],
         "type" : "object"
       },
       "CondicionesDeInscripcion" : {
@@ -410,6 +477,20 @@
         "required" : [ "favorable", "observacion" ],
         "type" : "object"
       },
+      "DesignadoDeComision" : {
+        "properties" : {
+          "idCargo" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "idUsuario" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "idCargo", "idUsuario" ],
+        "type" : "object"
+      },
       "Desistimiento" : {
         "properties" : {
           "motivo" : {
@@ -633,6 +714,41 @@
         "enum" : [ "BORRADOR", "PUBLICADA", "INSCRIPCION_ABIERTA", "INSCRIPCION_CERRADA", "RESULTADOS_PUBLICADOS", "ANULADA" ],
         "type" : "string"
       },
+      "IntegranteDeComision" : {
+        "properties" : {
+          "desde" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "documentoReemplazo" : {
+            "type" : [ "string", "null" ]
+          },
+          "hasta" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "idCargo" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "idUsuario" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "motivoReemplazo" : {
+            "type" : [ "string", "null" ]
+          },
+          "nombre" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "desde", "documentoReemplazo", "hasta", "id", "idCargo", "idUsuario", "motivoReemplazo", "nombre" ],
+        "type" : "object"
+      },
       "Modalidad" : {
         "properties" : {
           "horasMax" : {
@@ -807,6 +923,19 @@
         "required" : [ "id", "nombre", "vigente" ],
         "type" : "object"
       },
+      "PersonaDeComision" : {
+        "properties" : {
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "nombre" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "nombre" ],
+        "type" : "object"
+      },
       "Postulacion" : {
         "properties" : {
           "asignatura" : {
@@ -912,6 +1041,41 @@
         "required" : [ "inscripcionHasta", "motivo" ],
         "type" : "object"
       },
+      "ReemplazoDeIntegrante" : {
+        "properties" : {
+          "documento" : {
+            "type" : "string"
+          },
+          "idIntegrante" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "idUsuario" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "motivo" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "documento", "idIntegrante", "idUsuario", "motivo" ],
+        "type" : "object"
+      },
+      "RegistroDeComision" : {
+        "properties" : {
+          "integrantes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DesignadoDeComision"
+            },
+            "type" : "array"
+          },
+          "resolucion" : {
+            "$ref" : "#/components/schemas/Resolucion"
+          }
+        },
+        "required" : [ "integrantes", "resolucion" ],
+        "type" : "object"
+      },
       "Requisito" : {
         "properties" : {
           "descripcion" : {
@@ -1002,6 +1166,22 @@
           }
         },
         "required" : [ "id", "idDocumento", "observacion", "resultado" ],
+        "type" : "object"
+      },
+      "Resolucion" : {
+        "properties" : {
+          "fecha" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "numero" : {
+            "type" : "string"
+          },
+          "organo" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "fecha", "numero", "organo" ],
         "type" : "object"
       },
       "ResponsableDisponible" : {
@@ -1538,6 +1718,105 @@
           }
         },
         "tags" : [ "Convocatorias" ]
+      }
+    },
+    "/api/v1/convocatorias/{id}/comision" : {
+      "get" : {
+        "operationId" : "comision",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Comision"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Comisión de selección" ]
+      },
+      "put" : {
+        "operationId" : "registrarComision",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RegistroDeComision"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Comision"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Comisión de selección" ]
+      }
+    },
+    "/api/v1/convocatorias/{id}/comision/reemplazos" : {
+      "post" : {
+        "operationId" : "reemplazarIntegrante",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReemplazoDeIntegrante"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Comision"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Comisión de selección" ]
       }
     },
     "/api/v1/convocatorias/{id}/correccion" : {
