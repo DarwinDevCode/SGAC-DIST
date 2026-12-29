@@ -65,6 +65,7 @@ public class Vigilancia {
     servicios.forEach((nombre, url) -> comprobar("servicio:" + nombre, "El servicio " + nombre + " no responde", () -> salud(nombre, url)));
     comprobar("descartes:" + Topologia.COLA_AVISOS, "Hay avisos sin entregar", () -> descartes(Topologia.COLA_AVISOS, "Avisos"));
     comprobar("descartes:" + Topologia.COLA_CONCURSO, "Hay cambios sin aplicar en Concurso", () -> descartes(Topologia.COLA_CONCURSO, "Concurso"));
+    comprobar("descartes:" + Topologia.COLA_DOCUMENTOS, "Hay actas sin generar", () -> descartes(Topologia.COLA_DOCUMENTOS, "Concurso"));
   }
 
   private String salud(String nombre, String url) {

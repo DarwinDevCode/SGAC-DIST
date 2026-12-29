@@ -126,22 +126,8 @@ class CierreTest extends PruebaDeSeleccion {
     return enviar(SELECCION + "/ofertas/" + oferta + "/cierre", quien, Map.of("orden", orden)).estado();
   }
 
-  private void terminarInscripcion() {
-    fechas(HOY.minusDays(10).toString(), HOY.minusDays(1).toString());
-  }
-
-  private void calificar(int id, String nota, String material, String exposicion, String respuestas) {
-    calificarMeritos(comision.getFirst(), id, nota, "9.5");
-    opositar(id);
-    comision.forEach(i -> assertThat(calificarOposicion(i, id, material, exposicion, respuestas).estado()).isEqualTo(200));
-  }
-
   private JsonNode ver() {
     return obtener(SELECCION + "/ofertas/" + oferta + "/cierre", comision.getFirst()).cuerpo();
-  }
-
-  private Respuesta cerrar(List<Integer> orden, List<Map<String, Integer>> desempates) {
-    return enviar(SELECCION + "/ofertas/" + oferta + "/cierre", comision.getFirst(), Map.of("orden", orden, "desempates", desempates));
   }
 
   private static Stream<Integer> ids(JsonNode vista) {

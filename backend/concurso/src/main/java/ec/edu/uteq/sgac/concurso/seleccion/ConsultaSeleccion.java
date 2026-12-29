@@ -108,6 +108,14 @@ public class ConsultaSeleccion {
     return List.copyOf(porId.values());
   }
 
+  /** Comprueba que la persona integre hoy la comisión. */
+  @Transactional(readOnly = true)
+  public void integra(int idConvocatoria) {
+    if (jdbc.sql("SELECT 1 FROM seleccion.convocatoria c WHERE c.id_convocatoria = :id AND " + INTEGRA).param("id", idConvocatoria).param("usuario", usuario()).query(Integer.class).optional().isEmpty()) {
+      throw ReglaException.noEncontrado("La convocatoria no existe o no integras su comisión.");
+    }
+  }
+
   @Transactional(readOnly = true)
   public Oferta oferta(int id) {
     return jdbc.sql("""

@@ -48,6 +48,7 @@ export type IntegranteDeComision = Concurso['IntegranteDeComision'];
 export type Comision = ConNulos<Concurso['Comision'], 'resolucion'>;
 export type RegistroDeComision = Omit<Concurso['RegistroDeComision'], 'resolucion'> & { resolucion: ConNulos<Concurso['Resolucion'], 'fecha'> };
 export type ReemplazoDeIntegrante = ConNulos<Concurso['ReemplazoDeIntegrante'], 'idUsuario'>;
+export type ActasPedidas = Concurso['ActasPedidas'];
 export type ConvocatoriaPorCalificar = Concurso['ConvocatoriaPorCalificar'];
 export type ConcursoDeAsignatura = Concurso['ConcursoDeAsignatura'];
 export type PostulacionPorCalificar = ConNulos<Concurso['PostulacionPorCalificar'], 'citacion'>;

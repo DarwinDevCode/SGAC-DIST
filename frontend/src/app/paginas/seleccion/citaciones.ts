@@ -71,7 +71,7 @@ const conZona = (local: string) => `${local}:00-05:00`;
     .fila-horario { display: grid; grid-template-columns: 220px minmax(0, 1fr) auto; gap: var(--e4); align-items: start; }
     .fila-horario .btn { margin-top: 27px; }
     .lista > li { display: grid; grid-template-columns: minmax(0, 1fr) 210px minmax(0, 220px); gap: var(--e3) var(--e4); align-items: start; }
-    .quien { grid-column: 1 / -1; }
+    .quien { grid-column: 1 / -1; display: flex; gap: 8px; }
     .pie { padding: 14px var(--hoja); border-top: var(--borde); }
     @media (max-width: 900px) { .fila-horario, .lista > li { grid-template-columns: 1fr; } .fila-horario .btn { margin-top: 0; } }
   `,

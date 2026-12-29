@@ -2,6 +2,7 @@ package ec.edu.uteq.sgac.concurso.seleccion;
 
 import ec.edu.uteq.sgac.comun.errores.Errores;
 import ec.edu.uteq.sgac.comun.errores.ReglaException;
+import ec.edu.uteq.sgac.concurso.actas.Actas;
 import ec.edu.uteq.sgac.concurso.convocatorias.ConsultaConvocatorias.EstadoOferta;
 import ec.edu.uteq.sgac.concurso.postulaciones.CambioDeEstado;
 import ec.edu.uteq.sgac.concurso.postulaciones.ConsultaPostulaciones.Estado;
@@ -62,11 +63,13 @@ public class Cierre {
   private final JdbcClient jdbc;
   private final ConsultaSeleccion consulta;
   private final CambioDeEstado cambio;
+  private final Actas actas;
 
-  Cierre(JdbcClient jdbc, ConsultaSeleccion consulta, CambioDeEstado cambio) {
+  Cierre(JdbcClient jdbc, ConsultaSeleccion consulta, CambioDeEstado cambio, Actas actas) {
     this.jdbc = jdbc;
     this.consulta = consulta;
     this.cambio = cambio;
+    this.actas = actas;
   }
 
   @Transactional(readOnly = true)
@@ -118,6 +121,7 @@ public class Cierre {
     }
     jdbc.sql("UPDATE seleccion.oferta SET estado = :estado, consolidada_en = now(), id_consolidada_por = :usuario WHERE id_oferta = :id")
         .param("estado", (desierta ? EstadoOferta.DESIERTA : EstadoOferta.CONSOLIDADA).name()).param("usuario", ConsultaSeleccion.usuario()).param("id", idOferta).update();
+    actas.pedir(idOferta);
   }
 
   /** El criterio que la comisión aplicó a cada persona de un empate. */

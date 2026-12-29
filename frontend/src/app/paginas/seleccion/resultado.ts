@@ -3,7 +3,9 @@ import { Component, computed, effect, inject, input, linkedSignal, output, signa
 import { FormsModule } from '@angular/forms';
 import { Consulta, Envio } from '../../api/consulta';
 import { ApiSeleccion } from '../../api/seleccion';
+import { leerProblema } from '../../api/problema';
 import type { ConcursoDeAsignatura, OrdenDeMerito, PuestoDeMerito } from '../../api/tipos';
+import { descargar } from '../../ui/archivos';
 import { Campo } from '../../ui/campo';
 import { Confirmacion } from '../../ui/confirmacion';
 import { ErrorEnvio, Espera } from '../../ui/espera';
@@ -17,7 +19,8 @@ import { Mensajes } from '../../ui/mensajes';
   imports: [FormsModule, DecimalPipe, Campo, ErrorEnvio, Espera, Icono, Insignia],
   template: `
     <section class="hoja" aria-labelledby="t-res">
-      <div class="hoja-cab"><h2 id="t-res">Orden de mérito</h2></div>
+      <div class="hoja-cab"><h2 id="t-res">Orden de mérito</h2>
+        @if (consulta.datos(); as v) { @if (v.estado !== 'ACTIVA') { <button type="button" class="btn btn-secundario" (click)="descargarActa()"><app-icono nombre="download" />Descargar acta</button> } }</div>
       @if (consulta.datos(); as v) {
         @if (v.impedimentos.length) {
           <div class="hoja-cuerpo"><p>Para cerrar la calificación falta:</p><ul class="falta">@for (x of v.impedimentos; track x) { <li><app-icono nombre="circle" [tamano]="12" />{{ x }}</li> }</ul></div>
@@ -92,6 +95,10 @@ export class Resultado {
   }
 
   protected elegir(i: number, idCriterio: number | undefined): void { this.criterios.update((c) => ({ ...c, [i]: idCriterio })); }
+
+  protected descargarActa(): void {
+    this.api.acta(this.concurso().id).subscribe({ next: (b) => descargar(b, `Acta ${this.concurso().asignatura}.pdf`), error: (x) => this.mensajes.error(leerProblema(x).mensaje) });
+  }
 
   protected async cerrar(v: OrdenDeMerito): Promise<void> {
     const pendientes = v.empates.flatMap((_, i) => (this.criterios()[i] ? [] : [[`desempates[${i}]`, 'Elige el criterio con el que se resolvió el empate.']]));

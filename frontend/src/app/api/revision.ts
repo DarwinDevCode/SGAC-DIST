@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { pedirArchivo } from './archivo';
 import type { ConvocatoriaPorRevisar, DocumentoRevisado, PaginaPorRevisar, RequisitoVerificado, RevisionDePostulacion } from './tipos';
 
 const API = '/api/v1/revision/postulaciones';
@@ -16,7 +17,7 @@ export class ApiRevision {
   }
   convocatorias(): Observable<ConvocatoriaPorRevisar[]> { return this.http.get<ConvocatoriaPorRevisar[]>(`${API}/convocatorias`); }
   obtener(id: string | number): Observable<RevisionDePostulacion> { return this.http.get<RevisionDePostulacion>(`${API}/${id}`); }
-  documento(id: number, idDocumento: number): Observable<Blob> { return this.http.get(`${API}/${id}/documentos/${idDocumento}`, { responseType: 'blob' }); }
+  documento(id: number, idDocumento: number): Observable<Blob> { return pedirArchivo(this.http, `${API}/${id}/documentos/${idDocumento}`); }
 
   revisarDocumentos(id: number, revisados: DocumentoRevisado[]): Observable<RevisionDePostulacion> {
     return this.http.put<RevisionDePostulacion>(`${API}/${id}/documentos`, revisados);

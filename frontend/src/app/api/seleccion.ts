@@ -1,7 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import type { CierreDeAsignatura, CitacionDePostulante, ConcursoDeAsignatura, ConvocatoriaPorCalificar, DatosDeRubro, EvaluacionDePostulacion, OrdenDeMerito, PaginaPorCalificar } from './tipos';
+import { pedirArchivo } from './archivo';
+import type { ActasPedidas, CierreDeAsignatura, CitacionDePostulante, ConcursoDeAsignatura, ConvocatoriaPorCalificar, DatosDeRubro, EvaluacionDePostulacion, OrdenDeMerito, PaginaPorCalificar } from './tipos';
 
 const API = '/api/v1/seleccion';
 
@@ -18,8 +19,10 @@ export class ApiSeleccion {
   citar(id: string | number, citas: CitacionDePostulante[]): Observable<void> { return this.http.put<void>(`${API}/ofertas/${id}/citaciones`, citas); }
   ordenDeMerito(id: number): Observable<OrdenDeMerito> { return this.http.get<OrdenDeMerito>(`${API}/ofertas/${id}/cierre`); }
   cerrar(id: number, pedido: CierreDeAsignatura): Observable<OrdenDeMerito> { return this.http.post<OrdenDeMerito>(`${API}/ofertas/${id}/cierre`, pedido); }
+  acta(id: number): Observable<Blob> { return pedirArchivo(this.http, `${API}/ofertas/${id}/acta`); }
+  generarActas(idConvocatoria: number): Observable<ActasPedidas> { return this.http.post<ActasPedidas>(`${API}/convocatorias/${idConvocatoria}/actas`, null); }
   evaluacion(id: string | number): Observable<EvaluacionDePostulacion> { return this.http.get<EvaluacionDePostulacion>(`${API}/postulaciones/${id}`); }
-  documento(id: number, idDocumento: number): Observable<Blob> { return this.http.get(`${API}/postulaciones/${id}/documentos/${idDocumento}`, { responseType: 'blob' }); }
+  documento(id: number, idDocumento: number): Observable<Blob> { return pedirArchivo(this.http, `${API}/postulaciones/${id}/documentos/${idDocumento}`); }
   calificar(id: number, idComponente: number, rubros: DatosDeRubro[]): Observable<EvaluacionDePostulacion> {
     return this.http.put<EvaluacionDePostulacion>(`${API}/postulaciones/${id}/calificaciones/${idComponente}`, rubros);
   }

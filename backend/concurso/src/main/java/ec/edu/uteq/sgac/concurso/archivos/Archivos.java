@@ -84,13 +84,29 @@ public class Archivos {
     String nombreFinal = nombreSeguro(nombre);
     if (!formato.corresponde(nombreFinal)) throw rechazo(campo, "El contenido del archivo es " + formato + " y no corresponde a su extensión.");
     String clave = carpeta + "/" + UUID.randomUUID();
+    return guardar(clave, nombreFinal, formato, contenido, UsuarioActual.obligatorio().id());
+  }
+
+  /** Un PDF que produce el propio sistema a pedido de una persona. */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public int guardarGenerado(String carpeta, String nombre, byte[] pdf, int idUsuario) {
+    return guardar(carpeta + "/" + UUID.randomUUID(), nombreSeguro(nombre), Formato.PDF, pdf, idUsuario);
+  }
+
+  /** Los de la carpeta, del más reciente al más antiguo. */
+  @Transactional(readOnly = true)
+  public List<Integer> enCarpeta(String carpeta) {
+    return jdbc.sql("SELECT id_archivo FROM soporte.archivo WHERE starts_with(clave, :carpeta) ORDER BY id_archivo DESC").param("carpeta", carpeta + "/").query(Integer.class).list();
+  }
+
+  private int guardar(String clave, String nombre, Formato formato, byte[] contenido, int idUsuario) {
     alTerminar(TransactionSynchronization.STATUS_ROLLED_BACK, clave);
     almacen.guardar(clave, contenido);
     return jdbc.sql("""
         INSERT INTO soporte.archivo (clave, nombre_original, tipo_mime, tamano_bytes, sha256, id_subido_por)
         VALUES (:clave, :nombre, :tipo, :tamano, :huella, :usuario) RETURNING id_archivo""")
-        .param("clave", clave).param("nombre", nombreFinal).param("tipo", formato.tipoMime).param("tamano", contenido.length)
-        .param("huella", huella(contenido)).param("usuario", UsuarioActual.obligatorio().id()).query(Integer.class).single();
+        .param("clave", clave).param("nombre", nombre).param("tipo", formato.tipoMime).param("tamano", contenido.length)
+        .param("huella", huella(contenido)).param("usuario", idUsuario).query(Integer.class).single();
   }
 
   @Transactional(readOnly = true)

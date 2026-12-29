@@ -2,8 +2,11 @@ import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Consulta } from '../../api/consulta';
 import { ApiSeleccion } from '../../api/seleccion';
+import { leerProblema } from '../../api/problema';
+import type { ConvocatoriaPorCalificar } from '../../api/tipos';
 import { Espera } from '../../ui/espera';
 import { Insignia } from '../../ui/insignia';
+import { Mensajes } from '../../ui/mensajes';
 
 /** Convocatorias cuya comisión integra quien ingresó, con sus asignaturas (CU-24; RF-020). */
 @Component({
@@ -15,7 +18,8 @@ import { Insignia } from '../../ui/insignia';
       <div class="pila">
         @for (c of cs; track c.id) {
           <section class="hoja" [attr.aria-labelledby]="'t-' + c.id">
-            <div class="hoja-cab"><div><h2 [id]="'t-' + c.id">{{ c.nombre }}</h2><p class="texto-sec pequeno">{{ c.carrera }}</p></div></div>
+            <div class="hoja-cab"><div><h2 [id]="'t-' + c.id">{{ c.nombre }}</h2><p class="texto-sec pequeno">{{ c.carrera }}</p></div>
+              @if (hayCerradas(c)) { <button type="button" class="btn btn-texto" (click)="generarActas(c)">Volver a generar las actas</button> }</div>
             <div class="tabla-contenedor">
               <table class="tabla tabla-tarjetas">
                 <caption class="sr-only">Asignaturas de {{ c.nombre }}</caption>
@@ -37,7 +41,17 @@ import { Insignia } from '../../ui/insignia';
 })
 export class Concursos {
   private readonly api = inject(ApiSeleccion);
+  private readonly mensajes = inject(Mensajes);
   protected readonly consulta = new Consulta(() => this.api.convocatorias());
+
+  protected hayCerradas(c: ConvocatoriaPorCalificar): boolean { return c.asignaturas.some((a) => a.estado === 'CONSOLIDADA' || a.estado === 'DESIERTA'); }
+
+  protected generarActas(c: ConvocatoriaPorCalificar): void {
+    this.api.generarActas(c.id).subscribe({
+      next: (r) => this.mensajes.exito(r.cantidad === 1 ? 'El acta estará lista en unos segundos.' : `Las ${r.cantidad} actas estarán listas en unos segundos.`),
+      error: (e) => this.mensajes.error(leerProblema(e).mensaje),
+    });
+  }
 
   constructor() { this.consulta.cargar(); }
 }

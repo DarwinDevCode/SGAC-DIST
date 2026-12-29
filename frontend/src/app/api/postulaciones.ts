@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { pedirArchivo } from './archivo';
 import type { CondicionesDeInscripcion, DatosPostulacion, PaginaPostulaciones, Postulacion } from './tipos';
 
 const API = '/api/v1/postulaciones';
@@ -12,7 +13,7 @@ export class ApiPostulaciones {
 
   listar(pagina: number): Observable<PaginaPostulaciones> { return this.http.get<PaginaPostulaciones>(API, { params: { pagina } }); }
   obtener(id: string | number): Observable<Postulacion> { return this.http.get<Postulacion>(`${API}/${id}`); }
-  documento(id: number, idDocumento: number): Observable<Blob> { return this.http.get(`${API}/${id}/documentos/${idDocumento}`, { responseType: 'blob' }); }
+  documento(id: number, idDocumento: number): Observable<Blob> { return pedirArchivo(this.http, `${API}/${id}/documentos/${idDocumento}`); }
 
   reemplazar(id: number, idDocumento: number, archivo: File): Observable<Postulacion> {
     const cuerpo = new FormData();

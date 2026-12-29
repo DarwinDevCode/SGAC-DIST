@@ -30,6 +30,7 @@
     <spring-cloud.version>2025.1.6</spring-cloud.version>
     <bucket4j.version>8.24.0</bucket4j.version>
     <springdoc.version>3.3.1</springdoc.version>
+    <openhtmltopdf.version>1.5.8</openhtmltopdf.version>
     <archunit.version>1.5.1</archunit.version>
     <bouncycastle.version>1.82</bouncycastle.version>
   </properties>
@@ -58,6 +59,11 @@
         <groupId>org.springdoc</groupId>
         <artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
         <version>${springdoc.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.github.openhtmltopdf</groupId>
+        <artifactId>openhtmltopdf-pdfbox</artifactId>
+        <version>${openhtmltopdf.version}</version>
       </dependency>
       <dependency>
         <groupId>com.bucket4j</groupId>

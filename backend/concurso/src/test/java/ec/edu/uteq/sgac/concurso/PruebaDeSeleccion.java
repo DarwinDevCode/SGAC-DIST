@@ -79,4 +79,18 @@ abstract class PruebaDeSeleccion extends PruebaDePostulaciones {
   protected static JsonNode componente(JsonNode evaluacion, int id) {
     return evaluacion.get("componentes").valueStream().filter(c -> c.get("componente").get("id").asInt() == id).findFirst().orElseThrow();
   }
+
+  protected void terminarInscripcion() {
+    fechas(HOY.minusDays(10).toString(), HOY.minusDays(1).toString());
+  }
+
+  protected void calificar(int id, String nota, String material, String exposicion, String respuestas) {
+    calificarMeritos(comision.getFirst(), id, nota, "9.5");
+    opositar(id);
+    comision.forEach(i -> assertThat(calificarOposicion(i, id, material, exposicion, respuestas).estado()).isEqualTo(200));
+  }
+
+  protected Respuesta cerrar(List<Integer> orden, List<Map<String, Integer>> desempates) {
+    return enviar(SELECCION + "/ofertas/" + oferta + "/cierre", comision.getFirst(), Map.of("orden", orden, "desempates", desempates));
+  }
 }

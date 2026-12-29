@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { pedirArchivo } from './archivo';
 import type { CierrePropuesto, Convocatoria, CorreccionDeConvocatoria, EdicionConvocatoria, OpcionesConvocatoria, Prorroga, ResumenConvocatoria } from './tipos';
 
 const API = '/api/v1/convocatorias';
@@ -12,7 +13,7 @@ export class ApiConvocatorias {
 
   listar(): Observable<ResumenConvocatoria[]> { return this.http.get<ResumenConvocatoria[]>(API); }
   obtener(id: string | number): Observable<Convocatoria> { return this.http.get<Convocatoria>(`${API}/${id}`); }
-  bases(id: number): Observable<Blob> { return this.http.get(`${API}/${id}/bases`, { responseType: 'blob' }); }
+  bases(id: number): Observable<Blob> { return pedirArchivo(this.http, `${API}/${id}/bases`); }
 
   opciones(): Observable<OpcionesConvocatoria> { return this.http.get<OpcionesConvocatoria>(`${API}/opciones`); }
   cierrePropuesto(desde: string): Observable<CierrePropuesto> { return this.http.get<CierrePropuesto>(`${API}/cierre-propuesto`, { params: { desde } }); }

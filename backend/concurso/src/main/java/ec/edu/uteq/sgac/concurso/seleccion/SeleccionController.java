@@ -1,7 +1,10 @@
 package ec.edu.uteq.sgac.concurso.seleccion;
 
 import ec.edu.uteq.sgac.comun.datos.Pagina;
+import ec.edu.uteq.sgac.comun.errores.ReglaException;
+import ec.edu.uteq.sgac.concurso.actas.Actas;
 import ec.edu.uteq.sgac.concurso.archivos.Descarga;
+import ec.edu.uteq.sgac.concurso.convocatorias.ConsultaConvocatorias.EstadoOferta;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -31,12 +34,14 @@ class SeleccionController {
   private final Calificaciones calificaciones;
   private final Citaciones citaciones;
   private final Cierre cierre;
+  private final Actas actas;
 
-  SeleccionController(ConsultaSeleccion consulta, Calificaciones calificaciones, Citaciones citaciones, Cierre cierre) {
+  SeleccionController(ConsultaSeleccion consulta, Calificaciones calificaciones, Citaciones citaciones, Cierre cierre, Actas actas) {
     this.consulta = consulta;
     this.calificaciones = calificaciones;
     this.citaciones = citaciones;
     this.cierre = cierre;
+    this.actas = actas;
   }
 
   @GetMapping
@@ -69,6 +74,23 @@ class SeleccionController {
   Cierre.Vista cerrarCalificacion(@PathVariable int id, @RequestBody Cierre.Pedido pedido) {
     cierre.cerrar(id, pedido);
     return cierre.consultar(id);
+  }
+
+  @GetMapping("/ofertas/{id}/acta")
+  @ApiResponse(responseCode = "200", content = @Content(mediaType = "application/pdf", schema = @Schema(type = "string", format = "binary")))
+  ResponseEntity<Resource> acta(@PathVariable int id) {
+    if (consulta.oferta(id).estado() == EstadoOferta.ACTIVA) throw ReglaException.conflicto("El acta se genera al cerrar la calificación.");
+    return Descarga.de(actas.leer(id));
+  }
+
+  @Schema(name = "ActasPedidas")
+  record ActasPedidas(int cantidad) {}
+
+  @PostMapping("/convocatorias/{id}/actas")
+  @ResponseStatus(HttpStatus.ACCEPTED)
+  ActasPedidas generarActas(@PathVariable int id) {
+    consulta.integra(id);
+    return new ActasPedidas(actas.pedirTodas(id));
   }
 
   @GetMapping("/postulaciones/{id}")

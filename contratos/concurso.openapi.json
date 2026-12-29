@@ -1,6 +1,16 @@
 {
   "components" : {
     "schemas" : {
+      "ActasPedidas" : {
+        "properties" : {
+          "cantidad" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "cantidad" ],
+        "type" : "object"
+      },
       "ActividadCalendario" : {
         "properties" : {
           "fecha" : {
@@ -3137,6 +3147,33 @@
         "tags" : [ "Selección" ]
       }
     },
+    "/api/v1/seleccion/convocatorias/{id}/actas" : {
+      "post" : {
+        "operationId" : "generarActas",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "202" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ActasPedidas"
+                }
+              }
+            },
+            "description" : "Accepted"
+          }
+        },
+        "tags" : [ "Selección" ]
+      }
+    },
     "/api/v1/seleccion/ofertas/{id}" : {
       "get" : {
         "operationId" : "concurso",
@@ -3155,6 +3192,34 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ConcursoDeAsignatura"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Selección" ]
+      }
+    },
+    "/api/v1/seleccion/ofertas/{id}/acta" : {
+      "get" : {
+        "operationId" : "acta",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/pdf" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
                 }
               }
             },
