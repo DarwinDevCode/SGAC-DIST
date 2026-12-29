@@ -25,12 +25,13 @@ public final class Topologia {
   public static final String OFERTA_CARRERA_ANTERIOR = "oferta.carrera-anterior";
   /** El coordinador observó uno o varios documentos de una postulación (RF-018). */
   public static final String DOCUMENTO_OBSERVADO = "documento.observado";
+  public static final String ALERTA_OPERACION = "alerta.operacion";
   public static final String CONVOCATORIA_MODIFICADA = "convocatoria.modificada";
   public static final String POSTULACION_ESTADO_CAMBIADO = "postulacion.estado-cambiado";
 
   /** Cola de cada consumidor y tipos de evento que recibe. */
   private static final Map<String, List<String>> SUSCRIPCIONES = Map.of(
-      COLA_AVISOS, List.of(CUENTA_ACTUALIZADA, OFERTA_CARRERA_ANTERIOR, DOCUMENTO_OBSERVADO, POSTULACION_ESTADO_CAMBIADO, CONVOCATORIA_MODIFICADA),
+      COLA_AVISOS, List.of(CUENTA_ACTUALIZADA, OFERTA_CARRERA_ANTERIOR, DOCUMENTO_OBSERVADO, POSTULACION_ESTADO_CAMBIADO, CONVOCATORIA_MODIFICADA, ALERTA_OPERACION),
       COLA_CONCURSO, List.of(CUENTA_ACTUALIZADA, CATALOGO_ACTUALIZADO));
 
   private Topologia() {}

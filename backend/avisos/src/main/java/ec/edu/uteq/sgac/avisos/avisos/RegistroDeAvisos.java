@@ -20,6 +20,8 @@ public class RegistroDeAvisos {
   /** @param detalle los valores nuevos o, en un retiro, las asignaturas */
   public record ConvocatoriaModificada(int idConvocatoria, String convocatoria, String tipo, String detalle, List<Integer> destinatarios) {}
 
+  public record Alerta(String titulo, String mensaje, List<Integer> destinatarios) {}
+
   private static final String POSTULACION = "/estudiante/postulaciones/";
 
   private final JdbcClient jdbc;
@@ -65,6 +67,12 @@ public class RegistroDeAvisos {
       case "ANULACION" -> registrar(evento, d.destinatarios(), "Se anuló una convocatoria", "%s. Tu postulación quedó anulada.".formatted(d.convocatoria()), enlace);
       default -> throw new IllegalArgumentException("Modificación sin aviso: " + d.tipo());
     }
+  }
+
+  /** No lleva enlace: se atiende en el servidor. */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void alerta(UUID evento, Alerta d) {
+    registrar(evento, d.destinatarios(), d.titulo(), d.mensaje(), null);
   }
 
   /** Un mismo evento deja como máximo un aviso a cada persona. */

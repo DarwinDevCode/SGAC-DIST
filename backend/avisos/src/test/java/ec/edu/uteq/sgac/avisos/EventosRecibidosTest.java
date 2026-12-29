@@ -122,6 +122,15 @@ class EventosRecibidosTest {
     assertThat(aviso.get("enlace")).isEqualTo("/estudiante/convocatorias/12");
   }
 
+  @Test
+  @DisplayName("Una alerta de operación deja un aviso sin enlace")
+  void alerta() {
+    publicar(evento(81, 1, "Administradora"));
+    var aviso = avisar(Topologia.ALERTA_OPERACION, 81);
+    assertThat(aviso.get("titulo")).isEqualTo("Hay avisos sin entregar");
+    assertThat(aviso.get("enlace")).isNull();
+  }
+
   /** Publica el ejemplo del contrato para esa persona y devuelve su aviso. */
   private Map<String, Object> avisar(String tipo, int destinatario) {
     ObjectNode e = (ObjectNode) json.readTree(Contratos.leer("eventos/" + tipo + ".v1.json"));

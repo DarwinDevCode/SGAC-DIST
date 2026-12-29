@@ -43,11 +43,12 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /** Base de las pruebas de integración: el servicio completo con PostgreSQL y RabbitMQ reales, y Acceso simulado. */
-@SpringBootTest(properties = "spring.rabbitmq.listener.simple.retry.initial-interval=50ms")
+@SpringBootTest(properties = {"spring.rabbitmq.listener.simple.retry.initial-interval=50ms", "sgac.concurso.vigilancia=1h"})
 @AutoConfigureMockMvc
 @Import(Infraestructura.class)
 public abstract class PruebaDeConcurso {
   protected static final ServicioDePrueba ACCESO = new ServicioDePrueba();
+  protected static final ServicioDePrueba AVISOS = new ServicioDePrueba();
   protected static final JdbcClient PROPIETARIO = Infraestructura.propietario();
   protected static final LocalDate HOY = LocalDate.now();
   protected static final byte[] PDF = "%PDF-1.7 bases de prueba".getBytes(StandardCharsets.US_ASCII);
@@ -60,6 +61,7 @@ public abstract class PruebaDeConcurso {
   @DynamicPropertySource
   static void entorno(DynamicPropertyRegistry r) {
     r.add("sgac.acceso.url", ACCESO::url);
+    r.add("sgac.avisos.url", AVISOS::url);
     r.add("sgac.acceso.espera", () -> "500ms");
     r.add("sgac.concurso.archivos", () -> Path.of("target", "archivos-de-prueba").toAbsolutePath().toString());
   }

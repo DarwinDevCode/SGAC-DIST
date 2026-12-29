@@ -100,6 +100,7 @@ services:
     deploy: { replicas: "${SGAC_CONCURSO_INSTANCIAS:-2}" }
     environment:
       SPRING_PROFILES_ACTIVE: ${SGAC_PERFILES:-}
+      SGAC_VIGILANCIA: ${SGAC_VIGILANCIA:-60s}
       BD_CONCURSO_CLAVE: ${BD_CONCURSO_CLAVE:?Ejecuta infra/preparar.ps1}
       BD_CONCURSO_PROPIETARIO_CLAVE: ${BD_CONCURSO_PROPIETARIO_CLAVE:?Ejecuta infra/preparar.ps1}
       RABBITMQ_USUARIO: ${RABBITMQ_USUARIO:-sgac}

@@ -1,0 +1,14 @@
+{
+  "idEvento": "8a4e6d20-17c3-4f5b-9be1-c02d95a7f836",
+  "tipo": "alerta.operacion",
+  "version": 1,
+  "fechaHora": "2027-01-11T17:42:00-05:00",
+  "productor": "concurso",
+  "secuencia": 66,
+  "datos": {
+    "problema": "descartes:sgac.avisos",
+    "titulo": "Hay avisos sin entregar",
+    "mensaje": "La cola sgac.avisos.descartes tiene 1 mensaje que Avisos no pudo procesar. Revisa sus registros.",
+    "destinatarios": [7]
+  }
+}
