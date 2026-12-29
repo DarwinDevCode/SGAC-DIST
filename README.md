@@ -33,7 +33,7 @@ Para detenerlo, `docker compose down`. Los datos se conservan.
 ```powershell
 infra\preparar.ps1
 docker compose up -d --build --wait
-pruebas\distribuidas\republicar.ps1
+infra\republicar.ps1
 ```
 
 ## Partes
