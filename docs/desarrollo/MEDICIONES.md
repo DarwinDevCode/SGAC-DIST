@@ -18,3 +18,14 @@ Lo que la carga permitió corregir en el *gateway*:
 - Un envío no pasaba a la otra instancia si la conexión se rechazaba, porque la causa llegaba dentro de otra excepción.
 
 Una instancia terminada a la fuerza puede dejar en el disco algún archivo sin registro. No afecta a ninguna postulación.
+
+## Selección, resultados y recuperación (29/12/2026)
+
+| Requisito | Medición | Resultado |
+|---|---|---|
+| RNF-022: publicar 350 resultados en menos de 3 segundos | `incremento-5.ps1`, 35 asignaturas | **Cumple.** 0,12 s. Los 350 avisos quedan listos en 2,9 s |
+| Actas por lotes | 210 actas; una instancia terminada a la fuerza a mitad de otro lote igual | Dos instancias, 57 por segundo; una, 39. Todas se completan y queda una por asignatura |
+| Base del concurso detenida | `replica.ps1` | Se vuelve a consultar en 5,2 s y a guardar 6 s después de promover la réplica. No se pierde ningún dato confirmado |
+| RNF-015: restaurar un respaldo | `respaldo.ps1`, cuatro bases con pocos datos | Copia en 12 s y restauración en 59 s, con los mismos datos y archivos |
+
+La prueba de carga se repitió con estos cambios. No hubo errores en las 350 postulaciones (el 95 % tarda 3,8 s) y el 95 % de las consultas tarda 22 ms. RNF-020 sigue sin cumplirse en este equipo: 1,21 veces. Cada configuración atendió más que en la medición anterior (1.045 solicitudes por segundo con dos instancias y 863 con una), y lo que comparten las instancias se satura antes.
