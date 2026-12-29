@@ -11,6 +11,11 @@ Los documentos de las fases A y B quedaron congelados el 28/12/2026. Cuando una 
 | 28/12/2026 | Se agrega Bouncy Castle (`bcprov`) | Spring Security la necesita para proteger las contraseñas con Argon2, que ya estaba decidido | ADR-010 |
 | 28/12/2026 | El *gateway* repite un GET solo si se corta la conexión, no si se agota la espera | Repetir una consulta a un servicio lento aumenta su carga y duplica la espera de la persona | ADR-006, B1 §8 |
 | 28/12/2026 | El repositorio es público. Se quitaron de A2 los nombres de repositorios de terceros y de uno privado propio | El responsable decidió publicarlo; esos datos no hacen falta para entender el análisis | A2 §1, B2, PA-07 |
+| 28/12/2026 | El responsable acepta la dependencia `bcprov` | Revisión del incremento 1 | ADR-010 |
+| 28/12/2026 | **Riesgo aceptado:** no se comprueba que el correo sea de quien se registra | Exige un servicio de correo que no está autorizado (S10) y RF-002 no lo pide. Alguien podría registrar el correo de otra persona; el administrador puede corregirlo. La cuenta ya admite el estado Pendiente, que no permite ingresar: cuando haya correo, bastará con crearlas así | PA-04, B1 §6 |
+| 28/12/2026 | **Regla propuesta, por confirmar con el tutor:** dos períodos académicos no se cruzan en sus fechas | La ERS no lo dice. Con períodos cruzados no se sabría a cuál pertenece una fecha | DIS-01 CU-07, BD-07 (Acceso, migración V3) |
+| 28/12/2026 | Contraseña: de 8 a 128 caracteres; no puede contener la cédula ni la parte del correo anterior a la arroba | Mínimo confirmado por el responsable. Son los primeros datos que probaría quien conoce a la persona | PA-12 |
+| 28/12/2026 | **OP-7 resuelta:** la interfaz usa el verde institucional y Open Sans, como el cascarón y DIS-04 v3.0, no el azul e IBM Plex Sans de DIS-02 | Los colores se midieron el 22/12/2026 en el sitio web de la UTEQ (`#025A27`, `#008B3A`, `#ECB932`). No se encontró un manual de marca; falta que el tutor lo confirme | DIS-02 OP-7, DIS-04 §2 |
 
 ## Piezas distribuidas: qué necesita el SGAC en producción
 
@@ -26,3 +31,13 @@ Los documentos de las fases A y B quedaron congelados el 28/12/2026. Cuando una 
 | Panel de Grafana | Opcional | Ayuda a diagnosticar, pero el sistema opera sin él |
 
 **Qué se recorta ahora primero:** panel de Grafana; RF-057; RF-055 y RF-056; RF-041, RF-042 y RF-031; RF-062 y RF-063; los demás requisitos importantes, según acuerdo con el tutor. Ninguna pieza marcada como parte del sistema se recorta antes que estos.
+
+## Preguntas para el tutor
+
+No detienen el desarrollo. Mientras no haya respuesta, se aplica lo indicado.
+
+| Pregunta | Mientras tanto |
+|---|---|
+| ¿Debe comprobarse el correo de quien se registra? Haría falta un servicio de envío autorizado (S10) | No se comprueba |
+| ¿Dos períodos académicos pueden cruzarse en sus fechas? | No se permite |
+| ¿Se aprueban los colores del sitio web de la UTEQ y Open Sans para la interfaz? | Se usan |
