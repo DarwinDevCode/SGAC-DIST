@@ -45,8 +45,7 @@ try {
   Assert-Que 'Avisos los recibe todos' (Wait-Hasta { (Get-Dato acceso 'SELECT count(*) FROM soporte.evento WHERE procesado_en IS NULL') -eq '0' })
   Start-Sleep 2
   Assert-Que 'No hay personas repetidas ni faltantes' ((Get-Dato avisos 'SELECT count(*) FROM seguridad.usuario') -eq $personas)
-  $descartes = docker compose exec -T rabbitmq rabbitmqctl list_queues -q name messages | Where-Object { $_ -match 'descartes' }
-  Assert-Que 'La cola de descartes está vacía' ($descartes -match '\s0$') $descartes
+  Test-Descartes
 
   Write-Host 'Acceso detenido con la sesión abierta'
   Invoke-Compose stop acceso

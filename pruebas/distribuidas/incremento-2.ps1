@@ -115,8 +115,7 @@ try {
   $null = Wait-Hasta { (Get-Dato acceso 'SELECT count(*) FROM soporte.evento WHERE procesado_en IS NULL') -eq '0' }
   Start-Sleep 2
   Assert-Que 'Repetir el evento no crea otro aviso' ((Get-Dato avisos "SELECT count(*) $avisos") -eq $administradores)
-  $descartes = docker compose exec -T rabbitmq rabbitmqctl list_queues -q name messages | Where-Object { $_ -match 'descartes' }
-  Assert-Que 'Las colas de descartes están vacías' (-not ($descartes | Where-Object { $_ -notmatch '\s0$' })) ($descartes -join '; ')
+  Test-Descartes
 } finally {
   Invoke-Compose start rabbitmq concurso
   if ($avisos) { $null = Get-Dato avisos "DELETE $avisos" }

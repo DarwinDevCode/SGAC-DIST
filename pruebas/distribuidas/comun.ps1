@@ -41,3 +41,8 @@ function Get-Token([string]$Correo) {
   if ($s.Estado -ne 200) { throw "No se pudo iniciar sesión como $($Correo): $($s.Estado). ¿El sistema está en marcha con datos ficticios?" }
   $s.Cuerpo.token
 }
+
+function Test-Descartes {
+  $colas = @(docker compose exec -T rabbitmq rabbitmqctl list_queues -q name messages | Where-Object { $_ -match 'descartes' })
+  Assert-Que 'Las colas de descartes están vacías' ($colas.Count -gt 0 -and -not ($colas | Where-Object { $_ -notmatch '\s0$' })) ($colas -join '; ')
+}
