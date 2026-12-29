@@ -1,0 +1,41 @@
+import { Routes } from '@angular/router';
+import { Marco } from './marco/marco';
+import { MarcoPublico } from './marco/marco-publico';
+import { guardaCambioClave, guardaRol, guardaSesion, guardaSinSesion, redirigirInicio } from './sesion/guardas';
+
+export const routes: Routes = [
+  {
+    path: '',
+    component: MarcoPublico,
+    children: [
+      { path: 'ingresar', title: 'Iniciar sesión · SGAC', canActivate: [guardaSinSesion], loadComponent: () => import('./paginas/acceso/ingresar').then((m) => m.Ingresar) },
+      { path: 'crear-cuenta', title: 'Crear cuenta · SGAC', canActivate: [guardaSinSesion], loadComponent: () => import('./paginas/acceso/crear-cuenta').then((m) => m.CrearCuenta) },
+      { path: 'restablecer', title: 'Restablecer la contraseña · SGAC', canActivate: [guardaSinSesion], loadComponent: () => import('./paginas/acceso/restablecer').then((m) => m.Restablecer) },
+      { path: 'cambiar-clave', title: 'Cambiar la contraseña · SGAC', canActivate: [guardaCambioClave], loadComponent: () => import('./paginas/acceso/cambiar-clave').then((m) => m.CambiarClave) },
+    ],
+  },
+  {
+    path: '',
+    component: Marco,
+    canActivate: [guardaSesion],
+    children: [
+      { path: '', pathMatch: 'full', canActivate: [redirigirInicio], children: [] },
+      { path: 'inicio', title: 'Mi cuenta · SGAC', loadComponent: () => import('./paginas/comun/mi-cuenta').then((m) => m.MiCuenta) },
+      { path: 'no-permitido', title: 'Acceso no permitido · SGAC', loadComponent: () => import('./paginas/comun/no-permitido').then((m) => m.NoPermitido) },
+      {
+        path: 'administrador',
+        canActivateChild: [guardaRol('ADMINISTRADOR')],
+        children: [
+          { path: 'usuarios', title: 'Usuarios y roles · SGAC', loadComponent: () => import('./paginas/administrador/usuarios').then((m) => m.Usuarios) },
+          { path: 'usuarios/nueva', title: 'Nueva cuenta · SGAC', loadComponent: () => import('./paginas/administrador/cuenta').then((m) => m.PaginaCuenta) },
+          { path: 'usuarios/:id', title: 'Cuenta · SGAC', loadComponent: () => import('./paginas/administrador/cuenta').then((m) => m.PaginaCuenta) },
+          { path: 'periodos', title: 'Períodos académicos · SGAC', loadComponent: () => import('./paginas/administrador/periodos').then((m) => m.Periodos) },
+          { path: 'estructura', title: 'Estructura académica · SGAC', loadComponent: () => import('./paginas/administrador/estructura').then((m) => m.Estructura) },
+          { path: 'docentes', title: 'Docentes responsables · SGAC', loadComponent: () => import('./paginas/administrador/docentes').then((m) => m.Docentes) },
+          { path: '', pathMatch: 'full', redirectTo: 'usuarios' },
+        ],
+      },
+      { path: '**', title: 'Página no encontrada · SGAC', loadComponent: () => import('./paginas/comun/no-encontrada').then((m) => m.NoEncontrada) },
+    ],
+  },
+];

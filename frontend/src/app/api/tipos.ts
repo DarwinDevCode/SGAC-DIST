@@ -1,0 +1,24 @@
+import type { components } from './acceso';
+
+type Esquemas = components['schemas'];
+export type Asignatura = Esquemas['Asignatura'];
+export type Carrera = Esquemas['Carrera'];
+export type ConfiguracionAcceso = Esquemas['ConfiguracionAcceso'];
+export type Cuenta = Esquemas['Cuenta'];
+export type CuentaCreada = Esquemas['CuentaCreada'];
+export type ClaveTemporal = Esquemas['ClaveTemporal'];
+export type Docente = Esquemas['Docente'];
+export type EdicionAsignatura = Esquemas['EdicionAsignatura'];
+export type EdicionCarrera = Esquemas['EdicionCarrera'];
+export type EdicionCuenta = Esquemas['EdicionCuenta'];
+export type EdicionPeriodo = Esquemas['EdicionPeriodo'];
+export type EdicionUnidad = Esquemas['EdicionUnidad'];
+export type EntradaHistorial = Esquemas['EntradaHistorial'];
+export type NuevoRol = Esquemas['NuevoRol'];
+export type PaginaCuenta = Esquemas['PaginaCuenta'];
+export type Periodo = Esquemas['Periodo'];
+export type RegistroEstudiante = Esquemas['RegistroEstudiante'];
+export type Responsable = Esquemas['Responsable'];
+export type RolAsignado = Esquemas['RolAsignado'];
+export type SesionIniciada = Esquemas['SesionIniciada'];
+export type Unidad = Esquemas['Unidad'];

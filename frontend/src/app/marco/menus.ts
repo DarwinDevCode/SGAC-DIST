@@ -1,0 +1,22 @@
+import type { CodigoRol } from '../sesion/roles';
+
+export interface ItemMenu { texto: string; ruta: string; icono: string; }
+/** Sin título, el grupo se muestra al inicio del panel. */
+export interface GrupoMenu { titulo?: string; items: ItemMenu[]; }
+
+const i = (texto: string, ruta: string, icono: string): ItemMenu => ({ texto, ruta, icono });
+const MI_CUENTA: GrupoMenu = { items: [i('Mi cuenta', '/inicio', 'circle-user')] };
+
+/** Navegación por rol. Cada incremento agrega aquí los módulos que ya funcionan. */
+export const MENUS: Record<CodigoRol, GrupoMenu[]> = {
+  ADMINISTRADOR: [
+    { titulo: 'Personas', items: [i('Usuarios y roles', '/administrador/usuarios', 'user-cog'), i('Docentes responsables', '/administrador/docentes', 'user-check')] },
+    { titulo: 'Catálogos', items: [i('Períodos académicos', '/administrador/periodos', 'calendar-range'), i('Estructura académica', '/administrador/estructura', 'landmark')] },
+    MI_CUENTA,
+  ],
+  GESTOR_NORMATIVO: [MI_CUENTA],
+  COORDINADOR: [MI_CUENTA],
+  DECANO: [MI_CUENTA],
+  DOCENTE: [MI_CUENTA],
+  ESTUDIANTE: [MI_CUENTA],
+};
