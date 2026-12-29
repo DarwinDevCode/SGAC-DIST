@@ -25,6 +25,14 @@ Los documentos de las fases A y B quedaron congelados el 28/12/2026. Cuando una 
 | 29/12/2026 | El *gateway* envía cada solicitud a la instancia con menos solicitudes en curso, y las conexiones cortadas no cuentan para abrir el circuito | La prueba de carga mostró que los turnos iguales acumulan las solicitudes en la más lenta, y que la caída de una instancia dejaba sin servicio a la otra. Los resultados están en [MEDICIONES](MEDICIONES.md) | ADR-006, B1 §8 |
 | 29/12/2026 | El respaldo copia las bases en este orden: Avisos, Concurso y Acceso; al final, los archivos. Al restaurar se vacían las colas | Acceso numera los eventos: si su copia fuera anterior a las demás, los cambios que envíe después se tomarían por antiguos. Los eventos en cola son posteriores a la copia | B1, diseño de datos (respaldo) |
 | 29/12/2026 | Los documentos que pide la postulación y sus formatos salen de la versión normativa. Si la modalidad es de práctica laboral se registra así aunque el estudiante no lo marque | RN-26 y Art. 15 b). Evita que falten requisitos por un descuido | DIS-01 CU-16 |
+| 29/12/2026 | La vigilancia de los servicios y de las colas de descartes la hace Concurso, no Avisos. Avisos solo entrega la alerta | Hay que saber quiénes son administradores y solo Concurso copia los roles; en Avisos haría falta una tabla que no está entre los cambios aprobados (C-1 a C-5). Si el caído es Concurso, no hay alerta: queda el estado del contenedor | B1 §8 |
+| 29/12/2026 | El mismo problema se alerta como máximo una vez cada 24 horas | Un servicio inestable llenaría la bandeja del administrador | B1 §8 |
+| 29/12/2026 | No admitir una postulación solo exige el motivo. Admitirla exige que no queden documentos sin revisar, el aval favorable y los requisitos obligatorios cumplidos. Un documento observado no la impide por sí solo: decide el coordinador al verificar el requisito | CU-22 no pide completar la revisión para rechazar | DIS-01 CU-22 |
+| 29/12/2026 | El docente puede cambiar su aval mientras la postulación no se haya decidido | La ERS no lo impide. El cambio queda en la auditoría | DIS-01 CU-21 |
+| 29/12/2026 | Desistir también genera un aviso | RF-018 pide avisar cada cambio de estado, y así queda constancia para el estudiante | DIS-01 CU-19 |
+| 29/12/2026 | Una prórroga puede reabrir una inscripción ya cerrada, siempre antes de la fecha prevista de la oposición | RF-058 no lo limita | DIS-01 CU-14 |
+| 29/12/2026 | Corregir una convocatoria publicada alcanza la fecha de la oposición, los cupos y el calendario | Son los datos que cambian sin alterar lo que cada postulante ya presentó. Lo demás se resuelve retirando la asignatura | DIS-01 CU-14 |
+| 29/12/2026 | «Anulada» no es un estado nuevo: es una convocatoria con todas sus asignaturas retiradas | El modelo de datos no tiene ese estado y RF-058 describe retiros | BD-07 |
 
 ## Piezas distribuidas: qué necesita el SGAC en producción
 

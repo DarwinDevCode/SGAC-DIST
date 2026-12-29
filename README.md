@@ -59,6 +59,21 @@ infra\republicar.ps1
 
 La copia tiene datos personales; limita quién puede leerla. No incluye `.env`, que se guarda aparte.
 
+## Alertas
+
+Los administradores reciben un aviso cuando un servicio deja de responder o cuando un mensaje entre servicios no se pudo procesar. En el segundo caso, busca la causa en los registros y corrígela:
+
+```powershell
+docker compose exec rabbitmq rabbitmqctl list_queues name messages
+docker compose logs --since 24h avisos concurso | Select-String ERROR
+```
+
+Si faltan cuentas o catálogos, `infra\republicar.ps1` los envía de nuevo. Cuando esté resuelto, vacía la cola que se avisó:
+
+```powershell
+docker compose exec rabbitmq rabbitmqctl purge_queue sgac.avisos.descartes
+```
+
 ## Partes
 
 | Carpeta | Contenido |
@@ -66,8 +81,8 @@ La copia tiene datos personales; limita quién puede leerla. No incluye `.env`, 
 | `backend/comun` | Seguridad, errores, eventos y auditoría que comparten los servicios |
 | `backend/gateway` | Única entrada a la API: rutas, límites y *circuit breaker* |
 | `backend/acceso` | Sesión, cuentas, roles y catálogos |
-| `backend/concurso` | Reglamento, convocatorias, postulaciones y sus archivos. Funciona con dos instancias |
-| `backend/avisos` | Avisos a los usuarios. Por ahora los guarda; todavía no hay una pantalla para leerlos |
+| `backend/concurso` | Reglamento, convocatorias, postulaciones, revisión y admisión. También vigila los demás servicios. Funciona con dos instancias |
+| `backend/avisos` | Avisos a los usuarios y su bandeja |
 | `frontend` | Cliente web en Angular |
 | `contratos` | Descripción de la API y ejemplos de los eventos. Las pruebas comprueban que el código los cumple |
 | `infra` | Nginx, claves, usuarios de las bases y preparación del entorno |
@@ -81,12 +96,13 @@ cd frontend; npm ci; npm test               # Node 22
 pruebas\distribuidas\incremento-1.ps1       # con el sistema en marcha y datos ficticios
 pruebas\distribuidas\incremento-2.ps1
 pruebas\distribuidas\incremento-3.ps1
+pruebas\distribuidas\incremento-4.ps1
 pruebas\distribuidas\respaldo.ps1            # en un ambiente aparte: copia, borra y restaura
 ```
 
 `pruebas\carga\carga.ps1` mide las postulaciones con 350 cuentas ficticias en un ambiente aparte, que elimina al terminar. Detén antes el sistema con `docker compose stop`. Los resultados están en [MEDICIONES](docs/desarrollo/MEDICIONES.md).
 
-Si cambia la API, `.\mvnw.cmd -pl acceso,concurso -am verify "-Dcontratos.actualizar=true"` actualiza el contrato y `npm run tipos`, en `frontend`, sus tipos.
+Si cambia la API, `.\mvnw.cmd -pl acceso,concurso,avisos -am verify "-Dcontratos.actualizar=true"` actualiza el contrato y `npm run tipos`, en `frontend`, sus tipos.
 
 ## Trazas
 

@@ -14,7 +14,7 @@ function Invoke-Api([string]$Metodo, [string]$Ruta, $Cuerpo, [string[]]$Extra = 
   $parametros = @('-k', '-s', '-X', $Metodo, "$base$Ruta", '-o', "$temporal\respuesta.json", '-w', '%{http_code} %{time_total}', '-m', '20', '-D', "$temporal\cabeceras.txt") + $Extra
   if ($script:token) { $parametros += @('-H', "Authorization: Bearer $($script:token)") }
   if ($null -ne $Cuerpo) {
-    [IO.File]::WriteAllText("$temporal\solicitud.json", ($Cuerpo | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding($false)))
+    [IO.File]::WriteAllText("$temporal\solicitud.json", (ConvertTo-Json -InputObject $Cuerpo -Depth 6), (New-Object Text.UTF8Encoding($false)))
     $parametros += @('-H', 'Content-Type: application/json', '--data-binary', "@$temporal\solicitud.json")
   }
   Remove-Item "$temporal\respuesta.json" -ErrorAction SilentlyContinue
@@ -51,6 +51,13 @@ function Test-Descartes {
   Assert-Que 'Las colas de descartes están vacías' ($colas.Count -gt 0 -and -not ($colas | Where-Object { $_ -notmatch '\s0$' })) ($colas -join '; ')
 }
 
+# Parámetros de curl para enviar una postulación. $Datos es el nombre de un archivo temporal, distinto si se envían varias a la vez
+function Get-Envio([string]$Datos, [int]$Oferta, [int]$Carrera, [int[]]$Tipos, [string]$Archivo = "$temporal\bueno.pdf") {
+  $d = @{ idOferta = $Oferta; idCarrera = $Carrera; semestre = 6; porcentajeMalla = 62.5; calificacion = 9.1; horasDisponibles = 10; practicaLaboral = $false; documentos = @($Tipos) }
+  [IO.File]::WriteAllText("$temporal\$Datos.json", ($d | ConvertTo-Json -Depth 4), (New-Object Text.UTF8Encoding($false)))
+  @('-F', "datos=@$temporal\$Datos.json;type=application/json") + @($Tipos | ForEach-Object { '-F'; "archivos=@$Archivo;type=application/pdf" })
+}
+
 # Convocatorias que creó la prueba, para borrarlas al final
 $creadas = New-Object Collections.Generic.List[int]
 
@@ -78,10 +85,14 @@ function Remove-Convocatorias {
   $ids = $creadas -join ','
   $archivos = "SELECT id_archivo_bases FROM seleccion.convocatoria WHERE id_convocatoria IN ($ids) UNION SELECT d.id_archivo FROM seleccion.documento_postulacion d JOIN seleccion.postulacion USING (id_postulacion) JOIN seleccion.oferta USING (id_oferta) WHERE id_convocatoria IN ($ids)"
   $claves = @((Get-Dato concurso "SELECT clave FROM soporte.archivo WHERE id_archivo IN ($archivos)") -split "`n" | Where-Object { $_ -match '^[a-z]+/[0-9a-f-]{36}$' })
+  $eventos = (Get-Dato concurso "SELECT string_agg(quote_literal(uid), ',') FROM soporte.evento WHERE (datos->'datos'->>'idConvocatoria')::int IN ($ids) OR (datos->'datos'->>'idPostulacion')::int IN (SELECT id_postulacion FROM seleccion.postulacion JOIN seleccion.oferta USING (id_oferta) WHERE id_convocatoria IN ($ids))").Trim()
+  if ($eventos) { $null = Get-Dato avisos "DELETE FROM soporte.aviso WHERE id_evento IN ($eventos)" }
   $null = Get-Dato concurso @"
 SET session_replication_role = replica;
 CREATE TEMP TABLE a AS $archivos;
 CREATE TEMP TABLE p AS SELECT id_postulacion FROM seleccion.postulacion JOIN seleccion.oferta USING (id_oferta) WHERE id_convocatoria IN ($ids);
+DELETE FROM seleccion.verificacion_requisito WHERE id_postulacion IN (SELECT id_postulacion FROM p);
+DELETE FROM seleccion.aval_docente WHERE id_postulacion IN (SELECT id_postulacion FROM p);
 DELETE FROM seleccion.documento_postulacion WHERE id_postulacion IN (SELECT id_postulacion FROM p);
 DELETE FROM seleccion.postulacion WHERE id_postulacion IN (SELECT id_postulacion FROM p);
 DELETE FROM seleccion.oferta WHERE id_convocatoria IN ($ids);

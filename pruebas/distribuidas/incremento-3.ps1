@@ -3,12 +3,6 @@
 . "$PSScriptRoot\comun.ps1"
 $ruta = '/api/v1/postulaciones'
 
-# Parámetros de curl para enviar una postulación con todos los documentos obligatorios
-function Get-Envio([string]$Nombre, [int]$Oferta, [string]$Archivo) {
-  $datos = @{ idOferta = $Oferta; idCarrera = $carrera; semestre = 6; porcentajeMalla = 62.5; calificacion = 9.1; horasDisponibles = 10; practicaLaboral = $false; documentos = @($tipos) }
-  [IO.File]::WriteAllText("$temporal\$Nombre.json", ($datos | ConvertTo-Json -Depth 4), (New-Object Text.UTF8Encoding($false)))
-  @('-F', "datos=@$temporal\$Nombre.json;type=application/json") + @($tipos | ForEach-Object { '-F'; "archivos=@$Archivo;type=application/pdf" })
-}
 function Get-Activas { [int](Get-Dato concurso "SELECT count(*) FROM seleccion.postulacion JOIN seleccion.oferta USING (id_oferta) WHERE id_convocatoria = $($convocatoria.id) AND postulacion.estado NOT IN ('DESISTIDA', 'ANULADA')") }
 function Get-Archivos {
   $enDisco = @(docker compose exec -T concurso sh -c 'ls /archivos/postulaciones 2>/dev/null').Count
@@ -34,18 +28,18 @@ try {
 
   Write-Host 'Archivos y permisos'
   $antes = Get-Archivos
-  $r = Invoke-Api POST $ruta $null (Get-Envio 'a' $ofertas[0] "$temporal\falso.pdf")
+  $r = Invoke-Api POST $ruta $null (Get-Envio 'a' $ofertas[0] $carrera $tipos "$temporal\falso.pdf")
   Assert-Que 'Se rechaza un archivo con extensión PDF y otro contenido' ($r.Estado -eq 400 -and (ConvertTo-Json $r.Cuerpo.errores) -match 'no es un ') $r.Estado
   Assert-Que 'No queda la postulación ni ningún archivo' ((Get-Activas) -eq 0 -and (Get-Archivos) -eq $antes) (Get-Archivos)
   $script:token = $coordinador
-  Assert-Que 'Un coordinador no puede postular' ((Invoke-Api POST $ruta $null (Get-Envio 'a' $ofertas[0] "$temporal\bueno.pdf")).Estado -eq 403)
+  Assert-Que 'Un coordinador no puede postular' ((Invoke-Api POST $ruta $null (Get-Envio 'a' $ofertas[0] $carrera $tipos)).Estado -eq 403)
   $script:token = ''
-  Assert-Que 'Sin sesión no se puede postular' ((Invoke-Api POST $ruta $null (Get-Envio 'a' $ofertas[0] "$temporal\bueno.pdf")).Estado -eq 401)
+  Assert-Que 'Sin sesión no se puede postular' ((Invoke-Api POST $ruta $null (Get-Envio 'a' $ofertas[0] $carrera $tipos)).Estado -eq 401)
 
   Write-Host 'Dos envíos de la misma persona al mismo tiempo'
   $comunes = @('-k', '-s', '-m', '20', '-H', "Authorization: Bearer $maria", '-w', '%{http_code}\n')
-  $uno = $comunes + (Get-Envio 'a' $ofertas[0] "$temporal\bueno.pdf") + @('-o', "$temporal\1.json", "$base$ruta")
-  $dos = $comunes + (Get-Envio 'b' $ofertas[1] "$temporal\bueno.pdf") + @('-o', "$temporal\2.json", "$base$ruta")
+  $uno = $comunes + (Get-Envio 'a' $ofertas[0] $carrera $tipos) + @('-o', "$temporal\1.json", "$base$ruta")
+  $dos = $comunes + (Get-Envio 'b' $ofertas[1] $carrera $tipos) + @('-o', "$temporal\2.json", "$base$ruta")
   $estados = @(& curl.exe -Z --parallel-immediate @uno --next @dos) | Sort-Object
   Assert-Que 'Una se registra y la otra se rechaza' (($estados -join ' ') -eq '201 409') ($estados -join ' ')
   Assert-Que 'Queda una sola postulación' ((Get-Activas) -eq 1) (Get-Activas)
@@ -61,7 +55,7 @@ try {
   Start-Sleep 3
   $null = docker kill $instancias[0]
   $script:token = $carlos
-  $r = Invoke-Api POST $ruta $null (Get-Envio 'a' $ofertas[0] "$temporal\bueno.pdf")
+  $r = Invoke-Api POST $ruta $null (Get-Envio 'a' $ofertas[0] $carrera $tipos)
   Assert-Que "Se puede postular con la otra ($($r.Segundos) s)" ($r.Estado -eq 201) "$($r.Estado) $($r.Cuerpo.detail)"
   $resultados = @($consultas | Wait-Job -Timeout 60 | Receive-Job)
   $malas = @($resultados | Where-Object { $_ -notmatch '^200 ' })
@@ -79,7 +73,7 @@ try {
   $r = Invoke-Api POST "$ruta/$propia/desistimiento" @{ motivo = 'Prueba' }
   Assert-Que 'El estudiante desiste' ($r.Estado -eq 200 -and $r.Cuerpo.estado -eq 'DESISTIDA') $r.Estado
   $null = Get-Dato concurso "SET session_replication_role = replica; UPDATE seleccion.convocatoria SET inscripcion_desde = inscripcion_desde - 30, inscripcion_hasta = soporte.fn_fecha_local() - 1 WHERE id_convocatoria = $($convocatoria.id)"
-  $r = Invoke-Api POST $ruta $null (Get-Envio 'a' $ofertas[0] "$temporal\bueno.pdf")
+  $r = Invoke-Api POST $ruta $null (Get-Envio 'a' $ofertas[0] $carrera $tipos)
   Assert-Que 'No se admite una postulación después del cierre' ($r.Estado -eq 409 -and $r.Cuerpo.detail -match 'terminó') "$($r.Estado) $($r.Cuerpo.detail)"
   Test-Descartes
 } finally {
