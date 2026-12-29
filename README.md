@@ -57,4 +57,10 @@ Con `SGAC_OBSERVABILIDAD=true` en `.env`:
 docker compose --profile observabilidad up -d
 ```
 
-El panel queda en <http://localhost:3000>. Los registros de cada servicio, en JSON y con el identificador de la traza, se ven con `docker compose logs`.
+El panel queda en <http://localhost:3000> y usa cerca de 850 MB de memoria.
+
+No hace falta el panel para seguir una solicitud: cada respuesta de la API trae su identificador en la cabecera `X-Traza` y todos los servicios lo escriben en sus registros.
+
+```powershell
+docker compose logs | Select-String <identificador>
+```
