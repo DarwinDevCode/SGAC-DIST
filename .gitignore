@@ -1,0 +1,29 @@
+# Temporales y pruebas de laboratorio
+tmp/
+
+# Secretos: nunca se suben
+.env
+infra/secretos/
+*.pem
+*.key
+*.p12
+
+# Java
+target/
+*.class
+*.log
+
+# Node y Angular
+node_modules/
+frontend/dist/
+frontend/.angular/
+frontend/coverage/
+pruebas/**/resultados/
+
+# Editores
+.idea/
+.vscode/
+*.iml
+.claude/
+Thumbs.db
+.DS_Store
