@@ -48,6 +48,16 @@ export type IntegranteDeComision = Concurso['IntegranteDeComision'];
 export type Comision = ConNulos<Concurso['Comision'], 'resolucion'>;
 export type RegistroDeComision = Omit<Concurso['RegistroDeComision'], 'resolucion'> & { resolucion: ConNulos<Concurso['Resolucion'], 'fecha'> };
 export type ReemplazoDeIntegrante = ConNulos<Concurso['ReemplazoDeIntegrante'], 'idUsuario'>;
+export type ConvocatoriaPorCalificar = Concurso['ConvocatoriaPorCalificar'];
+export type ConcursoDeAsignatura = Concurso['ConcursoDeAsignatura'];
+export type PostulacionPorCalificar = ConNulos<Concurso['PostulacionPorCalificar'], 'citacion'>;
+export type PaginaPorCalificar = Omit<Concurso['PaginaPostulacionPorCalificar'], 'contenido'> & { contenido: PostulacionPorCalificar[] };
+export type EvaluacionDePostulacion = ConNulos<Concurso['EvaluacionDePostulacion'], 'citacion'>;
+export type EvaluacionDeComponente = Concurso['EvaluacionDeComponente'];
+export type RubroDeEvaluacion = Concurso['RubroDeEvaluacion'];
+export type DocumentoDelPostulante = Concurso['DocumentoDelPostulante'];
+/** El valor puede faltar: el servidor indica en qué rubro. */
+export type DatosDeRubro = Omit<Concurso['DatosDeRubro'], 'datos'> & { datos: ConNulos<Concurso['DatoDeCalificacion'], 'valor'>[] };
 export type ConvocatoriaPorRevisar = Concurso['ConvocatoriaPorRevisar'];
 export type DocumentoPorRevisar = Concurso['DocumentoPorRevisar'];
 export type DocumentoRevisado = Concurso['DocumentoRevisado'];

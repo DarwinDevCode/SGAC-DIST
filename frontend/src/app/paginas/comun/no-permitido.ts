@@ -22,12 +22,14 @@ import { textoDeRuta } from '../../ui/parametro';
   `,
 })
 export class NoPermitido {
+  /** Uno o varios, separados por comas. */
   readonly rol = input('', { transform: textoDeRuta });
+  private readonly roles = computed(() => this.rol().split(','));
   readonly ruta = input('', { transform: textoDeRuta });
   protected readonly sesion = inject(Sesion);
   private readonly router = inject(Router);
   private readonly mensajes = inject(Mensajes);
-  protected readonly otro = computed(() => (this.rol() === this.sesion.rol()?.rol ? undefined : this.sesion.roles().find((r) => r.rol === this.rol())));
+  protected readonly otro = computed(() => (this.roles().includes(this.sesion.rol()?.rol ?? '') ? undefined : this.sesion.roles().find((r) => this.roles().includes(r.rol))));
 
   protected cambiar(idAsignacion: number): void {
     this.sesion.cambiarRol(idAsignacion).subscribe({

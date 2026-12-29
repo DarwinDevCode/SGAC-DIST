@@ -29,6 +29,8 @@ export class Espera {
   selector: 'app-error-envio',
   imports: [Icono],
   template: `@if (error()) { <div class="franja tono-error error-envio" role="alert" tabindex="-1"><app-icono nombre="circle-x" /><p>{{ error() }}</p></div> }`,
+  // Sin error no ocupa lugar entre los campos
+  styles: `:host:empty { display: none; }`,
 })
 export class ErrorEnvio {
   readonly error = input.required<string>();

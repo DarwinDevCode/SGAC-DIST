@@ -4,6 +4,8 @@ import { MarcoPublico } from './marco/marco-publico';
 import { guardaCambioClave, guardaRol, guardaSesion, guardaSinSesion, redirigirInicio } from './sesion/guardas';
 
 export const routes: Routes = [
+  // Va primero: el marco público también empieza en la dirección vacía y la dejaría sin contenido
+  { path: '', pathMatch: 'full', canActivate: [guardaSesion, redirigirInicio], children: [] },
   {
     path: '',
     component: MarcoPublico,
@@ -19,7 +21,6 @@ export const routes: Routes = [
     component: Marco,
     canActivate: [guardaSesion],
     children: [
-      { path: '', pathMatch: 'full', canActivate: [redirigirInicio], children: [] },
       { path: 'inicio', title: 'Mi cuenta · SGAC', loadComponent: () => import('./paginas/comun/mi-cuenta').then((m) => m.MiCuenta) },
       { path: 'avisos', title: 'Avisos · SGAC', loadComponent: () => import('./paginas/comun/avisos').then((m) => m.PaginaAvisos) },
       { path: 'no-permitido', title: 'Acceso no permitido · SGAC', loadComponent: () => import('./paginas/comun/no-permitido').then((m) => m.NoPermitido) },
@@ -57,6 +58,15 @@ export const routes: Routes = [
           { path: 'postulaciones', title: 'Postulaciones · SGAC', loadComponent: () => import('./paginas/revision/lista').then((m) => m.PorRevisar) },
           { path: 'postulaciones/:id', title: 'Postulación · SGAC', loadComponent: () => import('./paginas/revision/postulacion').then((m) => m.RevisionPostulacion) },
           { path: '', pathMatch: 'full', redirectTo: 'postulaciones' },
+        ],
+      },
+      {
+        path: 'seleccion',
+        canActivateChild: [guardaRol('DECANO', 'COORDINADOR', 'DOCENTE')],
+        children: [
+          { path: '', pathMatch: 'full', title: 'Selección · SGAC', loadComponent: () => import('./paginas/seleccion/concursos').then((m) => m.Concursos) },
+          { path: 'asignaturas/:id', title: 'Concurso · SGAC', loadComponent: () => import('./paginas/seleccion/concurso').then((m) => m.PaginaConcurso) },
+          { path: 'postulaciones/:id', title: 'Calificación · SGAC', loadComponent: () => import('./paginas/seleccion/evaluacion').then((m) => m.PaginaEvaluacion) },
         ],
       },
       {

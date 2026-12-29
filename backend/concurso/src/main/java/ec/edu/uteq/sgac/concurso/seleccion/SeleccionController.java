@@ -1,0 +1,73 @@
+package ec.edu.uteq.sgac.concurso.seleccion;
+
+import ec.edu.uteq.sgac.comun.datos.Pagina;
+import ec.edu.uteq.sgac.concurso.archivos.Descarga;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Integrar una comisión no es un rol de la cuenta: además del rol, cada operación comprueba que la persona la integre hoy (RF-020). */
+@RestController
+@RequestMapping("/api/v1/seleccion")
+@Tag(name = "Selección")
+@PreAuthorize("hasAnyRole('DECANO', 'COORDINADOR', 'DOCENTE')")
+class SeleccionController {
+  private final ConsultaSeleccion consulta;
+  private final Calificaciones calificaciones;
+
+  SeleccionController(ConsultaSeleccion consulta, Calificaciones calificaciones) {
+    this.consulta = consulta;
+    this.calificaciones = calificaciones;
+  }
+
+  @GetMapping
+  List<ConsultaSeleccion.Convocatoria> convocatoriasPorCalificar() {
+    return consulta.convocatorias();
+  }
+
+  @GetMapping("/ofertas/{id}")
+  ConsultaSeleccion.Oferta concurso(@PathVariable int id) {
+    return consulta.oferta(id);
+  }
+
+  @GetMapping("/ofertas/{id}/postulaciones")
+  Pagina<ConsultaSeleccion.Resumen> postulacionesPorCalificar(@PathVariable int id, @RequestParam(defaultValue = "0") int pagina, @RequestParam(defaultValue = "20") int tamano) {
+    return consulta.postulaciones(id, pagina, tamano);
+  }
+
+  @GetMapping("/postulaciones/{id}")
+  ConsultaSeleccion.Evaluacion evaluacion(@PathVariable int id) {
+    return consulta.evaluacion(id);
+  }
+
+  @GetMapping("/postulaciones/{id}/documentos/{idDocumento}")
+  @ApiResponse(responseCode = "200", content = @Content(mediaType = "application/octet-stream", schema = @Schema(type = "string", format = "binary")))
+  ResponseEntity<Resource> documentoDelPostulante(@PathVariable int id, @PathVariable int idDocumento) {
+    return Descarga.de(consulta.documento(id, idDocumento));
+  }
+
+  @PutMapping("/postulaciones/{id}/calificaciones/{idComponente}")
+  ConsultaSeleccion.Evaluacion calificar(@PathVariable int id, @PathVariable int idComponente, @RequestBody List<Calificaciones.DatosDeRubro> rubros) {
+    calificaciones.registrar(id, idComponente, rubros);
+    return consulta.evaluacion(id);
+  }
+
+  @PostMapping("/postulaciones/{id}/inasistencia")
+  ConsultaSeleccion.Evaluacion registrarInasistencia(@PathVariable int id) {
+    calificaciones.inasistencia(id);
+    return consulta.evaluacion(id);
+  }
+}

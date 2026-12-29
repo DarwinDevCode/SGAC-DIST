@@ -58,6 +58,30 @@
         "required" : [ "cupos", "nombre" ],
         "type" : "object"
       },
+      "AsignaturaPorCalificar" : {
+        "properties" : {
+          "cupos" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "estado" : {
+            "$ref" : "#/components/schemas/EstadoOferta"
+          },
+          "idOferta" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "postulantes" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "cupos", "estado", "idOferta", "nombre", "postulantes" ],
+        "type" : "object"
+      },
       "AsignaturaPorRevisar" : {
         "properties" : {
           "idOferta" : {
@@ -101,6 +125,38 @@
           }
         },
         "required" : [ "nombre", "tamano" ],
+        "type" : "object"
+      },
+      "CalculoDeRubro" : {
+        "enum" : [ "RANGO", "RANGO_ACUMULADO", "POR_UNIDAD", "DIRECTO" ],
+        "type" : "string"
+      },
+      "CalificacionRegistrada" : {
+        "properties" : {
+          "cargo" : {
+            "type" : "string"
+          },
+          "integrante" : {
+            "type" : "string"
+          },
+          "propia" : {
+            "type" : "boolean"
+          },
+          "puntaje" : {
+            "type" : "number"
+          },
+          "registradaEn" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "rubros" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PuntosDeRubro"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "cargo", "integrante", "propia", "puntaje", "registradaEn", "rubros" ],
         "type" : "object"
       },
       "CambioDeEstado" : {
@@ -165,6 +221,22 @@
         "required" : [ "hasta", "noLaborables" ],
         "type" : "object"
       },
+      "CitacionAOposicion" : {
+        "properties" : {
+          "fechaHora" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "lugar" : {
+            "type" : "string"
+          },
+          "tema" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "fechaHora", "lugar", "tema" ],
+        "type" : "object"
+      },
       "Comision" : {
         "properties" : {
           "candidatos" : {
@@ -210,6 +282,88 @@
           }
         },
         "required" : [ "candidatos", "cargos", "convocatoria", "corregible", "faltantes", "idConvocatoria", "integrantes", "reemplazable", "resolucion" ],
+        "type" : "object"
+      },
+      "ComponenteDeEvaluacion" : {
+        "properties" : {
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "modo" : {
+            "$ref" : "#/components/schemas/ModoDeCalificacion"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "puntajeMaximo" : {
+            "type" : "number"
+          },
+          "rubros" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RubroDeEvaluacion"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "id", "modo", "nombre", "puntajeMaximo", "rubros" ],
+        "type" : "object"
+      },
+      "ConcursoDeAsignatura" : {
+        "properties" : {
+          "asignatura" : {
+            "type" : "string"
+          },
+          "componentes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ComponenteDeEvaluacion"
+            },
+            "type" : "array"
+          },
+          "convocatoria" : {
+            "type" : "string"
+          },
+          "cupos" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "diasCitacion" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "estado" : {
+            "$ref" : "#/components/schemas/EstadoOferta"
+          },
+          "faltantes" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "idConvocatoria" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "inscripcionCerrada" : {
+            "type" : "boolean"
+          },
+          "inscripcionHasta" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "minutosPorPostulante" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "puntajeMinimo" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "asignatura", "componentes", "convocatoria", "cupos", "diasCitacion", "estado", "faltantes", "id", "idConvocatoria", "inscripcionCerrada", "inscripcionHasta", "minutosPorPostulante", "puntajeMinimo" ],
         "type" : "object"
       },
       "CondicionesDeInscripcion" : {
@@ -313,6 +467,28 @@
         "required" : [ "bases", "calendario", "carrera", "etapa", "id", "idCarrera", "idPeriodo", "inscripcionDesde", "inscripcionHasta", "modificaciones", "nombre", "ofertas", "oposicionPrevista", "periodo", "publicadaEn", "revision", "tipo", "version" ],
         "type" : "object"
       },
+      "ConvocatoriaPorCalificar" : {
+        "properties" : {
+          "asignaturas" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AsignaturaPorCalificar"
+            },
+            "type" : "array"
+          },
+          "carrera" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "nombre" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "asignaturas", "carrera", "id", "nombre" ],
+        "type" : "object"
+      },
       "ConvocatoriaPorRevisar" : {
         "properties" : {
           "asignaturas" : {
@@ -389,6 +565,38 @@
           }
         },
         "required" : [ "cupos", "idOferta" ],
+        "type" : "object"
+      },
+      "DatoDeCalificacion" : {
+        "properties" : {
+          "descripcion" : {
+            "type" : [ "string", "null" ]
+          },
+          "idDocumento" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "valor" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "descripcion", "idDocumento", "valor" ],
+        "type" : "object"
+      },
+      "DatosDeRubro" : {
+        "properties" : {
+          "datos" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DatoDeCalificacion"
+            },
+            "type" : "array"
+          },
+          "idRubro" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "datos", "idRubro" ],
         "type" : "object"
       },
       "DatosDeclarados" : {
@@ -515,6 +723,26 @@
           }
         },
         "required" : [ "descripcion", "desde", "hasta" ],
+        "type" : "object"
+      },
+      "DocumentoDelPostulante" : {
+        "properties" : {
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "tamano" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "tipo" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "nombre", "tamano", "tipo" ],
         "type" : "object"
       },
       "DocumentoExigido" : {
@@ -714,6 +942,75 @@
         "enum" : [ "BORRADOR", "PUBLICADA", "INSCRIPCION_ABIERTA", "INSCRIPCION_CERRADA", "RESULTADOS_PUBLICADOS", "ANULADA" ],
         "type" : "string"
       },
+      "EvaluacionDeComponente" : {
+        "properties" : {
+          "calificaciones" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CalificacionRegistrada"
+            },
+            "type" : "array"
+          },
+          "componente" : {
+            "$ref" : "#/components/schemas/ComponenteDeEvaluacion"
+          },
+          "impedimento" : {
+            "type" : [ "string", "null" ]
+          },
+          "puntaje" : {
+            "$ref" : "#/components/schemas/PuntajeDeComponente"
+          }
+        },
+        "required" : [ "calificaciones", "componente", "impedimento", "puntaje" ],
+        "type" : "object"
+      },
+      "EvaluacionDePostulacion" : {
+        "properties" : {
+          "asignatura" : {
+            "type" : "string"
+          },
+          "citacion" : {
+            "$ref" : "#/components/schemas/CitacionAOposicion",
+            "type" : "null"
+          },
+          "componentes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/EvaluacionDeComponente"
+            },
+            "type" : "array"
+          },
+          "convocatoria" : {
+            "type" : "string"
+          },
+          "declarados" : {
+            "$ref" : "#/components/schemas/DatosDeclarados"
+          },
+          "documentos" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DocumentoDelPostulante"
+            },
+            "type" : "array"
+          },
+          "estado" : {
+            "$ref" : "#/components/schemas/EstadoPostulacion"
+          },
+          "estudiante" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "idOferta" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "impideInasistencia" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "asignatura", "citacion", "componentes", "convocatoria", "declarados", "documentos", "estado", "estudiante", "id", "idOferta", "impideInasistencia" ],
+        "type" : "object"
+      },
       "IntegranteDeComision" : {
         "properties" : {
           "desde" : {
@@ -797,6 +1094,10 @@
         "required" : [ "anterior", "id", "motivo", "nuevo", "registradaEn", "tipo" ],
         "type" : "object"
       },
+      "ModoDeCalificacion" : {
+        "enum" : [ "UNICA", "PROMEDIO" ],
+        "type" : "string"
+      },
       "Oferta" : {
         "properties" : {
           "asignatura" : {
@@ -857,6 +1158,30 @@
           }
         },
         "required" : [ "asignaturas", "periodos", "version" ],
+        "type" : "object"
+      },
+      "PaginaPostulacionPorCalificar" : {
+        "properties" : {
+          "contenido" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PostulacionPorCalificar"
+            },
+            "type" : "array"
+          },
+          "pagina" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "tamano" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "contenido", "pagina", "tamano", "total" ],
         "type" : "object"
       },
       "PaginaPostulacionPorRevisar" : {
@@ -991,6 +1316,36 @@
         "required" : [ "asignatura", "convocatoria", "declarados", "docente", "documentos", "enviadaEn", "estado", "historial", "id", "idConvocatoria", "inscripcionHasta", "motivoEstado", "puedeDesistir" ],
         "type" : "object"
       },
+      "PostulacionPorCalificar" : {
+        "properties" : {
+          "citacion" : {
+            "$ref" : "#/components/schemas/CitacionAOposicion",
+            "type" : "null"
+          },
+          "estado" : {
+            "$ref" : "#/components/schemas/EstadoPostulacion"
+          },
+          "estudiante" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "orden" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "puntajes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PuntajeDeComponente"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "citacion", "estado", "estudiante", "id", "orden", "puntajes" ],
+        "type" : "object"
+      },
       "PostulacionPorRevisar" : {
         "properties" : {
           "asignatura" : {
@@ -1039,6 +1394,56 @@
           }
         },
         "required" : [ "inscripcionHasta", "motivo" ],
+        "type" : "object"
+      },
+      "PuntajeDeComponente" : {
+        "properties" : {
+          "completo" : {
+            "type" : "boolean"
+          },
+          "idComponente" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "puntaje" : {
+            "type" : [ "number", "null" ]
+          }
+        },
+        "required" : [ "completo", "idComponente", "puntaje" ],
+        "type" : "object"
+      },
+      "PuntosDeRubro" : {
+        "properties" : {
+          "datos" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DatoDeCalificacion"
+            },
+            "type" : "array"
+          },
+          "idRubro" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "puntos" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "datos", "idRubro", "puntos" ],
+        "type" : "object"
+      },
+      "RangoDeRubro" : {
+        "properties" : {
+          "desde" : {
+            "type" : "number"
+          },
+          "hasta" : {
+            "type" : "number"
+          },
+          "puntos" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "desde", "hasta", "puntos" ],
         "type" : "object"
       },
       "ReemplazoDeIntegrante" : {
@@ -1349,6 +1754,38 @@
           }
         },
         "required" : [ "asignatura", "aval", "convocatoria", "correo", "declarados", "docente", "documentos", "enviadaEn", "estado", "estudiante", "faltaParaAdmitir", "id", "inscripcionHasta", "motivoEstado", "requisitos" ],
+        "type" : "object"
+      },
+      "RubroDeEvaluacion" : {
+        "properties" : {
+          "calculo" : {
+            "$ref" : "#/components/schemas/CalculoDeRubro"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "puntajeMaximo" : {
+            "type" : "number"
+          },
+          "puntosPorUnidad" : {
+            "type" : [ "number", "null" ]
+          },
+          "rangos" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RangoDeRubro"
+            },
+            "type" : "array"
+          },
+          "ventanaMeses" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "required" : [ "calculo", "id", "nombre", "puntajeMaximo", "puntosPorUnidad", "rangos", "ventanaMeses" ],
         "type" : "object"
       },
       "TareaDeRevision" : {
@@ -2530,6 +2967,237 @@
           }
         },
         "tags" : [ "Revisión de postulaciones" ]
+      }
+    },
+    "/api/v1/seleccion" : {
+      "get" : {
+        "operationId" : "convocatoriasPorCalificar",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ConvocatoriaPorCalificar"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Selección" ]
+      }
+    },
+    "/api/v1/seleccion/ofertas/{id}" : {
+      "get" : {
+        "operationId" : "concurso",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConcursoDeAsignatura"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Selección" ]
+      }
+    },
+    "/api/v1/seleccion/ofertas/{id}/postulaciones" : {
+      "get" : {
+        "operationId" : "postulacionesPorCalificar",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "pagina",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "tamano",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaginaPostulacionPorCalificar"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Selección" ]
+      }
+    },
+    "/api/v1/seleccion/postulaciones/{id}" : {
+      "get" : {
+        "operationId" : "evaluacion",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EvaluacionDePostulacion"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Selección" ]
+      }
+    },
+    "/api/v1/seleccion/postulaciones/{id}/calificaciones/{idComponente}" : {
+      "put" : {
+        "operationId" : "calificar",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "idComponente",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "items" : {
+                  "$ref" : "#/components/schemas/DatosDeRubro"
+                },
+                "type" : "array"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EvaluacionDePostulacion"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Selección" ]
+      }
+    },
+    "/api/v1/seleccion/postulaciones/{id}/documentos/{idDocumento}" : {
+      "get" : {
+        "operationId" : "documentoDelPostulante",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "idDocumento",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/octet-stream" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Selección" ]
+      }
+    },
+    "/api/v1/seleccion/postulaciones/{id}/inasistencia" : {
+      "post" : {
+        "operationId" : "registrarInasistencia",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EvaluacionDePostulacion"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Selección" ]
       }
     }
   },

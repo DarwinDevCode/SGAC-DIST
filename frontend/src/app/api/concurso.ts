@@ -436,6 +436,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/seleccion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["convocatoriasPorCalificar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seleccion/ofertas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["concurso"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seleccion/ofertas/{id}/postulaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["postulacionesPorCalificar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seleccion/postulaciones/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["evaluacion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seleccion/postulaciones/{id}/calificaciones/{idComponente}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["calificar"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seleccion/postulaciones/{id}/documentos/{idDocumento}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["documentoDelPostulante"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seleccion/postulaciones/{id}/inasistencia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["registrarInasistencia"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -460,6 +572,16 @@ export interface components {
             cupos: number;
             nombre: string;
         };
+        AsignaturaPorCalificar: {
+            /** Format: int32 */
+            cupos: number;
+            estado: components["schemas"]["EstadoOferta"];
+            /** Format: int32 */
+            idOferta: number;
+            nombre: string;
+            /** Format: int32 */
+            postulantes: number;
+        };
         AsignaturaPorRevisar: {
             /** Format: int32 */
             idOferta: number;
@@ -476,6 +598,17 @@ export interface components {
             nombre: string;
             /** Format: int64 */
             tamano: number;
+        };
+        /** @enum {string} */
+        CalculoDeRubro: "RANGO" | "RANGO_ACUMULADO" | "POR_UNIDAD" | "DIRECTO";
+        CalificacionRegistrada: {
+            cargo: string;
+            integrante: string;
+            propia: boolean;
+            puntaje: number;
+            /** Format: date-time */
+            registradaEn: string;
+            rubros: components["schemas"]["PuntosDeRubro"][];
         };
         CambioDeEstado: {
             estado: components["schemas"]["EstadoPostulacion"];
@@ -500,6 +633,12 @@ export interface components {
             hasta: string;
             noLaborables: components["schemas"]["DiaNoLaborable"][];
         };
+        CitacionAOposicion: {
+            /** Format: date-time */
+            fechaHora: string;
+            lugar: string;
+            tema: string;
+        };
         Comision: {
             candidatos: components["schemas"]["PersonaDeComision"][];
             cargos: components["schemas"]["CargoDeComision"][];
@@ -511,6 +650,35 @@ export interface components {
             integrantes: components["schemas"]["IntegranteDeComision"][];
             reemplazable: boolean;
             resolucion: components["schemas"]["Resolucion"];
+        };
+        ComponenteDeEvaluacion: {
+            /** Format: int32 */
+            id: number;
+            modo: components["schemas"]["ModoDeCalificacion"];
+            nombre: string;
+            puntajeMaximo: number;
+            rubros: components["schemas"]["RubroDeEvaluacion"][];
+        };
+        ConcursoDeAsignatura: {
+            asignatura: string;
+            componentes: components["schemas"]["ComponenteDeEvaluacion"][];
+            convocatoria: string;
+            /** Format: int32 */
+            cupos: number;
+            /** Format: int32 */
+            diasCitacion: number;
+            estado: components["schemas"]["EstadoOferta"];
+            faltantes: string[];
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            idConvocatoria: number;
+            inscripcionCerrada: boolean;
+            /** Format: date */
+            inscripcionHasta: string;
+            /** Format: int32 */
+            minutosPorPostulante: number;
+            puntajeMinimo: number;
         };
         CondicionesDeInscripcion: {
             carreras: components["schemas"]["CarreraActiva"][];
@@ -548,6 +716,13 @@ export interface components {
             tipo: components["schemas"]["TipoConvocatoria"];
             version: components["schemas"]["VersionNormativa"];
         };
+        ConvocatoriaPorCalificar: {
+            asignaturas: components["schemas"]["AsignaturaPorCalificar"][];
+            carrera: string;
+            /** Format: int32 */
+            id: number;
+            nombre: string;
+        };
         ConvocatoriaPorRevisar: {
             asignaturas: components["schemas"]["AsignaturaPorRevisar"][];
             /** Format: int32 */
@@ -573,6 +748,17 @@ export interface components {
             cupos: number;
             /** Format: int32 */
             idOferta: number;
+        };
+        DatoDeCalificacion: {
+            descripcion: string | null;
+            /** Format: int32 */
+            idDocumento: number | null;
+            valor: number;
+        };
+        DatosDeRubro: {
+            datos: components["schemas"]["DatoDeCalificacion"][];
+            /** Format: int32 */
+            idRubro: number;
         };
         DatosDeclarados: {
             calificacion: number;
@@ -619,6 +805,14 @@ export interface components {
             desde: string;
             /** Format: date */
             hasta: string;
+        };
+        DocumentoDelPostulante: {
+            /** Format: int32 */
+            id: number;
+            nombre: string;
+            /** Format: int64 */
+            tamano: number;
+            tipo: string;
         };
         DocumentoExigido: {
             formatos: string[];
@@ -696,6 +890,27 @@ export interface components {
         EstadoPostulacion: "ENVIADA" | "ADMITIDA" | "NO_ADMITIDA" | "DESISTIDA" | "ANULADA" | "CALIFICADA" | "NO_SE_PRESENTO" | "GANADORA" | "NO_GANADORA" | "DESIERTA";
         /** @enum {string} */
         EtapaConvocatoria: "BORRADOR" | "PUBLICADA" | "INSCRIPCION_ABIERTA" | "INSCRIPCION_CERRADA" | "RESULTADOS_PUBLICADOS" | "ANULADA";
+        EvaluacionDeComponente: {
+            calificaciones: components["schemas"]["CalificacionRegistrada"][];
+            componente: components["schemas"]["ComponenteDeEvaluacion"];
+            impedimento: string | null;
+            puntaje: components["schemas"]["PuntajeDeComponente"];
+        };
+        EvaluacionDePostulacion: {
+            asignatura: string;
+            citacion: components["schemas"]["CitacionAOposicion"];
+            componentes: components["schemas"]["EvaluacionDeComponente"][];
+            convocatoria: string;
+            declarados: components["schemas"]["DatosDeclarados"];
+            documentos: components["schemas"]["DocumentoDelPostulante"][];
+            estado: components["schemas"]["EstadoPostulacion"];
+            estudiante: string;
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            idOferta: number;
+            impideInasistencia: string | null;
+        };
         IntegranteDeComision: {
             /** Format: date-time */
             desde: string;
@@ -729,6 +944,8 @@ export interface components {
             registradaEn: string;
             tipo: components["schemas"]["TipoModificacion"];
         };
+        /** @enum {string} */
+        ModoDeCalificacion: "UNICA" | "PROMEDIO";
         Oferta: {
             asignatura: string;
             codigo: string;
@@ -749,6 +966,15 @@ export interface components {
             asignaturas: components["schemas"]["AsignaturaDisponible"][];
             periodos: components["schemas"]["PeriodoDisponible"][];
             version: components["schemas"]["VersionNormativa"];
+        };
+        PaginaPostulacionPorCalificar: {
+            contenido: components["schemas"]["PostulacionPorCalificar"][];
+            /** Format: int32 */
+            pagina: number;
+            /** Format: int32 */
+            tamano: number;
+            /** Format: int64 */
+            total: number;
         };
         PaginaPostulacionPorRevisar: {
             contenido: components["schemas"]["PostulacionPorRevisar"][];
@@ -798,6 +1024,16 @@ export interface components {
             motivoEstado: string | null;
             puedeDesistir: boolean;
         };
+        PostulacionPorCalificar: {
+            citacion: components["schemas"]["CitacionAOposicion"];
+            estado: components["schemas"]["EstadoPostulacion"];
+            estudiante: string;
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            orden: number;
+            puntajes: components["schemas"]["PuntajeDeComponente"][];
+        };
         PostulacionPorRevisar: {
             asignatura: string;
             avalFavorable: boolean | null;
@@ -817,6 +1053,23 @@ export interface components {
             /** Format: date */
             inscripcionHasta: string;
             motivo: string;
+        };
+        PuntajeDeComponente: {
+            completo: boolean;
+            /** Format: int32 */
+            idComponente: number;
+            puntaje: number | null;
+        };
+        PuntosDeRubro: {
+            datos: components["schemas"]["DatoDeCalificacion"][];
+            /** Format: int32 */
+            idRubro: number;
+            puntos: number;
+        };
+        RangoDeRubro: {
+            desde: number;
+            hasta: number;
+            puntos: number;
         };
         ReemplazoDeIntegrante: {
             documento: string;
@@ -928,6 +1181,17 @@ export interface components {
             inscripcionHasta: string;
             motivoEstado: string | null;
             requisitos: components["schemas"]["RequisitoPorVerificar"][];
+        };
+        RubroDeEvaluacion: {
+            calculo: components["schemas"]["CalculoDeRubro"];
+            /** Format: int32 */
+            id: number;
+            nombre: string;
+            puntajeMaximo: number;
+            puntosPorUnidad: number | null;
+            rangos: components["schemas"]["RangoDeRubro"][];
+            /** Format: int32 */
+            ventanaMeses: number | null;
         };
         /** @enum {string} */
         TareaDeRevision: "DOCUMENTOS" | "AVAL" | "ADMISION";
@@ -1753,6 +2017,167 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["RevisionDePostulacion"];
+                };
+            };
+        };
+    };
+    convocatoriasPorCalificar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConvocatoriaPorCalificar"][];
+                };
+            };
+        };
+    };
+    concurso: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConcursoDeAsignatura"];
+                };
+            };
+        };
+    };
+    postulacionesPorCalificar: {
+        parameters: {
+            query?: {
+                pagina?: number;
+                tamano?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaginaPostulacionPorCalificar"];
+                };
+            };
+        };
+    };
+    evaluacion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EvaluacionDePostulacion"];
+                };
+            };
+        };
+    };
+    calificar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                idComponente: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatosDeRubro"][];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EvaluacionDePostulacion"];
+                };
+            };
+        };
+    };
+    documentoDelPostulante: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                idDocumento: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+        };
+    };
+    registrarInasistencia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EvaluacionDePostulacion"];
                 };
             };
         };

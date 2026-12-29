@@ -4,9 +4,9 @@ import type { CodigoRol } from './roles';
 import { Sesion } from './sesion';
 
 /** Cada sección se abre con el rol activo que le corresponde (RF-004). La API lo comprueba de nuevo en cada solicitud. */
-export function guardaRol(rol: CodigoRol): CanActivateFn {
+export function guardaRol(...roles: CodigoRol[]): CanActivateFn {
   return (_ruta, estado) =>
-    inject(Sesion).rol()?.rol === rol || inject(Router).createUrlTree(['/no-permitido'], { queryParams: { rol, ruta: estado.url } });
+    roles.some((r) => r === inject(Sesion).rol()?.rol) || inject(Router).createUrlTree(['/no-permitido'], { queryParams: { rol: roles.join(','), ruta: estado.url } });
 }
 
 /** Sin sesión se va al ingreso; con la contraseña restablecida, a definir una nueva antes que a cualquier otra pantalla. */
