@@ -1436,9 +1436,13 @@
           },
           "puedeDesistir" : {
             "type" : "boolean"
+          },
+          "resultado" : {
+            "$ref" : "#/components/schemas/ResultadoPublicado",
+            "type" : "null"
           }
         },
-        "required" : [ "asignatura", "citacion", "convocatoria", "declarados", "docente", "documentos", "enviadaEn", "estado", "historial", "id", "idConvocatoria", "inscripcionHasta", "minutosExposicion", "minutosPreguntas", "motivoEstado", "puedeDesistir" ],
+        "required" : [ "asignatura", "citacion", "convocatoria", "declarados", "docente", "documentos", "enviadaEn", "estado", "historial", "id", "idConvocatoria", "inscripcionHasta", "minutosExposicion", "minutosPreguntas", "motivoEstado", "puedeDesistir", "resultado" ],
         "type" : "object"
       },
       "PostulacionPorCalificar" : {
@@ -1521,6 +1525,15 @@
         "required" : [ "inscripcionHasta", "motivo" ],
         "type" : "object"
       },
+      "PublicacionDeResultados" : {
+        "properties" : {
+          "resolucion" : {
+            "$ref" : "#/components/schemas/Resolucion"
+          }
+        },
+        "required" : [ "resolucion" ],
+        "type" : "object"
+      },
       "PuestoDeMerito" : {
         "properties" : {
           "criterio" : {
@@ -1567,6 +1580,21 @@
           }
         },
         "required" : [ "completo", "idComponente", "puntaje" ],
+        "type" : "object"
+      },
+      "PuntajeObtenido" : {
+        "properties" : {
+          "componente" : {
+            "type" : "string"
+          },
+          "maximo" : {
+            "type" : "number"
+          },
+          "puntaje" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "componente", "maximo", "puntaje" ],
         "type" : "object"
       },
       "PuntosDeRubro" : {
@@ -1762,6 +1790,25 @@
       "ResultadoDeRequisito" : {
         "enum" : [ "CUMPLE", "NO_CUMPLE" ],
         "type" : "string"
+      },
+      "ResultadoPublicado" : {
+        "properties" : {
+          "posicion" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "puntajes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PuntajeObtenido"
+            },
+            "type" : "array"
+          },
+          "total" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "posicion", "puntajes", "total" ],
+        "type" : "object"
       },
       "ResumenConvocatoria" : {
         "properties" : {
@@ -2489,7 +2536,7 @@
     },
     "/api/v1/convocatorias/{id}/publicacion" : {
       "post" : {
-        "operationId" : "publicar",
+        "operationId" : "publicar_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -2504,6 +2551,43 @@
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/EdicionConvocatoria"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Convocatoria"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Convocatorias" ]
+      }
+    },
+    "/api/v1/convocatorias/{id}/resultados" : {
+      "post" : {
+        "operationId" : "publicar",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PublicacionDeResultados"
               }
             }
           },

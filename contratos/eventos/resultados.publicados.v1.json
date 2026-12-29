@@ -1,0 +1,55 @@
+{
+  "idEvento": "0b6f0c1e-7f0a-4a53-9f0c-5a1f1d3b7e21",
+  "tipo": "resultados.publicados",
+  "version": 1,
+  "fechaHora": "2027-02-05T15:20:00Z",
+  "productor": "concurso",
+  "secuencia": 95,
+  "datos": {
+    "idConvocatoria": 12,
+    "convocatoria": "Convocatoria ordinaria 2026-2027 (II)",
+    "idCarrera": 1,
+    "idPeriodo": 3,
+    "version": {
+      "id": 1,
+      "nombre": "Reglamento de Ayudantes de Cátedra e Investigación, texto reformado",
+      "puntajeMinimo": 25.00,
+      "maxAyudantias": 1,
+      "periodicidadInforme": "MENSUAL",
+      "umbralIncumplimientos": 2,
+      "modalidades": [
+        { "id": 1, "nombre": "Ayudantía de cátedra", "horasMin": 6.5, "horasMax": 10.5, "practicaLaboral": false }
+      ],
+      "causales": [
+        { "id": 1, "tipo": "PERDIDA", "descripcion": "Incumplimiento reiterado de las obligaciones" }
+      ]
+    },
+    "ofertas": [
+      {
+        "id": 40,
+        "idAsignatura": 7,
+        "asignatura": "Estructuras de Datos",
+        "idModalidad": 1,
+        "horasSemanales": 8.5,
+        "cupos": 1,
+        "estado": "CONSOLIDADA",
+        "postulaciones": [
+          { "id": 90, "idEstudiante": 61, "practicaLaboral": false, "estado": "GANADORA", "puntajeTotal": 33.60, "posicion": 1 },
+          { "id": 91, "idEstudiante": 62, "practicaLaboral": false, "estado": "NO_GANADORA", "puntajeTotal": 28.50, "posicion": 2 }
+        ]
+      },
+      {
+        "id": 41,
+        "idAsignatura": 8,
+        "asignatura": "Base de Datos I",
+        "idModalidad": 1,
+        "horasSemanales": 8.5,
+        "cupos": 1,
+        "estado": "DESIERTA",
+        "postulaciones": [
+          { "id": 92, "idEstudiante": 63, "practicaLaboral": false, "estado": "DESIERTA", "puntajeTotal": 19.25, "posicion": 1 }
+        ]
+      }
+    ]
+  }
+}

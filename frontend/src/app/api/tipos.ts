@@ -46,7 +46,9 @@ export type OpcionesConvocatoria = ConNulos<Concurso['OpcionesConvocatoria'], 'v
 export type CargoDeComision = Concurso['CargoDeComision'];
 export type IntegranteDeComision = Concurso['IntegranteDeComision'];
 export type Comision = ConNulos<Concurso['Comision'], 'resolucion'>;
-export type RegistroDeComision = Omit<Concurso['RegistroDeComision'], 'resolucion'> & { resolucion: ConNulos<Concurso['Resolucion'], 'fecha'> };
+/** Mientras se escribe, la fecha puede faltar: la API responde qué falta. */
+export type ResolucionPorRegistrar = ConNulos<Concurso['Resolucion'], 'fecha'>;
+export type RegistroDeComision = Omit<Concurso['RegistroDeComision'], 'resolucion'> & { resolucion: ResolucionPorRegistrar };
 export type ReemplazoDeIntegrante = ConNulos<Concurso['ReemplazoDeIntegrante'], 'idUsuario'>;
 export type ActasPedidas = Concurso['ActasPedidas'];
 export type ConvocatoriaPorCalificar = Concurso['ConvocatoriaPorCalificar'];
@@ -76,5 +78,5 @@ export type TareaDeRevision = Concurso['TareaDeRevision'];
 export type CondicionesDeInscripcion = Concurso['CondicionesDeInscripcion'];
 export type EstadoPostulacion = Concurso['EstadoPostulacion'];
 export type PaginaPostulaciones = Concurso['PaginaResumenPostulacion'];
-export type Postulacion = Omit<ConNulos<Concurso['Postulacion'], 'citacion'>, 'documentos'> & { documentos: DocumentoPresentado[] };
+export type Postulacion = Omit<ConNulos<Concurso['Postulacion'], 'citacion' | 'resultado'>, 'documentos'> & { documentos: DocumentoPresentado[] };
 export type ResumenConvocatoria = Concurso['ResumenConvocatoria'];

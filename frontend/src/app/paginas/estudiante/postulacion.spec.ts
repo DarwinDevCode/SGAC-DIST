@@ -10,7 +10,7 @@ const POSTULACION: Postulacion = {
   id: 90, estado: 'ENVIADA', motivoEstado: null, enviadaEn: '2026-12-29T03:30:00Z', idConvocatoria: 40, convocatoria: 'Ordinaria', inscripcionHasta: '2027-01-05',
   asignatura: 'Base de Datos I', docente: null, declarados: { carrera: 'Software', semestre: 6, porcentajeMalla: 62.5, calificacion: 9.35, horasDisponibles: 8, practicaLaboral: false },
   documentos: [{ id: 3, tipo: 'Horario de clases', nombre: 'horario.pdf', tamano: 2048, estado: 'OBSERVADO', observacion: 'No se lee la firma.', correccion: { tamanoMaximoKb: 5120, formatos: ['PDF'] } }],
-  historial: [{ estado: 'ENVIADA', fecha: '2026-12-29T03:30:00Z' }], puedeDesistir: true, citacion: null, minutosExposicion: 20, minutosPreguntas: 10,
+  historial: [{ estado: 'ENVIADA', fecha: '2026-12-29T03:30:00Z' }], puedeDesistir: true, citacion: null, resultado: null, minutosExposicion: 20, minutosPreguntas: 10,
 };
 
 describe('PaginaPostulacion', () => {

@@ -146,6 +146,24 @@ class EventosRecibidosTest {
   }
 
   @Test
+  @DisplayName("Al publicar resultados, cada postulante recibe solo el suyo")
+  void resultados() {
+    for (int id : new int[] {91, 92, 93}) publicar(evento(id, 1, "Estudiante"));
+    ObjectNode e = (ObjectNode) json.readTree(Contratos.leer("eventos/resultados.publicados.v1.json"));
+    e.put("idEvento", UUID.randomUUID().toString());
+    int quien = 91;
+    for (var oferta : e.get("datos").get("ofertas")) for (var p : oferta.get("postulaciones")) ((ObjectNode) p).put("idEstudiante", quien++);
+    publicar(Topologia.RESULTADOS_PUBLICADOS, e);
+    publicar(Topologia.RESULTADOS_PUBLICADOS, e);
+    var avisos = await().atMost(Duration.ofSeconds(10)).until(() -> jdbc.sql("SELECT * FROM soporte.aviso WHERE id_evento = :id ORDER BY id_usuario")
+        .param("id", UUID.fromString(e.get("idEvento").asString())).query().listOfRows(), l -> l.size() == 3);
+    assertThat(avisos).extracting(a -> a.get("titulo")).containsExactly("Ganaste el concurso de Estructuras de Datos", "Se publicó tu resultado en Estructuras de Datos", "El concurso de Base de Datos I quedó desierto");
+    assertThat(avisos).extracting(a -> a.get("mensaje")).containsExactly("Convocatoria ordinaria 2026-2027 (II). Puesto 1 con 33,60 puntos.",
+        "Convocatoria ordinaria 2026-2027 (II). Puesto 2 con 28,50 puntos. No obtuviste un cupo.", "Convocatoria ordinaria 2026-2027 (II). Puesto 1 con 19,25 puntos. No alcanzaste el puntaje mínimo.");
+    assertThat(avisos).extracting(a -> a.get("enlace")).containsExactly("/estudiante/postulaciones/90", "/estudiante/postulaciones/91", "/estudiante/postulaciones/92");
+  }
+
+  @Test
   @DisplayName("Una alerta de operación deja un aviso sin enlace")
   void alerta() {
     publicar(evento(81, 1, "Administradora"));

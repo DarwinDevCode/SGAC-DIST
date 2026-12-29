@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { pedirArchivo } from './archivo';
-import type { CierrePropuesto, Convocatoria, CorreccionDeConvocatoria, EdicionConvocatoria, OpcionesConvocatoria, Prorroga, ResumenConvocatoria } from './tipos';
+import type { CierrePropuesto, Convocatoria, CorreccionDeConvocatoria, EdicionConvocatoria, OpcionesConvocatoria, Prorroga, ResolucionPorRegistrar, ResumenConvocatoria } from './tipos';
 
 const API = '/api/v1/convocatorias';
 
@@ -13,6 +13,7 @@ export class ApiConvocatorias {
 
   listar(): Observable<ResumenConvocatoria[]> { return this.http.get<ResumenConvocatoria[]>(API); }
   obtener(id: string | number): Observable<Convocatoria> { return this.http.get<Convocatoria>(`${API}/${id}`); }
+  publicarResultados(id: number, resolucion: ResolucionPorRegistrar): Observable<Convocatoria> { return this.http.post<Convocatoria>(`${API}/${id}/resultados`, { resolucion }); }
   bases(id: number): Observable<Blob> { return pedirArchivo(this.http, `${API}/${id}/bases`); }
 
   opciones(): Observable<OpcionesConvocatoria> { return this.http.get<OpcionesConvocatoria>(`${API}/opciones`); }

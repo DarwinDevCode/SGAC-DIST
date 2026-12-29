@@ -37,7 +37,15 @@ public class ConsultaPostulaciones {
   @Schema(name = "Postulacion")
   public record Detalle(int id, Estado estado, @Schema(nullable = true) String motivoEstado, OffsetDateTime enviadaEn, int idConvocatoria, String convocatoria,
       LocalDate inscripcionHasta, String asignatura, @Schema(nullable = true) String docente, Declarados declarados, List<Documento> documentos, List<Cambio> historial,
-      boolean puedeDesistir, @Schema(nullable = true) Citacion citacion, int minutosExposicion, int minutosPreguntas) {}
+      boolean puedeDesistir, @Schema(nullable = true) Citacion citacion, int minutosExposicion, int minutosPreguntas,
+      @Schema(nullable = true) Resultado resultado) {}
+
+  /** Solo después de publicarse (RF-026). */
+  @Schema(name = "ResultadoPublicado")
+  public record Resultado(int posicion, BigDecimal total, List<PuntajeObtenido> puntajes) {}
+
+  @Schema(name = "PuntajeObtenido")
+  public record PuntajeObtenido(String componente, BigDecimal puntaje, BigDecimal maximo) {}
 
   @Schema(name = "CitacionAOposicion")
   public record Citacion(String tema, OffsetDateTime fechaHora, String lugar) {}
@@ -69,6 +77,14 @@ public class ConsultaPostulaciones {
   ConsultaPostulaciones(JdbcClient jdbc, Archivos archivos) {
     this.jdbc = jdbc;
     this.archivos = archivos;
+  }
+
+  private Resultado resultado(int id) {
+    var puntajes = jdbc.sql("""
+        SELECT c.nombre AS componente, v.puntaje, c.puntaje_maximo AS maximo FROM seleccion.v_puntaje_componente v JOIN normativa.componente_evaluacion c USING (id_componente)
+         WHERE v.id_postulacion = :id ORDER BY c.orden""").param("id", id).query(PuntajeObtenido.class).list();
+    return jdbc.sql("SELECT posicion, puntaje_total FROM seleccion.resultado WHERE id_postulacion = :id").param("id", id)
+        .query((f, i) -> new Resultado(f.getInt(1), f.getBigDecimal(2), puntajes)).single();
   }
 
   @Transactional(readOnly = true)
@@ -116,7 +132,7 @@ public class ConsultaPostulaciones {
     var citacion = jdbc.sql("SELECT tema, fecha_hora, lugar FROM seleccion.oposicion WHERE id_postulacion = :id").param("id", id).query(Citacion.class).optional().orElse(null);
     return new Detalle(f.id(), f.estado(), f.motivoEstado(), f.enviadaEn(), f.idConvocatoria(), f.convocatoria(), f.inscripcionHasta(), f.asignatura(), f.docente(),
         new Declarados(f.carrera(), f.semestre(), f.porcentajeMalla(), f.calificacion(), f.horasDisponibles(), f.practicaLaboral()), documentos, historial, f.puedeDesistir(), citacion,
-        f.minutosExposicion(), f.minutosPreguntas());
+        f.minutosExposicion(), f.minutosPreguntas(), RESULTADOS.contains(f.estado()) ? resultado(id) : null);
   }
 
   @Transactional(readOnly = true)

@@ -189,6 +189,22 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        post: operations["publicar_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/convocatorias/{id}/resultados": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
         post: operations["publicar"];
         delete?: never;
         options?: never;
@@ -1126,6 +1142,7 @@ export interface components {
             minutosPreguntas: number;
             motivoEstado: string | null;
             puedeDesistir: boolean;
+            resultado: components["schemas"]["ResultadoPublicado"];
         };
         PostulacionPorCalificar: {
             citacion: components["schemas"]["CitacionAOposicion"];
@@ -1157,6 +1174,9 @@ export interface components {
             inscripcionHasta: string;
             motivo: string;
         };
+        PublicacionDeResultados: {
+            resolucion: components["schemas"]["Resolucion"];
+        };
         PuestoDeMerito: {
             criterio: string | null;
             estudiante: string;
@@ -1173,6 +1193,11 @@ export interface components {
             /** Format: int32 */
             idComponente: number;
             puntaje: number | null;
+        };
+        PuntajeObtenido: {
+            componente: string;
+            maximo: number;
+            puntaje: number;
         };
         PuntosDeRubro: {
             datos: components["schemas"]["DatoDeCalificacion"][];
@@ -1243,6 +1268,12 @@ export interface components {
         };
         /** @enum {string} */
         ResultadoDeRequisito: "CUMPLE" | "NO_CUMPLE";
+        ResultadoPublicado: {
+            /** Format: int32 */
+            posicion: number;
+            puntajes: components["schemas"]["PuntajeObtenido"][];
+            total: number;
+        };
         ResumenConvocatoria: {
             asignaturas: components["schemas"]["AsignaturaOfertada"][];
             carrera: string;
@@ -1713,7 +1744,7 @@ export interface operations {
             };
         };
     };
-    publicar: {
+    publicar_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -1725,6 +1756,32 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["EdicionConvocatoria"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Convocatoria"];
+                };
+            };
+        };
+    };
+    publicar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicacionDeResultados"];
             };
         };
         responses: {

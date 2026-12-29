@@ -39,6 +39,14 @@ import { hoy } from '../../ui/plazos';
           <app-etapas [estado]="p.estado" [enviadaEn]="p.enviadaEn" />
           @if (p.motivoEstado) { <p class="motivo-estado">Motivo: {{ p.motivoEstado }}</p> }
         </section>
+        @if (p.resultado; as r) {
+          <section class="seccion pila" aria-labelledby="t-res">
+            <h2 id="t-res">Resultado</h2>
+            <dl class="datos renglones"><dt>Puesto</dt><dd>{{ r.posicion }}</dd>
+              @for (x of r.puntajes; track x.componente) { <dt>{{ x.componente }}</dt><dd>{{ x.puntaje | number: '1.2-2' }} de {{ x.maximo | number }}</dd> }
+              <dt>Total</dt><dd><strong>{{ r.total | number: '1.2-2' }}</strong></dd></dl>
+          </section>
+        }
         @if (p.citacion; as x) {
           <section class="seccion pila" aria-labelledby="t-opo">
             <h2 id="t-opo">Oposición</h2>

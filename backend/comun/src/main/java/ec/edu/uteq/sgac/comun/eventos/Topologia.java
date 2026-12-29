@@ -33,11 +33,15 @@ public final class Topologia {
   /** La comisión citó a un postulante o cambió su citación (RF-022). */
   public static final String OPOSICION_CITADA = "oposicion.citada";
 
+  /** Orden de mérito y condiciones con que se designa a los ganadores (RF-026). */
+  public static final String RESULTADOS_PUBLICADOS = "resultados.publicados";
+
   public static final String ACTA_PEDIDA = "acta.pedida";
 
   /** Cola de cada consumidor y tipos de evento que recibe. */
   private static final Map<String, List<String>> SUSCRIPCIONES = Map.of(
-      COLA_AVISOS, List.of(CUENTA_ACTUALIZADA, OFERTA_CARRERA_ANTERIOR, DOCUMENTO_OBSERVADO, POSTULACION_ESTADO_CAMBIADO, OPOSICION_CITADA, CONVOCATORIA_MODIFICADA, ALERTA_OPERACION),
+      COLA_AVISOS, List.of(CUENTA_ACTUALIZADA, OFERTA_CARRERA_ANTERIOR, DOCUMENTO_OBSERVADO, POSTULACION_ESTADO_CAMBIADO, OPOSICION_CITADA, CONVOCATORIA_MODIFICADA,
+          RESULTADOS_PUBLICADOS, ALERTA_OPERACION),
       COLA_CONCURSO, List.of(CUENTA_ACTUALIZADA, CATALOGO_ACTUALIZADO),
       COLA_DOCUMENTOS, List.of(ACTA_PEDIDA));
 

@@ -8,6 +8,7 @@ import { leerProblema } from '../../api/problema';
 import type { Convocatoria } from '../../api/tipos';
 import { descargar } from '../../ui/archivos';
 import { ModificarConvocatoria } from '../coordinador/modificar-convocatoria';
+import { PublicarResultados } from '../coordinador/publicar-resultados';
 import { Espera } from '../../ui/espera';
 import { Icono } from '../../ui/icono';
 import { Insignia } from '../../ui/insignia';
@@ -17,7 +18,7 @@ import { textoDeRuta } from '../../ui/parametro';
 /** Una convocatoria con sus asignaturas, fechas, requisitos y bases y los cambios hechos después de publicarla (CU-13 a CU-15; RF-009, RF-010, RF-058). */
 @Component({
   selector: 'app-convocatoria',
-  imports: [RouterLink, DatePipe, DecimalPipe, Insignia, Icono, Espera, ModificarConvocatoria],
+  imports: [RouterLink, DatePipe, DecimalPipe, Insignia, Icono, Espera, ModificarConvocatoria, PublicarResultados],
   template: `
     @if (consulta.datos(); as c) {
       <nav class="migas" aria-label="Ubicación"><a [routerLink]="lista">Convocatorias</a> / <span aria-current="page">{{ c.nombre }}</span></nav>
@@ -30,6 +31,7 @@ import { textoDeRuta } from '../../ui/parametro';
           @if (c.bases) { <button type="button" class="btn btn-secundario" (click)="bajarBases(c)"><app-icono nombre="download" />Descargar bases</button> }
           @if (modificable() || (coordina && c.etapa === 'RESULTADOS_PUBLICADOS')) { <a class="btn btn-secundario" [routerLink]="[lista, c.id, 'comision']">Comisión</a> }
           @if (c.etapa === 'BORRADOR') { <a class="btn btn-primario" [routerLink]="[lista, c.id, 'editar']">Editar borrador</a> }
+          @if (cerrada()) { <button type="button" class="btn btn-primario" (click)="publicar.abrir()">Publicar resultados</button> }
           @if (modificable()) {
             <button type="button" class="btn btn-secundario" (click)="modificar.abrir('prorroga')">Prorrogar inscripción</button>
             <button type="button" class="btn btn-secundario" (click)="modificar.abrir('correccion')">Corregir datos</button>
@@ -49,7 +51,7 @@ import { textoDeRuta } from '../../ui/parametro';
                 <tbody>
                   @for (o of c.ofertas; track o.id) {
                     <tr>
-                      <th scope="row"><div>{{ o.asignatura }}<span class="sub">{{ o.estado === 'RETIRADA' ? 'Retirada' : (o.docente ?? 'Sin docente responsable') }}</span></div></th>
+                      <th scope="row"><div>{{ o.asignatura }}<span class="sub">{{ o.estado === 'RETIRADA' ? 'Retirada' : (o.docente ?? 'Sin docente responsable') }}</span>@if (coordina && (o.estado === 'CONSOLIDADA' || o.estado === 'DESIERTA')) { <app-insignia [clave]="'concurso.' + o.estado" /> }</div></th>
                       <td data-etiqueta="Modalidad">{{ o.modalidad }}</td>
                       <td data-etiqueta="Horas" class="num">{{ o.horasSemanales | number }} h</td>
                       <td data-etiqueta="Cupos" class="num">{{ o.cupos }}</td>
@@ -102,6 +104,7 @@ import { textoDeRuta } from '../../ui/parametro';
           <p class="texto-sec pequeno">{{ c.version.nombre }}</p>
         </div>
       </div>
+      <app-publicar-resultados #publicar [convocatoria]="c" (publicada)="consulta.datos.set($event)" />
       <app-modificar-convocatoria #modificar [convocatoria]="c" (guardada)="consulta.datos.set($event)" />
     } @else if (consulta.estadoError() === 404) {
       <div class="encabezado-vista"><div><h1>Convocatoria no disponible</h1></div></div>
@@ -137,6 +140,11 @@ export class PaginaConvocatoria {
   protected readonly tipos = { PRORROGA: 'Prórroga', CORRECCION: 'Corrección', RETIRO: 'Asignatura retirada', ANULACION: 'Convocatoria anulada' };
   protected readonly coordina = this.lista.startsWith('/coordinador/');
   protected readonly modificable = computed(() => this.coordina && ['PUBLICADA', 'INSCRIPCION_ABIERTA', 'INSCRIPCION_CERRADA'].includes(this.consulta.datos()?.etapa ?? ''));
+  /** La comisión ya cerró todas las asignaturas y falta publicar (RF-026). */
+  protected readonly cerrada = computed(() => {
+    const c = this.consulta.datos();
+    return this.coordina && c?.etapa === 'INSCRIPCION_CERRADA' && c.ofertas.every((o) => o.estado !== 'ACTIVA');
+  });
   /** Una corrección deja un registro por cada dato: se muestran juntos. */
   protected readonly cambios = computed(() => {
     const grupos = new Map<string, Convocatoria['modificaciones'][number] & { valores: { anterior: string | null; nuevo: string | null }[] }>();

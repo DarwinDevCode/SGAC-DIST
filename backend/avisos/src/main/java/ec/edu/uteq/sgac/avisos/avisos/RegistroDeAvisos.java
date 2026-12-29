@@ -1,5 +1,7 @@
 package ec.edu.uteq.sgac.avisos.avisos;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -24,6 +26,13 @@ public class RegistroDeAvisos {
 
   /** @param detalle los valores nuevos o, en un retiro, las asignaturas */
   public record ConvocatoriaModificada(int idConvocatoria, String convocatoria, String tipo, String detalle, List<Integer> destinatarios) {}
+
+  /** Solo lo que muestra el aviso: el resto del evento es para Ayudantías. */
+  public record Resultados(String convocatoria, List<Oferta> ofertas) {
+    public record Oferta(String asignatura, List<Puesto> postulaciones) {}
+
+    public record Puesto(int id, int idEstudiante, String estado, BigDecimal puntajeTotal, int posicion) {}
+  }
 
   public record Alerta(String titulo, String mensaje, List<Integer> destinatarios) {}
 
@@ -82,6 +91,28 @@ public class RegistroDeAvisos {
     }
   }
 
+  /** Cada postulante recibe solo su resultado. */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void resultados(UUID evento, Resultados d) {
+    for (var oferta : d.ofertas()) {
+      for (var p : oferta.postulaciones()) {
+        String titulo = switch (p.estado()) {
+          case "GANADORA" -> "Ganaste el concurso de " + oferta.asignatura();
+          case "NO_GANADORA" -> "Se publicó tu resultado en " + oferta.asignatura();
+          case "DESIERTA" -> "El concurso de " + oferta.asignatura() + " quedó desierto";
+          default -> throw new IllegalArgumentException("Resultado sin aviso: " + p.estado());
+        };
+        String detalle = switch (p.estado()) {
+          case "GANADORA" -> "";
+          case "NO_GANADORA" -> " No obtuviste un cupo.";
+          default -> " No alcanzaste el puntaje mínimo.";
+        };
+        registrar(evento, List.of(p.idEstudiante()), titulo, "%s. Puesto %d con %s puntos.%s".formatted(d.convocatoria(), p.posicion(),
+            p.puntajeTotal().setScale(2, RoundingMode.HALF_UP).toPlainString().replace('.', ','), detalle), POSTULACION + p.id());
+      }
+    }
+  }
+
   /** No lleva enlace: se atiende en el servidor. */
   @Transactional(propagation = Propagation.MANDATORY)
   public void alerta(UUID evento, Alerta d) {
@@ -92,7 +123,7 @@ public class RegistroDeAvisos {
   private void registrar(UUID evento, List<Integer> destinatarios, String titulo, String mensaje, String enlace) {
     for (int destinatario : destinatarios) {
       jdbc.sql("""
-          INSERT INTO soporte.aviso (id_evento, id_usuario, titulo, mensaje, enlace) VALUES (:evento, :usuario, :titulo, left(:mensaje, 500), :enlace)
+          INSERT INTO soporte.aviso (id_evento, id_usuario, titulo, mensaje, enlace) VALUES (:evento, :usuario, left(:titulo, 150), left(:mensaje, 500), :enlace)
           ON CONFLICT (id_evento, id_usuario) DO NOTHING""")
           .param("evento", evento).param("usuario", destinatario).param("titulo", titulo).param("mensaje", mensaje).param("enlace", enlace).update();
     }
