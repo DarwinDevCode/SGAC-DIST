@@ -59,12 +59,14 @@ class CuentasTest extends PruebaDeAcceso {
   @DisplayName("Solo el administrador gestiona cuentas y catálogos")
   void soloAdministrador(String rol) {
     String token = LlavesDePrueba.token(idDe(CORREO_ADMIN), rol);
-    for (String ruta : List.of("/api/v1/cuentas", "/api/v1/cuentas/1", "/api/v1/cuentas/1/historial", "/api/v1/periodos", "/api/v1/unidades", "/api/v1/carreras",
+    for (String ruta : List.of("/api/v1/cuentas", "/api/v1/cuentas/1", "/api/v1/cuentas/1/historial", "/api/v1/unidades", "/api/v1/carreras",
         "/api/v1/asignaturas", "/api/v1/docentes", "/api/v1/responsables?periodo=1")) {
       assertThat(obtener(ruta, token).estado()).as(ruta).isEqualTo(403);
       assertThat(obtener(ruta, null).estado()).as(ruta).isEqualTo(401);
     }
     assertThat(enviar("/api/v1/mantenimiento/republicacion", token, null).estado()).isEqualTo(403);
+    assertThat(obtener("/api/v1/periodos", token).estado()).as("los períodos se muestran a todos").isEqualTo(200);
+    assertThat(cambiar("/api/v1/periodos/1/vigente", token, null).estado()).as("pero solo el administrador los cambia").isEqualTo(403);
   }
 
   @Test

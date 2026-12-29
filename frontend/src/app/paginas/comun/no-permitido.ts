@@ -3,6 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { leerProblema } from '../../api/problema';
 import { Sesion } from '../../sesion/sesion';
 import { Mensajes } from '../../ui/mensajes';
+import { textoDeRuta } from '../../ui/parametro';
 
 /** La sección corresponde a otro rol (RF-004). */
 @Component({
@@ -21,8 +22,8 @@ import { Mensajes } from '../../ui/mensajes';
   `,
 })
 export class NoPermitido {
-  readonly rol = input<string>('');
-  readonly ruta = input<string>('');
+  readonly rol = input('', { transform: textoDeRuta });
+  readonly ruta = input('', { transform: textoDeRuta });
   protected readonly sesion = inject(Sesion);
   private readonly router = inject(Router);
   private readonly mensajes = inject(Mensajes);

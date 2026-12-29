@@ -6,7 +6,7 @@ export interface DefRol { codigo: CodigoRol; nombre: string; ambito: 'unidad' | 
 export const ROLES: DefRol[] = [
   { codigo: 'ADMINISTRADOR', nombre: 'Administrador', ambito: null },
   { codigo: 'GESTOR_NORMATIVO', nombre: 'Gestor normativo', ambito: null },
-  { codigo: 'COORDINADOR', nombre: 'Coordinador', ambito: 'carrera' },
+  { codigo: 'COORDINADOR', nombre: 'Coordinador de carrera', ambito: 'carrera' },
   { codigo: 'DECANO', nombre: 'Decano', ambito: 'unidad' },
   { codigo: 'DOCENTE', nombre: 'Docente', ambito: 'unidad' },
   { codigo: 'ESTUDIANTE', nombre: 'Estudiante', ambito: null },

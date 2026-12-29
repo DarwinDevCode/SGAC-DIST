@@ -45,12 +45,16 @@ describe('Ingresar', () => {
     expect(html().querySelector<HTMLButtonElement>('button[type=submit]')!.disabled).toBe(false);
   });
 
-  it('vuelve a la página que se quería abrir, pero nunca a otro sitio', async () => {
+  it.each([
+    [undefined, '/administrador/usuarios'],
+    ['/administrador/periodos', '/administrador/periodos'],
+    ['https://otro.example', '/administrador/usuarios'],
+  ])('con «volver» en %s abre %s', async (volver, destino) => {
     const ir = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
-    pantalla.componentRef.setInput('volver', 'https://otro.example');
+    pantalla.componentRef.setInput('volver', volver);
     await enviar('marco.cedeno@uteq.edu.ec', 'x');
     servidor.expectOne('/api/v1/sesion').flush(sesionDe([ADMINISTRADOR]));
     await new Promise((r) => setTimeout(r));
-    expect(ir).toHaveBeenCalledWith('/administrador/usuarios');
+    expect(ir).toHaveBeenCalledWith(destino);
   });
 });

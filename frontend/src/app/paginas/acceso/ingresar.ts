@@ -6,6 +6,7 @@ import { Sesion } from '../../sesion/sesion';
 import { Campo } from '../../ui/campo';
 import { ErrorEnvio } from '../../ui/espera';
 import { Icono } from '../../ui/icono';
+import { textoDeRuta } from '../../ui/parametro';
 
 const AVISOS: Record<string, string> = {
   creada: 'Cuenta creada. Ya puedes ingresar.',
@@ -46,9 +47,9 @@ const AVISOS: Record<string, string> = {
   `,
 })
 export class Ingresar {
-  readonly mensaje = input<string>('');
+  readonly mensaje = input('', { transform: textoDeRuta });
   /** Página a la que se quería entrar. */
-  readonly volver = input<string>('');
+  readonly volver = input('', { transform: textoDeRuta });
   protected readonly sesion = inject(Sesion);
   private readonly router = inject(Router);
   protected correo = '';

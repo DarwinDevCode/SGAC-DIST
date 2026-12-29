@@ -17,7 +17,7 @@ import { Sesion } from '../../sesion/sesion';
         <div class="tabla-contenedor"><table class="tabla"><caption class="sr-only">Mis roles</caption>
           <thead><tr><th scope="col">Rol</th><th scope="col">Unidad o carrera</th></tr></thead>
           <tbody>
-            @for (r of u.roles; track r.idAsignacion) { <tr><td>{{ r.nombreRol }}@if (u.roles.length > 1 && r.idAsignacion === u.idAsignacionActiva) { <span class="texto-sec"> (en uso)</span> }</td><td>{{ r.ambito ?? 'Toda la Facultad' }}</td></tr> }
+            @for (r of u.roles; track r.idAsignacion) { <tr><td>{{ r.nombreRol }}@if (u.roles.length > 1 && r.idAsignacion === u.idAsignacionActiva) { <span class="texto-sec"> (en uso)</span> }</td><td>{{ r.ambito ?? '—' }}</td></tr> }
           </tbody>
         </table></div>
       </section>

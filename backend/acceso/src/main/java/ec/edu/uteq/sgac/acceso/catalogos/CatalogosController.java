@@ -37,7 +37,9 @@ class CatalogosController {
     this.responsables = responsables;
   }
 
+  /** El período vigente se muestra a todas las personas, cualquiera que sea su rol. */
   @GetMapping("/periodos")
+  @PreAuthorize("isAuthenticated()")
   List<Periodos.Periodo> periodos() {
     return periodos.listar();
   }

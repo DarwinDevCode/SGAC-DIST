@@ -15,6 +15,7 @@ import { Icono } from '../../ui/icono';
 import { Insignia } from '../../ui/insignia';
 import { LineaTiempo } from '../../ui/linea-tiempo';
 import { Mensajes } from '../../ui/mensajes';
+import { textoDeRuta } from '../../ui/parametro';
 
 const CAMPOS: { id: keyof EdicionCuenta; texto: string; tipo: string }[] = [
   { id: 'nombres', texto: 'Nombres', tipo: 'text' }, { id: 'apellidos', texto: 'Apellidos', tipo: 'text' },
@@ -121,7 +122,7 @@ const CAMPOS: { id: keyof EdicionCuenta; texto: string; tipo: string }[] = [
   `,
 })
 export class PaginaCuenta {
-  readonly id = input<string>('');
+  readonly id = input('', { transform: textoDeRuta });
   private readonly api = inject(Cuentas);
   private readonly catalogos = inject(Catalogos);
   private readonly router = inject(Router);
