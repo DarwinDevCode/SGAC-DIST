@@ -33,6 +33,7 @@ Para detenerlo, `docker compose down`. Los datos se conservan.
 | `backend/comun` | Seguridad, errores, eventos y auditoría que comparten los servicios |
 | `backend/gateway` | Única entrada a la API: rutas, límites y *circuit breaker* |
 | `backend/acceso` | Sesión, cuentas, roles y catálogos |
+| `backend/concurso` | Reglamento, convocatorias y sus archivos |
 | `backend/avisos` | Avisos a los usuarios. Por ahora solo mantiene su copia de las cuentas |
 | `frontend` | Cliente web en Angular |
 | `contratos` | Descripción de la API y ejemplos de los eventos. Las pruebas comprueban que el código los cumple |

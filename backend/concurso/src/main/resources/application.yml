@@ -1,0 +1,22 @@
+spring:
+  application.name: concurso
+  config.import: classpath:sgac-comun.yml
+  datasource:
+    url: jdbc:postgresql://${BD_CONCURSO_HOST:bd-concurso}:5432/concurso
+    username: ${BD_CONCURSO_USUARIO:concurso}
+    password: ${BD_CONCURSO_CLAVE}
+  flyway:
+    url: ${spring.datasource.url}
+    user: ${BD_CONCURSO_PROPIETARIO:propietario}
+    password: ${BD_CONCURSO_PROPIETARIO_CLAVE}
+  rabbitmq:
+    host: ${RABBITMQ_HOST:rabbitmq}
+    username: ${RABBITMQ_USUARIO}
+    password: ${RABBITMQ_CLAVE}
+
+# Sin base no se atiende; sin RabbitMQ sí, porque los eventos esperan en la cola o en la bandeja de salida
+management.endpoint.health.group.readiness.include: readinessState,db
+
+sgac:
+  seguridad.clave-publica: ${SGAC_JWT_CLAVE_PUBLICA}
+  eventos.publica: true

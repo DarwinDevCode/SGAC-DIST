@@ -17,12 +17,15 @@ public final class Topologia {
   public static final String INTERCAMBIO = "sgac.eventos";
   public static final String DESCARTES = ".descartes";
   public static final String COLA_AVISOS = "sgac.avisos";
+  public static final String COLA_CONCURSO = "sgac.concurso";
 
   public static final String CUENTA_ACTUALIZADA = "cuenta.actualizada";
   public static final String CATALOGO_ACTUALIZADO = "catalogo.actualizado";
 
   /** Cola de cada consumidor y tipos de evento que recibe. */
-  private static final Map<String, List<String>> SUSCRIPCIONES = Map.of(COLA_AVISOS, List.of(CUENTA_ACTUALIZADA));
+  private static final Map<String, List<String>> SUSCRIPCIONES = Map.of(
+      COLA_AVISOS, List.of(CUENTA_ACTUALIZADA),
+      COLA_CONCURSO, List.of(CUENTA_ACTUALIZADA, CATALOGO_ACTUALIZADO));
 
   private Topologia() {}
 

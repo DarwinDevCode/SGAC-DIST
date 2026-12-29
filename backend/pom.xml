@@ -20,6 +20,7 @@
     <module>comun</module>
     <module>gateway</module>
     <module>acceso</module>
+    <module>concurso</module>
     <module>avisos</module>
   </modules>
 

@@ -1,4 +1,4 @@
-# Imagen de un servicio. Se elige con el argumento MODULO: gateway, acceso o avisos.
+# Imagen de un servicio. Se elige con el argumento MODULO: gateway, acceso, concurso o avisos.
 
 # Todos los servicios se compilan una sola vez. Las pruebas se ejecutan aparte porque necesitan Docker
 FROM eclipse-temurin:21-jdk-alpine AS compilacion
@@ -13,6 +13,8 @@ RUN java -Djarmode=tools -jar "$MODULO/target/$MODULO.jar" extract --layers --la
 FROM eclipse-temurin:21-jre-alpine
 RUN addgroup -S sgac && adduser -S -G sgac sgac
 WORKDIR /app
+# Aquí se monta el volumen de archivos; así toma este dueño la primera vez
+RUN mkdir /archivos && chown sgac:sgac /archivos
 COPY --from=capas /capas/dependencies/ ./
 COPY --from=capas /capas/spring-boot-loader/ ./
 COPY --from=capas /capas/snapshot-dependencies/ ./

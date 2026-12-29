@@ -90,6 +90,25 @@ services:
       bd-acceso: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }
 
+  concurso:
+    <<: *servicio
+    build: { context: backend, args: { MODULO: concurso } }
+    image: sgac/concurso
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SGAC_PERFILES:-}
+      BD_CONCURSO_CLAVE: ${BD_CONCURSO_CLAVE:?Ejecuta infra/preparar.ps1}
+      BD_CONCURSO_PROPIETARIO_CLAVE: ${BD_CONCURSO_PROPIETARIO_CLAVE:?Ejecuta infra/preparar.ps1}
+      RABBITMQ_USUARIO: ${RABBITMQ_USUARIO:-sgac}
+      RABBITMQ_CLAVE: ${RABBITMQ_CLAVE:?Ejecuta infra/preparar.ps1}
+      <<: *observabilidad
+      SGAC_JWT_CLAVE_PUBLICA: file:/llaves/publica.pem
+    volumes: ["clave-publica:/llaves:ro", "archivos-concurso:/archivos"]
+    networks: [servicios, datos-concurso]
+    depends_on:
+      llaves: { condition: service_completed_successfully }
+      bd-concurso: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+
   avisos:
     <<: *servicio
     build: { context: backend, args: { MODULO: avisos } }
@@ -126,6 +145,21 @@ services:
       interval: 5s
       timeout: 3s
       retries: 12
+
+  bd-concurso:
+    <<: *base
+    environment:
+      POSTGRES_DB: concurso
+      POSTGRES_USER: propietario
+      POSTGRES_PASSWORD: ${BD_CONCURSO_PROPIETARIO_CLAVE:?Ejecuta infra/preparar.ps1}
+      USUARIO_SERVICIO: concurso
+      CLAVE_SERVICIO: ${BD_CONCURSO_CLAVE:?Ejecuta infra/preparar.ps1}
+      TZ: America/Guayaquil
+    volumes:
+      - datos-concurso:/var/lib/postgresql
+      - ./infra/postgres/crear-usuario.sh:/docker-entrypoint-initdb.d/crear-usuario.sh:ro
+    networks: [datos-concurso]
+    healthcheck: *salud-bd
 
   bd-avisos:
     <<: *base
@@ -178,11 +212,15 @@ networks:
     internal: true
   datos-acceso:
     internal: true
+  datos-concurso:
+    internal: true
   datos-avisos:
     internal: true
 
 volumes:
   datos-acceso:
+  datos-concurso:
+  archivos-concurso:
   datos-avisos:
   datos-rabbitmq:
   datos-observabilidad:
