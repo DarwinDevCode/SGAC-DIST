@@ -1,0 +1,41 @@
+package ec.edu.uteq.sgac.comun.eventos;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import org.springframework.amqp.core.BindingBuilder;
+import org.springframework.amqp.core.Declarable;
+import org.springframework.amqp.core.Declarables;
+import org.springframework.amqp.core.QueueBuilder;
+import org.springframework.amqp.core.TopicExchange;
+
+/**
+ * Colas de eventos del sistema. Las declara cualquier servicio al arrancar, no solo quien consume:
+ * así un evento publicado antes del primer arranque de un consumidor lo espera en su cola.
+ */
+public final class Topologia {
+  public static final String INTERCAMBIO = "sgac.eventos";
+  public static final String DESCARTES = ".descartes";
+  public static final String COLA_AVISOS = "sgac.avisos";
+
+  public static final String CUENTA_ACTUALIZADA = "cuenta.actualizada";
+  public static final String CATALOGO_ACTUALIZADO = "catalogo.actualizado";
+
+  /** Cola de cada consumidor y tipos de evento que recibe. */
+  private static final Map<String, List<String>> SUSCRIPCIONES = Map.of(COLA_AVISOS, List.of(CUENTA_ACTUALIZADA));
+
+  private Topologia() {}
+
+  static Declarables declarar() {
+    TopicExchange intercambio = new TopicExchange(INTERCAMBIO, true, false);
+    List<Declarable> todo = new ArrayList<>(List.of(intercambio));
+    SUSCRIPCIONES.forEach((nombre, tipos) -> {
+      // Un mensaje que falla en todos sus intentos pasa a la cola de descartes y no detiene a los siguientes
+      var cola = QueueBuilder.durable(nombre).deadLetterExchange("").deadLetterRoutingKey(nombre + DESCARTES).build();
+      todo.add(cola);
+      todo.add(QueueBuilder.durable(nombre + DESCARTES).build());
+      tipos.forEach(t -> todo.add(BindingBuilder.bind(cola).to(intercambio).with(t)));
+    });
+    return new Declarables(todo);
+  }
+}
