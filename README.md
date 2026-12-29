@@ -60,6 +60,8 @@ pruebas\distribuidas\incremento-2.ps1
 pruebas\distribuidas\incremento-3.ps1
 ```
 
+`pruebas\carga\carga.ps1` mide las postulaciones con 350 cuentas ficticias en un ambiente aparte, que elimina al terminar. Detén antes el sistema con `docker compose stop`. Los resultados están en [MEDICIONES](docs/desarrollo/MEDICIONES.md).
+
 Si cambia la API, `.\mvnw.cmd -pl acceso,concurso -am verify "-Dcontratos.actualizar=true"` actualiza el contrato y `npm run tipos`, en `frontend`, sus tipos.
 
 ## Trazas

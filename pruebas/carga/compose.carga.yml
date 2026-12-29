@@ -1,0 +1,16 @@
+# Ambiente aparte para la prueba de carga. Lo usa carga.ps1, que lo crea y lo elimina al terminar.
+services:
+  gateway:
+    environment:
+      # Todas las solicitudes salen de una sola dirección: con los límites normales se rechazarían
+      SGAC_LIMITE_USUARIO: 100000
+      SGAC_LIMITE_DIRECCION: 100000
+      SGAC_LIMITE_INGRESOS: 100000
+  k6:
+    image: grafana/k6:2.4.0
+    profiles: [carga]
+    networks: [entrada]
+    environment: [CLAVE, MODO, CONVOCATORIA, SEGUNDOS]
+    volumes:
+      - ./pruebas/carga:/guiones:ro
+      - ./tmp/carga:/salida

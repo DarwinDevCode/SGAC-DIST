@@ -15,8 +15,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.springframework.web.util.UriComponentsBuilder;
 
 /**
- * Instancias de un servicio, por turnos. Docker entrega una dirección por cada contenedor en marcha: al agregar o quitar uno no hay
- * que cambiar la configuración. La que acaba de fallar pasa al final durante unos segundos.
+ * Instancias de un servicio. Docker entrega una dirección por cada contenedor en marcha: al agregar o quitar uno no hay que cambiar la
+ * configuración. Se prefiere la que tiene menos solicitudes en curso, porque repartirlas por igual las acumula en la más lenta (una
+ * recién iniciada, por ejemplo). La que acaba de fallar pasa al final durante unos segundos.
  */
 class Instancias {
   private static final Duration DESCANSO = Duration.ofSeconds(10);
@@ -24,20 +25,31 @@ class Instancias {
   private final List<URI> direcciones;
   private final AtomicInteger turno = new AtomicInteger();
   private final Map<URI, Instant> conFallas = new ConcurrentHashMap<>();
+  private final Map<URI, Integer> enCurso = new ConcurrentHashMap<>();
 
   Instancias(List<URI> direcciones) {
     this.direcciones = direcciones;
   }
 
   /** En el orden en que conviene intentarlas. */
-  List<URI> porTurno() {
+  List<URI> enOrden() {
     var todas = new ArrayList<URI>();
     direcciones.forEach(d -> todas.addAll(resolver(d)));
     Collections.sort(todas);
     Collections.rotate(todas, -Math.floorMod(turno.getAndIncrement(), todas.size()));
     conFallas.values().removeIf(hasta -> hasta.isBefore(Instant.now()));
-    todas.sort(Comparator.comparing(conFallas::containsKey));
+    // Con la misma carga se conserva el turno. La copia evita que los valores cambien mientras se ordena
+    var carga = Map.copyOf(enCurso);
+    todas.sort(Comparator.<URI, Boolean>comparing(conFallas::containsKey).thenComparing(i -> carga.getOrDefault(i, 0)));
     return todas;
+  }
+
+  void empieza(URI instancia) {
+    enCurso.merge(instancia, 1, Integer::sum);
+  }
+
+  void termina(URI instancia) {
+    enCurso.computeIfPresent(instancia, (i, n) -> n == 1 ? null : n - 1);
   }
 
   void fallo(URI instancia) {

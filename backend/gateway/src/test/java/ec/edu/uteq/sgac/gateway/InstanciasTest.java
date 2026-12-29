@@ -9,6 +9,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.List;
+import java.util.concurrent.Executors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.MethodOrderer;
@@ -44,7 +45,7 @@ class InstanciasTest {
 
   @Test
   @Order(1)
-  @DisplayName("Reparte las solicitudes por turnos")
+  @DisplayName("Con la misma carga, reparte las solicitudes por turnos")
   void porTurnos() {
     for (int i = 0; i < 10; i++) assertThat(pedir("GET", "application/json")).isEqualTo(200);
     assertThat(UNA.recibidas()).isEqualTo(5);
@@ -53,6 +54,30 @@ class InstanciasTest {
 
   @Test
   @Order(2)
+  @DisplayName("Una instancia lenta recibe menos solicitudes")
+  void segunLaCarga() throws Exception {
+    UNA.responder(200, "{}", 300);
+    int antesUna = UNA.recibidas();
+    int antesOtra = OTRA.recibidas();
+    try (var personas = Executors.newFixedThreadPool(4)) {
+      for (int i = 0; i < 60; i++) personas.submit(() -> pedir("GET", "application/json"));
+    }
+    assertThat(UNA.recibidas() - antesUna + OTRA.recibidas() - antesOtra).isEqualTo(60);
+    assertThat(OTRA.recibidas() - antesOtra).isGreaterThan(3 * (UNA.recibidas() - antesUna));
+  }
+
+  @Test
+  @Order(3)
+  @DisplayName("Las conexiones cortadas no abren el circuito: quien vuelve a intentarlo es atendido")
+  void conexionesCortadas() {
+    for (var s : List.of(UNA, OTRA)) s.cortar(30);
+    for (int i = 0; i < 30; i++) assertThat(pedir("POST", "application/json")).isEqualTo(503);
+    for (var s : List.of(UNA, OTRA)) s.cortar(0);
+    assertThat(pedir("POST", "application/json")).isEqualTo(200);
+  }
+
+  @Test
+  @Order(4)
   @DisplayName("Una carga de archivos tiene más tiempo que las demás solicitudes")
   void esperaDeArchivos() {
     for (var s : List.of(UNA, OTRA)) s.responder(200, "{}", 1000);
@@ -61,20 +86,22 @@ class InstanciasTest {
   }
 
   @Test
-  @Order(3)
+  @Order(5)
   @DisplayName("Si una instancia se detiene, la otra atiende todo, también las escrituras, y cada una se recibe una sola vez")
-  void unaDetenida() {
+  void unaDetenida() throws Exception {
     UNA.detener();
+    // Un envío que sale en el mismo instante por una conexión que se está cerrando no se repite: aquí se espera a que el cierre se note
+    Thread.sleep(300);
     int antes = OTRA.recibidas();
     for (int i = 0; i < 6; i++) {
-      assertThat(pedir("GET", "application/json")).isEqualTo(200);
       assertThat(pedir("POST", "application/json")).isEqualTo(200);
+      assertThat(pedir("GET", "application/json")).isEqualTo(200);
     }
     assertThat(OTRA.recibidas() - antes).isEqualTo(12);
   }
 
   @Test
-  @Order(4)
+  @Order(6)
   @DisplayName("Si no queda ninguna, contesta 503")
   void ninguna() {
     OTRA.detener();

@@ -7,8 +7,10 @@ import static org.springframework.cloud.gateway.server.mvc.handler.HandlerFuncti
 import static org.springframework.web.servlet.function.RequestPredicates.path;
 
 import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
+import java.io.IOException;
 import java.io.InterruptedIOException;
 import java.net.ConnectException;
+import java.net.NoRouteToHostException;
 import java.net.URI;
 import java.net.http.HttpConnectTimeoutException;
 import java.net.http.HttpTimeoutException;
@@ -67,27 +69,53 @@ class Rutas {
   }
 
   /**
-   * Atiende la solicitud con la instancia a la que le toca. Si no se puede conectar con ella, pasa a la siguiente: la solicitud no
+   * Atiende la solicitud con la instancia menos ocupada. Si no se puede conectar con ella, pasa a la siguiente: la solicitud no
    * llegó a ninguna parte. Si la conexión se corta después, solo se repite un GET, porque una escritura pudo haberse registrado. Si se
    * agotó la espera no se repite nada: aumentaría la carga de un servicio lento.
    */
   private static ServerResponse repartir(Instancias instancias, ServerRequest solicitud, HandlerFunction<ServerResponse> servicio) throws Exception {
-    List<URI> turnos = instancias.porTurno();
+    List<URI> turnos = instancias.enOrden();
     int intentos = Math.max(2, turnos.size());
     for (int i = 0; ; i++) {
       URI instancia = turnos.get(i % turnos.size());
+      instancias.empieza(instancia);
       try {
         return servicio.handle(uri(instancia).apply(solicitud));
       } catch (ResourceAccessException e) {
         instancias.fallo(instancia);
-        if (i + 1 >= intentos || !sePuedeRepetir(solicitud.method(), e.getMostSpecificCause())) throw e;
+        if (i + 1 >= intentos || !sePuedeRepetir(solicitud.method(), e)) throw e;
+      } finally {
+        instancias.termina(instancia);
       }
     }
   }
 
-  private static boolean sePuedeRepetir(HttpMethod metodo, Throwable causa) {
-    if (causa instanceof ConnectException || causa instanceof HttpConnectTimeoutException) return true;
-    return metodo == HttpMethod.GET && !(causa instanceof HttpTimeoutException) && !(causa instanceof InterruptedIOException);
+  private static boolean sePuedeRepetir(HttpMethod metodo, Throwable e) {
+    return sinConexion(e) || (metodo == HttpMethod.GET && !seAgotoLaEspera(e));
+  }
+
+  private static boolean sinConexion(Throwable e) {
+    return tieneCausa(e, ConnectException.class, NoRouteToHostException.class, HttpConnectTimeoutException.class);
+  }
+
+  private static boolean seAgotoLaEspera(Throwable e) {
+    return tieneCausa(e, HttpTimeoutException.class, InterruptedIOException.class);
+  }
+
+  /** Se busca en toda la cadena: el cliente HTTP indica «conexión rechazada» con una excepción que a su vez tiene otra causa. */
+  private static boolean tieneCausa(Throwable e, Class<?>... tipos) {
+    for (Throwable t = e; t != null; t = t.getCause()) {
+      for (Class<?> tipo : tipos) if (tipo.isInstance(t)) return true;
+    }
+    return false;
+  }
+
+  /**
+   * El circuito protege de un servicio lento o detenido. Una conexión cortada es de una instancia que terminó: si contara, dejaría sin
+   * servicio a las demás.
+   */
+  private static boolean cuentaComoFalla(Throwable e) {
+    return sinConexion(e) || seAgotoLaEspera(e) || !tieneCausa(e, IOException.class);
   }
 
   /** Las cargas de archivos esperan más: además de guardarse, tienen que terminar de llegar. */
@@ -106,7 +134,7 @@ class Rutas {
   @Bean
   Customizer<Resilience4JCircuitBreakerFactory> circuitos() {
     var configuracion = CircuitBreakerConfig.custom().slidingWindowSize(20).minimumNumberOfCalls(10).failureRateThreshold(50)
-        .waitDurationInOpenState(Duration.ofSeconds(10)).permittedNumberOfCallsInHalfOpenState(3).build();
+        .waitDurationInOpenState(Duration.ofSeconds(10)).permittedNumberOfCallsInHalfOpenState(3).recordException(Rutas::cuentaComoFalla).build();
     return f -> {
       f.configureDefault(id -> new Resilience4JConfigBuilder(id).circuitBreakerConfig(configuracion).build());
       f.getCircuitBreakerRegistry().getEventPublisher().onEntryAdded(e -> e.getAddedEntry().getEventPublisher()

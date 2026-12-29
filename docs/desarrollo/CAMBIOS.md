@@ -22,6 +22,7 @@ Los documentos de las fases A y B quedaron congelados el 28/12/2026. Cuando una 
 | 28/12/2026 | «Documento de aprobación», que estaba en el cascarón, no se incluye al preparar la convocatoria | No consta en la ERS ni en el modelo de datos | DIS-04 |
 | 29/12/2026 | Si no se puede conectar con una instancia de Concurso, el *gateway* pasa la solicitud a la otra, sea una consulta o un envío. Si la conexión se corta después, solo repite las consultas | Sin conexión, la solicitud no llegó a ninguna parte y repetirla no duplica nada. Con la conexión ya establecida, un envío pudo haberse registrado | ADR-006, B1 §8 |
 | 29/12/2026 | El *gateway* encuentra las instancias de Concurso por el DNS de Docker, sin un registro de servicios | Agregar o quitar una instancia no requiere cambiar la configuración ni otra pieza que mantener | ADR-006 |
+| 29/12/2026 | El *gateway* envía cada solicitud a la instancia con menos solicitudes en curso, y las conexiones cortadas no cuentan para abrir el circuito | La prueba de carga mostró que los turnos iguales acumulan las solicitudes en la más lenta, y que la caída de una instancia dejaba sin servicio a la otra. Los resultados están en [MEDICIONES](MEDICIONES.md) | ADR-006, B1 §8 |
 
 ## Piezas distribuidas: qué necesita el SGAC en producción
 
