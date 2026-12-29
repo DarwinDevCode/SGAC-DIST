@@ -1,0 +1,33 @@
+spring:
+  application.name: gateway
+  config.import: classpath:sgac-comun.yml
+  http.clients:
+    connect-timeout: 1s
+    read-timeout: 3s
+  cloud:
+    circuitbreaker.resilience4j.disable-time-limiter: true
+    gateway.server.webmvc:
+      # Redes privadas: ahí está Nginx, que indica la dirección real de quien llama
+      trusted-proxies: 10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|127\.0\.0\.1
+
+sgac:
+  seguridad:
+    clave-publica: ${SGAC_JWT_CLAVE_PUBLICA}
+    publicas:
+      - POST /api/v1/sesion
+      - POST /api/v1/sesion/renovacion
+      - DELETE /api/v1/sesion
+      - GET /api/v1/sesion/configuracion
+      - POST /api/v1/cuentas/estudiantes
+    sin-rol:
+      - PUT /api/v1/sesion/clave
+  gateway:
+    # Los límites son por minuto. Los de quien no ha ingresado son altos porque en la red
+    # de la universidad muchas personas comparten la misma dirección
+    limite-por-usuario: ${SGAC_LIMITE_USUARIO:300}
+    limite-por-direccion: ${SGAC_LIMITE_DIRECCION:600}
+    limite-de-ingresos: ${SGAC_LIMITE_INGRESOS:120}
+    servicios:
+      acceso:
+        url: ${SGAC_ACCESO_URL:http://acceso:8080}
+        rutas: [sesion, cuentas, docentes, periodos, unidades, carreras, asignaturas, responsables, mantenimiento]
