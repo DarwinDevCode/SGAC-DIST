@@ -66,6 +66,7 @@ export const routes: Routes = [
         children: [
           { path: '', pathMatch: 'full', title: 'Selección · SGAC', loadComponent: () => import('./paginas/seleccion/concursos').then((m) => m.Concursos) },
           { path: 'asignaturas/:id', title: 'Concurso · SGAC', loadComponent: () => import('./paginas/seleccion/concurso').then((m) => m.PaginaConcurso) },
+          { path: 'asignaturas/:id/citacion', title: 'Citación · SGAC', loadComponent: () => import('./paginas/seleccion/citaciones').then((m) => m.PaginaCitaciones) },
           { path: 'postulaciones/:id', title: 'Calificación · SGAC', loadComponent: () => import('./paginas/seleccion/evaluacion').then((m) => m.PaginaEvaluacion) },
         ],
       },

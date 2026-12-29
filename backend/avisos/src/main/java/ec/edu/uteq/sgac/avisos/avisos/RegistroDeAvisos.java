@@ -1,5 +1,8 @@
 package ec.edu.uteq.sgac.avisos.avisos;
 
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -17,12 +20,15 @@ public class RegistroDeAvisos {
 
   public record EstadoCambiado(int idPostulacion, String asignatura, String convocatoria, String estado, List<Integer> destinatarios) {}
 
+  public record Citacion(int idPostulacion, String asignatura, String convocatoria, OffsetDateTime fechaHora, String lugar, String tema, List<Integer> destinatarios) {}
+
   /** @param detalle los valores nuevos o, en un retiro, las asignaturas */
   public record ConvocatoriaModificada(int idConvocatoria, String convocatoria, String tipo, String detalle, List<Integer> destinatarios) {}
 
   public record Alerta(String titulo, String mensaje, List<Integer> destinatarios) {}
 
   private static final String POSTULACION = "/estudiante/postulaciones/";
+  private static final DateTimeFormatter MOMENTO = DateTimeFormatter.ofPattern("dd/MM/yyyy 'a las' HH:mm").withZone(ZoneId.of("America/Guayaquil"));
 
   private final JdbcClient jdbc;
 
@@ -51,10 +57,17 @@ public class RegistroDeAvisos {
       case "ADMITIDA" -> "Tu postulación fue admitida";
       case "NO_ADMITIDA" -> "Tu postulación no fue admitida";
       case "DESISTIDA" -> "Desististe de tu postulación";
+      case "NO_SE_PRESENTO" -> "Se registró que no te presentaste a la oposición";
       default -> throw new IllegalArgumentException("Estado sin aviso: " + d.estado());
     };
     String detalle = d.estado().equals("NO_ADMITIDA") ? " Abre la postulación para ver el motivo." : "";
     registrar(evento, d.destinatarios(), titulo, "%s, %s.%s".formatted(d.asignatura(), d.convocatoria(), detalle), POSTULACION + d.idPostulacion());
+  }
+
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void citacion(UUID evento, Citacion d) {
+    registrar(evento, d.destinatarios(), "Tienes fecha para la oposición", "%s: %s, %s. Tema: %s".formatted(d.asignatura(), MOMENTO.format(d.fechaHora()), d.lugar(), d.tema()),
+        POSTULACION + d.idPostulacion());
   }
 
   @Transactional(propagation = Propagation.MANDATORY)

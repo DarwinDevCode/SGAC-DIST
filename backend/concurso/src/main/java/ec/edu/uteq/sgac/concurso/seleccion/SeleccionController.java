@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import org.springframework.core.io.Resource;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Integrar una comisión no es un rol de la cuenta: además del rol, cada operación comprueba que la persona la integre hoy (RF-020). */
@@ -27,10 +29,12 @@ import org.springframework.web.bind.annotation.RestController;
 class SeleccionController {
   private final ConsultaSeleccion consulta;
   private final Calificaciones calificaciones;
+  private final Citaciones citaciones;
 
-  SeleccionController(ConsultaSeleccion consulta, Calificaciones calificaciones) {
+  SeleccionController(ConsultaSeleccion consulta, Calificaciones calificaciones, Citaciones citaciones) {
     this.consulta = consulta;
     this.calificaciones = calificaciones;
+    this.citaciones = citaciones;
   }
 
   @GetMapping
@@ -46,6 +50,12 @@ class SeleccionController {
   @GetMapping("/ofertas/{id}/postulaciones")
   Pagina<ConsultaSeleccion.Resumen> postulacionesPorCalificar(@PathVariable int id, @RequestParam(defaultValue = "0") int pagina, @RequestParam(defaultValue = "20") int tamano) {
     return consulta.postulaciones(id, pagina, tamano);
+  }
+
+  @PutMapping("/ofertas/{id}/citaciones")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void citar(@PathVariable int id, @RequestBody List<Citaciones.CitacionDePostulante> citas) {
+    citaciones.registrar(id, citas);
   }
 
   @GetMapping("/postulaciones/{id}")

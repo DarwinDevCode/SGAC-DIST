@@ -5,6 +5,7 @@ import ec.edu.uteq.sgac.comun.seguridad.UsuarioActual;
 import ec.edu.uteq.sgac.comun.datos.Pagina;
 import ec.edu.uteq.sgac.concurso.archivos.Archivos;
 import ec.edu.uteq.sgac.concurso.convocatorias.ConsultaConvocatorias.EstadoOferta;
+import ec.edu.uteq.sgac.concurso.postulaciones.ConsultaPostulaciones.Citacion;
 import ec.edu.uteq.sgac.concurso.postulaciones.ConsultaPostulaciones.Declarados;
 import ec.edu.uteq.sgac.concurso.postulaciones.ConsultaPostulaciones.Estado;
 import ec.edu.uteq.sgac.concurso.seleccion.Modelo.Componente;
@@ -59,9 +60,6 @@ public class ConsultaSeleccion {
    */
   @Schema(name = "PuntajeDeComponente")
   public record Puntaje(int idComponente, @Schema(nullable = true) BigDecimal puntaje, boolean completo) {}
-
-  @Schema(name = "CitacionAOposicion")
-  public record Citacion(String tema, OffsetDateTime fechaHora, String lugar) {}
 
   @Schema(name = "EvaluacionDePostulacion")
   public record Evaluacion(int id, int idOferta, String estudiante, String asignatura, String convocatoria, Estado estado, Declarados declarados, List<Documento> documentos,

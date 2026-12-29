@@ -1,4 +1,4 @@
-import { DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -23,7 +23,7 @@ import { hoy } from '../../ui/plazos';
 /** Estado, documentos e historial de una postulación propia (CU-17; RF-017), con el reemplazo de documentos observados (CU-18; RF-012) y el desistimiento (CU-19; RF-059). */
 @Component({
   selector: 'app-postulacion',
-  imports: [RouterLink, DecimalPipe, Insignia, Icono, Etapas, LineaTiempo, Espera, ErrorEnvio, Dialogo, Campo, Adjunto, FormsModule],
+  imports: [RouterLink, DatePipe, DecimalPipe, Insignia, Icono, Etapas, LineaTiempo, Espera, ErrorEnvio, Dialogo, Campo, Adjunto, FormsModule],
   template: `
     @if (consulta.datos(); as p) {
       <nav class="migas" aria-label="Ubicación"><a routerLink="/estudiante/postulaciones">Mis postulaciones</a> / <span aria-current="page">{{ p.asignatura }}</span></nav>
@@ -39,6 +39,13 @@ import { hoy } from '../../ui/plazos';
           <app-etapas [estado]="p.estado" [enviadaEn]="p.enviadaEn" />
           @if (p.motivoEstado) { <p class="motivo-estado">Motivo: {{ p.motivoEstado }}</p> }
         </section>
+        @if (p.citacion; as x) {
+          <section class="seccion pila" aria-labelledby="t-opo">
+            <h2 id="t-opo">Oposición</h2>
+            <dl class="datos renglones"><dt>Fecha</dt><dd>{{ x.fechaHora | date: 'dd/MM/yyyy, HH:mm' : '-0500' }}</dd><dt>Lugar</dt><dd>{{ x.lugar }}</dd><dt>Tema</dt><dd>{{ x.tema }}</dd>
+              <dt>Duración</dt><dd>{{ p.minutosExposicion }} minutos de exposición y {{ p.minutosPreguntas }} de preguntas</dd></dl>
+          </section>
+        }
         <div class="rejilla-principal">
           <section class="hoja" aria-labelledby="t-docs">
             <div class="hoja-cab"><h2 id="t-docs">Documentos</h2></div>

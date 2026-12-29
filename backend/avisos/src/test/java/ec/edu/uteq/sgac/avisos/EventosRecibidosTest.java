@@ -8,6 +8,7 @@ import ec.edu.uteq.sgac.comun.pruebas.Contratos;
 import ec.edu.uteq.sgac.comun.pruebas.Infraestructura;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -109,6 +110,28 @@ class EventosRecibidosTest {
     var aviso = avisar(Topologia.POSTULACION_ESTADO_CAMBIADO, 61);
     assertThat(aviso.get("titulo")).isEqualTo("Tu postulación fue admitida");
     assertThat(aviso.get("mensaje")).isEqualTo("Estructuras de Datos, Convocatoria ordinaria 2026-2027 (II).");
+    assertThat(aviso.get("enlace")).isEqualTo("/estudiante/postulaciones/90");
+  }
+
+  @Test
+  @DisplayName("Todo estado que Concurso notifica tiene su aviso")
+  void estadosConAviso() {
+    publicar(evento(62, 1, "Estudiante"));
+    for (String estado : List.of("ADMITIDA", "NO_ADMITIDA", "DESISTIDA", "NO_SE_PRESENTO")) {
+      ObjectNode e = (ObjectNode) json.readTree(Contratos.leer("eventos/postulacion.estado-cambiado.v1.json"));
+      e.put("idEvento", UUID.randomUUID().toString());
+      ((ObjectNode) e.get("datos")).put("estado", estado).putArray("destinatarios").add(62);
+      publicar(Topologia.POSTULACION_ESTADO_CAMBIADO, e);
+    }
+    await().atMost(Duration.ofSeconds(10)).until(() -> jdbc.sql("SELECT count(DISTINCT titulo) FROM soporte.aviso WHERE id_usuario = 62").query(Integer.class).single() == 4);
+  }
+
+  @Test
+  @DisplayName("La citación llega con la fecha, el lugar y el tema")
+  void citacion() {
+    publicar(evento(63, 1, "Estudiante"));
+    var aviso = avisar(Topologia.OPOSICION_CITADA, 63);
+    assertThat(aviso.get("mensaje")).isEqualTo("Estructuras de Datos: 26/01/2027 a las 10:30, Aula 12, bloque B. Tema: Árboles binarios de búsqueda");
     assertThat(aviso.get("enlace")).isEqualTo("/estudiante/postulaciones/90");
   }
 

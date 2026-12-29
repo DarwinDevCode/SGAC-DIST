@@ -237,6 +237,26 @@
         "required" : [ "fechaHora", "lugar", "tema" ],
         "type" : "object"
       },
+      "CitacionDePostulante" : {
+        "properties" : {
+          "fechaHora" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "idPostulacion" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "lugar" : {
+            "type" : "string"
+          },
+          "tema" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "fechaHora", "idPostulacion", "lugar", "tema" ],
+        "type" : "object"
+      },
       "Comision" : {
         "properties" : {
           "candidatos" : {
@@ -1266,6 +1286,10 @@
           "asignatura" : {
             "type" : "string"
           },
+          "citacion" : {
+            "$ref" : "#/components/schemas/CitacionAOposicion",
+            "type" : "null"
+          },
           "convocatoria" : {
             "type" : "string"
           },
@@ -1306,6 +1330,14 @@
             "format" : "date",
             "type" : "string"
           },
+          "minutosExposicion" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "minutosPreguntas" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
           "motivoEstado" : {
             "type" : [ "string", "null" ]
           },
@@ -1313,7 +1345,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "asignatura", "convocatoria", "declarados", "docente", "documentos", "enviadaEn", "estado", "historial", "id", "idConvocatoria", "inscripcionHasta", "motivoEstado", "puedeDesistir" ],
+        "required" : [ "asignatura", "citacion", "convocatoria", "declarados", "docente", "documentos", "enviadaEn", "estado", "historial", "id", "idConvocatoria", "inscripcionHasta", "minutosExposicion", "minutosPreguntas", "motivoEstado", "puedeDesistir" ],
         "type" : "object"
       },
       "PostulacionPorCalificar" : {
@@ -3012,6 +3044,39 @@
               }
             },
             "description" : "OK"
+          }
+        },
+        "tags" : [ "Selección" ]
+      }
+    },
+    "/api/v1/seleccion/ofertas/{id}/citaciones" : {
+      "put" : {
+        "operationId" : "citar",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "items" : {
+                  "$ref" : "#/components/schemas/CitacionDePostulante"
+                },
+                "type" : "array"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
           }
         },
         "tags" : [ "Selección" ]

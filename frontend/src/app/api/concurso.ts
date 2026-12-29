@@ -468,6 +468,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/seleccion/ofertas/{id}/citaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["citar"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/seleccion/ofertas/{id}/postulaciones": {
         parameters: {
             query?: never;
@@ -636,6 +652,14 @@ export interface components {
         CitacionAOposicion: {
             /** Format: date-time */
             fechaHora: string;
+            lugar: string;
+            tema: string;
+        };
+        CitacionDePostulante: {
+            /** Format: date-time */
+            fechaHora: string;
+            /** Format: int32 */
+            idPostulacion: number;
             lugar: string;
             tema: string;
         };
@@ -1007,6 +1031,7 @@ export interface components {
         };
         Postulacion: {
             asignatura: string;
+            citacion: components["schemas"]["CitacionAOposicion"];
             convocatoria: string;
             declarados: components["schemas"]["DatosDeclarados"];
             docente: string | null;
@@ -1021,6 +1046,10 @@ export interface components {
             idConvocatoria: number;
             /** Format: date */
             inscripcionHasta: string;
+            /** Format: int32 */
+            minutosExposicion: number;
+            /** Format: int32 */
+            minutosPreguntas: number;
             motivoEstado: string | null;
             puedeDesistir: boolean;
         };
@@ -2060,6 +2089,30 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["ConcursoDeAsignatura"];
                 };
+            };
+        };
+    };
+    citar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CitacionDePostulante"][];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

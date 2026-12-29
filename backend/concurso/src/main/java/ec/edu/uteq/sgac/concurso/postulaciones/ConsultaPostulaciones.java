@@ -30,11 +30,15 @@ public class ConsultaPostulaciones {
    * Los datos académicos son declarados: nadie los ha comprobado en el SGA (RN-19).
    *
    * @param puedeDesistir mientras no lo citen a la oposición
+   * @param minutosExposicion y de preguntas, según el reglamento de la convocatoria
    */
   @Schema(name = "Postulacion")
   public record Detalle(int id, Estado estado, @Schema(nullable = true) String motivoEstado, OffsetDateTime enviadaEn, int idConvocatoria, String convocatoria,
       LocalDate inscripcionHasta, String asignatura, @Schema(nullable = true) String docente, Declarados declarados, List<Documento> documentos, List<Cambio> historial,
-      boolean puedeDesistir) {}
+      boolean puedeDesistir, @Schema(nullable = true) Citacion citacion, int minutosExposicion, int minutosPreguntas) {}
+
+  @Schema(name = "CitacionAOposicion")
+  public record Citacion(String tema, OffsetDateTime fechaHora, String lugar) {}
 
   @Schema(name = "DatosDeclarados")
   public record Declarados(String carrera, int semestre, BigDecimal porcentajeMalla, BigDecimal calificacion, BigDecimal horasDisponibles, boolean practicaLaboral) {}
@@ -51,7 +55,7 @@ public class ConsultaPostulaciones {
   public record Cambio(Estado estado, OffsetDateTime fecha) {}
 
   private record Fila(int id, Estado estado, String motivoEstado, OffsetDateTime enviadaEn, int idConvocatoria, String convocatoria, LocalDate inscripcionHasta,
-      String asignatura, String docente, String carrera, int semestre, BigDecimal porcentajeMalla, BigDecimal calificacion, BigDecimal horasDisponibles, boolean practicaLaboral, boolean puedeDesistir) {}
+      String asignatura, String docente, String carrera, int semestre, BigDecimal porcentajeMalla, BigDecimal calificacion, BigDecimal horasDisponibles, boolean practicaLaboral, boolean puedeDesistir, int minutosExposicion, int minutosPreguntas) {}
 
   private final JdbcClient jdbc;
   private final Archivos archivos;
@@ -83,9 +87,10 @@ public class ConsultaPostulaciones {
                (SELECT concat_ws(' ', u.titulo, u.nombres, u.apellidos) FROM academico.responsable_asignatura r JOIN seguridad.usuario u ON u.id_usuario = r.id_docente
                  WHERE r.id_asignatura = o.id_asignatura AND r.id_periodo = c.id_periodo LIMIT 1) AS docente,
                k.nombre AS carrera, p.semestre, p.porcentaje_malla, p.calificacion_asignatura AS calificacion, p.horas_disponibles, p.practica_laboral,
-               p.estado IN ('ENVIADA', 'ADMITIDA') AND NOT EXISTS (SELECT 1 FROM seleccion.oposicion x WHERE x.id_postulacion = p.id_postulacion) AS puede_desistir
+               p.estado IN ('ENVIADA', 'ADMITIDA') AND NOT EXISTS (SELECT 1 FROM seleccion.oposicion x WHERE x.id_postulacion = p.id_postulacion) AS puede_desistir, n.minutos_exposicion, n.minutos_preguntas
           FROM seleccion.postulacion p JOIN seleccion.oferta o USING (id_oferta) JOIN academico.asignatura a USING (id_asignatura)
           JOIN seleccion.convocatoria c USING (id_convocatoria) JOIN academico.carrera k ON k.id_carrera = p.id_carrera
+          JOIN normativa.version_normativa n USING (id_version)
          WHERE p.id_postulacion = :id AND p.id_estudiante = :estudiante""")
         .param("id", id).param("estudiante", UsuarioActual.obligatorio().id()).query(Fila.class).optional().orElseThrow(ConsultaPostulaciones::noExiste);
     var documentos = jdbc.sql("""
@@ -102,8 +107,10 @@ public class ConsultaPostulaciones {
         SELECT valor_nuevo->>'estado' AS estado, ocurrido_en AS fecha FROM soporte.auditoria
          WHERE tabla = 'seleccion.postulacion' AND id_registro = :id::text AND jsonb_exists(valor_nuevo, 'estado') ORDER BY id_auditoria DESC""")
         .param("id", id).query(Cambio.class).list();
+    var citacion = jdbc.sql("SELECT tema, fecha_hora, lugar FROM seleccion.oposicion WHERE id_postulacion = :id").param("id", id).query(Citacion.class).optional().orElse(null);
     return new Detalle(f.id(), f.estado(), f.motivoEstado(), f.enviadaEn(), f.idConvocatoria(), f.convocatoria(), f.inscripcionHasta(), f.asignatura(), f.docente(),
-        new Declarados(f.carrera(), f.semestre(), f.porcentajeMalla(), f.calificacion(), f.horasDisponibles(), f.practicaLaboral()), documentos, historial, f.puedeDesistir());
+        new Declarados(f.carrera(), f.semestre(), f.porcentajeMalla(), f.calificacion(), f.horasDisponibles(), f.practicaLaboral()), documentos, historial, f.puedeDesistir(), citacion,
+        f.minutosExposicion(), f.minutosPreguntas());
   }
 
   @Transactional(readOnly = true)

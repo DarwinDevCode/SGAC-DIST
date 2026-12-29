@@ -56,6 +56,7 @@ export type EvaluacionDePostulacion = ConNulos<Concurso['EvaluacionDePostulacion
 export type EvaluacionDeComponente = Concurso['EvaluacionDeComponente'];
 export type RubroDeEvaluacion = Concurso['RubroDeEvaluacion'];
 export type DocumentoDelPostulante = Concurso['DocumentoDelPostulante'];
+export type CitacionDePostulante = ConNulos<Concurso['CitacionDePostulante'], 'fechaHora'>;
 /** El valor puede faltar: el servidor indica en qué rubro. */
 export type DatosDeRubro = Omit<Concurso['DatosDeRubro'], 'datos'> & { datos: ConNulos<Concurso['DatoDeCalificacion'], 'valor'>[] };
 export type ConvocatoriaPorRevisar = Concurso['ConvocatoriaPorRevisar'];
@@ -71,5 +72,5 @@ export type TareaDeRevision = Concurso['TareaDeRevision'];
 export type CondicionesDeInscripcion = Concurso['CondicionesDeInscripcion'];
 export type EstadoPostulacion = Concurso['EstadoPostulacion'];
 export type PaginaPostulaciones = Concurso['PaginaResumenPostulacion'];
-export type Postulacion = Omit<Concurso['Postulacion'], 'documentos'> & { documentos: DocumentoPresentado[] };
+export type Postulacion = Omit<ConNulos<Concurso['Postulacion'], 'citacion'>, 'documentos'> & { documentos: DocumentoPresentado[] };
 export type ResumenConvocatoria = Concurso['ResumenConvocatoria'];

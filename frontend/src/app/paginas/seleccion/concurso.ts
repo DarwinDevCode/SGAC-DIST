@@ -22,6 +22,7 @@ import { textoDeRuta } from '../../ui/parametro';
           <div class="titulo-estado"><h1>{{ o.asignatura }}</h1><app-insignia [clave]="'concurso.' + o.estado" /></div>
           <p class="subtitulo">{{ o.convocatoria }} · {{ o.cupos }} {{ o.cupos === 1 ? 'cupo' : 'cupos' }} · Puntaje mínimo {{ o.puntajeMinimo | number: '1.0-2' }}</p>
         </div>
+        @if (o.estado === 'ACTIVA' && o.inscripcionCerrada) { <a class="btn btn-secundario" [routerLink]="['/seleccion/asignaturas', o.id, 'citacion']">Citar a la oposición</a> }
       </div>
       @if (o.faltantes.length) { <div class="franja tono-aviso aviso"><app-icono nombre="triangle-alert" /><p>La comisión no está completa y todavía no puede calificar. El coordinador debe registrar a quienes faltan.</p></div> }
       <section class="hoja" aria-labelledby="t-pos">

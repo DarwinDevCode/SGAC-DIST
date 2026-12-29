@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import type { ConcursoDeAsignatura, ConvocatoriaPorCalificar, DatosDeRubro, EvaluacionDePostulacion, PaginaPorCalificar } from './tipos';
+import type { CitacionDePostulante, ConcursoDeAsignatura, ConvocatoriaPorCalificar, DatosDeRubro, EvaluacionDePostulacion, PaginaPorCalificar } from './tipos';
 
 const API = '/api/v1/seleccion';
 
@@ -12,7 +12,10 @@ export class ApiSeleccion {
 
   convocatorias(): Observable<ConvocatoriaPorCalificar[]> { return this.http.get<ConvocatoriaPorCalificar[]>(API); }
   concurso(id: string | number): Observable<ConcursoDeAsignatura> { return this.http.get<ConcursoDeAsignatura>(`${API}/ofertas/${id}`); }
-  postulaciones(id: string | number, pagina: number): Observable<PaginaPorCalificar> { return this.http.get<PaginaPorCalificar>(`${API}/ofertas/${id}/postulaciones`, { params: { pagina } }); }
+  postulaciones(id: string | number, pagina: number, tamano = 20): Observable<PaginaPorCalificar> {
+    return this.http.get<PaginaPorCalificar>(`${API}/ofertas/${id}/postulaciones`, { params: { pagina, tamano } });
+  }
+  citar(id: string | number, citas: CitacionDePostulante[]): Observable<void> { return this.http.put<void>(`${API}/ofertas/${id}/citaciones`, citas); }
   evaluacion(id: string | number): Observable<EvaluacionDePostulacion> { return this.http.get<EvaluacionDePostulacion>(`${API}/postulaciones/${id}`); }
   documento(id: number, idDocumento: number): Observable<Blob> { return this.http.get(`${API}/postulaciones/${id}/documentos/${idDocumento}`, { responseType: 'blob' }); }
   calificar(id: number, idComponente: number, rubros: DatosDeRubro[]): Observable<EvaluacionDePostulacion> {

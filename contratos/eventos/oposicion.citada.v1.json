@@ -1,0 +1,17 @@
+{
+  "idEvento": "5b0c9e17-2f64-4d8b-8a35-c96e10d7f4b2",
+  "tipo": "oposicion.citada",
+  "version": 1,
+  "fechaHora": "2027-01-18T09:05:12-05:00",
+  "productor": "concurso",
+  "secuencia": 71,
+  "datos": {
+    "idPostulacion": 90,
+    "asignatura": "Estructuras de Datos",
+    "convocatoria": "Convocatoria ordinaria 2026-2027 (II)",
+    "fechaHora": "2027-01-26T10:30:00-05:00",
+    "lugar": "Aula 12, bloque B",
+    "tema": "Árboles binarios de búsqueda",
+    "destinatarios": [7]
+  }
+}
