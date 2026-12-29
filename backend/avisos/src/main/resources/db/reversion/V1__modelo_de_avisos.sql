@@ -1,0 +1,2 @@
+DROP SCHEMA soporte CASCADE;
+DROP SCHEMA seguridad CASCADE;

@@ -19,6 +19,7 @@
   <modules>
     <module>comun</module>
     <module>acceso</module>
+    <module>avisos</module>
   </modules>
 
   <properties>

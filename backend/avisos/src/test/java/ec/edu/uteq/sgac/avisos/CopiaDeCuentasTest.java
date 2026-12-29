@@ -1,0 +1,90 @@
+package ec.edu.uteq.sgac.avisos;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+
+import ec.edu.uteq.sgac.comun.eventos.Topologia;
+import ec.edu.uteq.sgac.comun.pruebas.Contratos;
+import ec.edu.uteq.sgac.comun.pruebas.Infraestructura;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.amqp.core.Message;
+import org.springframework.amqp.core.MessageBuilder;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
+
+@SpringBootTest(properties = "spring.rabbitmq.listener.simple.retry.initial-interval=50ms")
+@Import(Infraestructura.class)
+class CopiaDeCuentasTest {
+  @Autowired RabbitTemplate rabbit;
+  @Autowired JdbcClient jdbc;
+  @Autowired JsonMapper json;
+
+  @Test
+  @DisplayName("Acepta el evento del contrato que publica Acceso")
+  void contrato() {
+    ObjectNode e = evento(14, 128, "Rosa Elena");
+    publicar(e);
+    await().atMost(Duration.ofSeconds(10)).until(() -> "Rosa Elena".equals(nombres(14)));
+    assertThat(jdbc.sql("SELECT correo || ' ' || estado || ' ' || secuencia_origen FROM seguridad.usuario WHERE id_usuario = 14").query(String.class).single())
+        .isEqualTo("rosa.mora@uteq.edu.ec ACTIVO 128");
+  }
+
+  @Test
+  @DisplayName("Un evento repetido se aplica una sola vez")
+  void repetido() {
+    ObjectNode e = evento(20, 10, "Primero");
+    publicar(e);
+    await().until(() -> "Primero".equals(nombres(20)));
+    jdbc.sql("UPDATE seguridad.usuario SET nombres = 'Marca', secuencia_origen = 0 WHERE id_usuario = 20").update();
+    publicar(e);
+    publicar(evento(21, 1, "Testigo"));
+    await().until(() -> "Testigo".equals(nombres(21)));
+    assertThat(nombres(20)).as("si se hubiera aplicado de nuevo, la marca no estaría").isEqualTo("Marca");
+    assertThat(jdbc.sql("SELECT count(*) FROM soporte.evento_recibido WHERE uid = :uid").param("uid", UUID.fromString(e.get("idEvento").asString())).query(Integer.class).single()).isOne();
+  }
+
+  @Test
+  @DisplayName("Un cambio que llega tarde no reemplaza a uno más reciente")
+  void desordenado() {
+    publicar(evento(30, 9, "Reciente"));
+    publicar(evento(30, 5, "Antiguo"));
+    publicar(evento(31, 1, "Testigo"));
+    await().until(() -> "Testigo".equals(nombres(31)));
+    assertThat(nombres(30)).isEqualTo("Reciente");
+  }
+
+  @Test
+  @DisplayName("Un mensaje inválido pasa a la cola de descartes y no detiene a los siguientes")
+  void descarte() {
+    rabbit.send(Topologia.INTERCAMBIO, Topologia.CUENTA_ACTUALIZADA, MessageBuilder.withBody("esto no es un evento".getBytes(StandardCharsets.UTF_8)).build());
+    publicar(evento(40, 1, "Siguiente"));
+    await().atMost(Duration.ofSeconds(15)).until(() -> "Siguiente".equals(nombres(40)));
+    Message m = rabbit.receive(Topologia.COLA_AVISOS + Topologia.DESCARTES, 5000);
+    assertThat(m).isNotNull();
+    assertThat(new String(m.getBody(), StandardCharsets.UTF_8)).isEqualTo("esto no es un evento");
+  }
+
+  private ObjectNode evento(int id, long secuencia, String nombres) {
+    ObjectNode e = (ObjectNode) json.readTree(Contratos.leer("eventos/cuenta.actualizada.v1.json"));
+    e.put("idEvento", UUID.randomUUID().toString()).put("secuencia", secuencia);
+    ((ObjectNode) e.get("datos")).put("idUsuario", id).put("nombres", nombres);
+    return e;
+  }
+
+  private void publicar(ObjectNode e) {
+    rabbit.send(Topologia.INTERCAMBIO, Topologia.CUENTA_ACTUALIZADA, MessageBuilder.withBody(e.toString().getBytes(StandardCharsets.UTF_8)).build());
+  }
+
+  private String nombres(int id) {
+    return jdbc.sql("SELECT nombres FROM seguridad.usuario WHERE id_usuario = :id").param("id", id).query(String.class).optional().orElse(null);
+  }
+}
