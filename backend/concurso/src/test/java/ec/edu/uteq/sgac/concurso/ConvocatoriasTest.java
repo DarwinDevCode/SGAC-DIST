@@ -6,7 +6,10 @@ import ec.edu.uteq.sgac.comun.pruebas.LlavesDePrueba;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -72,6 +75,47 @@ class ConvocatoriasTest extends PruebaDeConcurso {
     assertThat(r.error("ofertas[1].idAsignatura")).startsWith("No tiene docente responsable");
     assertThat(r.error("ofertas[0].idAsignatura")).isEmpty();
     assertThat(obtener(RUTA + "/" + id, token).cuerpo().get("ofertas")).as("no se guarda nada si falta algo").isEmpty();
+  }
+
+  @Test
+  @DisplayName("RN-01: la inscripción no empieza antes de publicar y dura los días laborables del reglamento")
+  void plazoDeInscripcion() {
+    LocalDate lunes = HOY.plusMonths(2).with(TemporalAdjusters.next(DayOfWeek.MONDAY));
+    LocalDate viernes = lunes.plusDays(4);
+    LocalDate siguiente = lunes.plusDays(7);
+    String fin = "inscripcionHasta";
+    assertThat(comprobar(HOY.minusDays(1), cierre(HOY.minusDays(1))).error("inscripcionDesde")).isEqualTo("La inscripción no puede empezar antes de publicar la convocatoria.");
+    assertThat(comprobar(HOY, cierre(HOY)).estado()).as("puede empezar el día en que se publica").isEqualTo(204);
+
+    String esperado = "La inscripción debe durar 5 días laborables: con este inicio termina el %s.";
+    assertThat(comprobar(lunes, viernes).estado()).isEqualTo(204);
+    assertThat(comprobar(lunes, viernes.minusDays(1)).error(fin)).as("plazo corto").isEqualTo(esperado.formatted(fecha(viernes)));
+    assertThat(comprobar(lunes, siguiente).error(fin)).as("plazo largo").isEqualTo(esperado.formatted(fecha(viernes)));
+
+    int feriado = PROPIETARIO.sql("INSERT INTO normativa.dia_no_laborable (fecha_inicio, fecha_fin, tipo, descripcion) VALUES (:dia, :dia, 'FERIADO', 'Feriado de prueba') RETURNING id_dia")
+        .param("dia", lunes.plusDays(2)).query(Integer.class).single();
+    try {
+      assertThat(comprobar(lunes, viernes).error(fin)).as("el feriado no cuenta").isEqualTo(esperado.formatted(fecha(siguiente)));
+      assertThat(comprobar(lunes, siguiente).estado()).as("con un feriado termina un día laborable después").isEqualTo(204);
+    } finally {
+      PROPIETARIO.sql("DELETE FROM normativa.dia_no_laborable WHERE id_dia = :id").param("id", feriado).update();
+    }
+
+    var b = borradorCompleto(token, periodo, asignatura);
+    String ruta = RUTA + "/" + b.get("id").asInt();
+    var corta = con(con(edicion(periodo, asignatura), fin, HOY.toString()), "revision", b.get("revision").asInt());
+    assertThat(enviar(ruta + "/publicacion", token, corta).error(fin)).startsWith("La inscripción debe durar 5 días laborables");
+    assertThat(obtener(ruta, token).cuerpo().get("etapa").asString()).isEqualTo("BORRADOR");
+    assertThat(cambiar(ruta, token, corta).estado()).as("en el borrador se puede guardar").isEqualTo(200);
+  }
+
+  private Respuesta comprobar(LocalDate desde, LocalDate hasta) {
+    var d = con(con(con(edicion(periodo, asignatura), "inscripcionDesde", desde.toString()), "inscripcionHasta", hasta.toString()), "oposicionPrevista", hasta.plusDays(10).toString());
+    return enviar(RUTA + "/comprobacion?conBases=true", token, d);
+  }
+
+  private static String fecha(LocalDate d) {
+    return d.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
   }
 
   @Test
@@ -206,18 +250,10 @@ class ConvocatoriasTest extends PruebaDeConcurso {
   @Test
   @DisplayName("El cierre propuesto cuenta los días laborables del reglamento y omite los días no laborables")
   void cierrePropuesto() {
-    int plazo = PROPIETARIO.sql("SELECT dias_inscripcion FROM normativa.version_normativa WHERE id_version = 1").query(Integer.class).single();
     LocalDate lunes = LocalDate.of(2031, 3, 3);
     PROPIETARIO.sql("INSERT INTO normativa.dia_no_laborable (fecha_inicio, fecha_fin, tipo, descripcion) VALUES ('2031-03-04', '2031-03-05', 'FERIADO', 'Feriado de prueba')").update();
     var r = obtener(RUTA + "/cierre-propuesto?desde=" + lunes, token).cuerpo();
-    int contados = 0;
-    LocalDate esperado = lunes.minusDays(1);
-    while (contados < plazo) {
-      esperado = esperado.plusDays(1);
-      boolean feriado = esperado.equals(LocalDate.of(2031, 3, 4)) || esperado.equals(LocalDate.of(2031, 3, 5));
-      if (esperado.getDayOfWeek().getValue() < 6 && !feriado) contados++;
-    }
-    assertThat(r.get("hasta").asString()).isEqualTo(esperado.toString());
+    assertThat(r.get("hasta").asString()).as("5 días laborables sin contar el 4 y el 5").isEqualTo("2031-03-11").isEqualTo(cierre(lunes).toString());
     assertThat(r.get("noLaborables").get(0).get("descripcion").asString()).isEqualTo("Feriado de prueba");
   }
 

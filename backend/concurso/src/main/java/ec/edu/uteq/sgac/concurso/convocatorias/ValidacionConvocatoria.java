@@ -1,11 +1,13 @@
 package ec.edu.uteq.sgac.concurso.convocatorias;
 
 import ec.edu.uteq.sgac.comun.errores.Errores;
+import ec.edu.uteq.sgac.concurso.normativa.DiasLaborables;
 import ec.edu.uteq.sgac.concurso.normativa.Versiones.Modalidad;
 import ec.edu.uteq.sgac.concurso.normativa.Versiones.Version;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -21,11 +23,14 @@ import org.springframework.stereotype.Component;
 @Component
 class ValidacionConvocatoria {
   private static final ZoneId ZONA = ZoneId.of("America/Guayaquil");
+  private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
   private final JdbcClient jdbc;
+  private final DiasLaborables dias;
 
-  ValidacionConvocatoria(JdbcClient jdbc) {
+  ValidacionConvocatoria(JdbcClient jdbc, DiasLaborables dias) {
     this.jdbc = jdbc;
+    this.dias = dias;
   }
 
   /** Debe llamarse dentro de la transacción que guarda: bloquea las asignaturas para que su carrera no cambie mientras tanto. */
@@ -36,6 +41,7 @@ class ValidacionConvocatoria {
         .si(alPublicar && d.ofertas().isEmpty(), "ofertas", "Agrega al menos una asignatura.");
     ofertas(e, d, idCarrera, version, alPublicar);
     fechas(e, d, alPublicar);
+    if (alPublicar) plazo(e, d.inscripcionDesde(), d.inscripcionHasta(), version.diasInscripcion());
     calendario(e, d.calendario());
     e.si(alPublicar && !tieneBases, "bases", "Adjunta las bases del concurso.");
     e.lanzar();
@@ -84,8 +90,15 @@ class ValidacionConvocatoria {
         .si(alPublicar && hasta == null, "inscripcionHasta", "Indica el fin de la inscripción.")
         .si(alPublicar && oposicion == null, "oposicionPrevista", "Indica la fecha prevista de la oposición.")
         .si(desde != null && hasta != null && hasta.isBefore(desde), "inscripcionHasta", "El fin no puede ser anterior al inicio.")
-        .si(alPublicar && hasta != null && hasta.isBefore(LocalDate.now(ZONA)), "inscripcionHasta", "La fecha ya pasó: nadie podría inscribirse.")
         .si(oposicion != null && hasta != null && !oposicion.isAfter(hasta), "oposicionPrevista", "La oposición debe ser posterior al fin de la inscripción.");
+  }
+
+  /** La inscripción empieza al publicar o después y dura los días laborables que fija el reglamento (RN-01). */
+  private void plazo(Errores e, LocalDate desde, LocalDate hasta, int duracion) {
+    if (desde == null) return;
+    e.si(desde.isBefore(LocalDate.now(ZONA)), "inscripcionDesde", "La inscripción no puede empezar antes de publicar la convocatoria.");
+    if (hasta == null || hasta.isBefore(desde) || dias.entre(desde, hasta) == duracion) return;
+    e.si(true, "inscripcionHasta", "La inscripción debe durar %d días laborables: con este inicio termina el %s.".formatted(duracion, FECHA.format(dias.cierre(desde, duracion).hasta())));
   }
 
   private static void calendario(Errores e, List<EdicionConvocatoria.Actividad> calendario) {

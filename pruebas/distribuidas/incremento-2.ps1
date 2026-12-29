@@ -5,7 +5,7 @@ $creadas = New-Object Collections.Generic.List[int]
 $hoy = Get-Date
 
 function Get-Edicion([int]$Revision, [int]$Periodo, [int]$Asignatura, [int]$Modalidad) {
-  @{ tipo = 'EXTRAORDINARIA'; idPeriodo = $Periodo; inscripcionDesde = $hoy.ToString('yyyy-MM-dd'); inscripcionHasta = $hoy.AddDays(7).ToString('yyyy-MM-dd')
+  @{ tipo = 'EXTRAORDINARIA'; idPeriodo = $Periodo; inscripcionDesde = $hoy.ToString('yyyy-MM-dd'); inscripcionHasta = $cierre
      oposicionPrevista = $hoy.AddDays(20).ToString('yyyy-MM-dd'); calendario = @(); revision = $Revision
      ofertas = @(@{ idAsignatura = $Asignatura; idModalidad = $Modalidad; horasSemanales = 5; cupos = 1 }) }
 }
@@ -40,6 +40,7 @@ try {
   $opciones = (Invoke-Api GET '/api/v1/convocatorias/opciones').Cuerpo
   $periodo = ($opciones.periodos | Where-Object { $_.vigente }).id
   $modalidad = $opciones.version.modalidades[0].id
+  $cierre = (Invoke-Api GET "/api/v1/convocatorias/cierre-propuesto?desde=$($hoy.ToString('yyyy-MM-dd'))").Cuerpo.hasta
   function New-Borrador {
     $script:token = $coordinador
     $r = Invoke-Api POST '/api/v1/convocatorias' (Get-Edicion 0 $periodo $asignatura.id $modalidad)

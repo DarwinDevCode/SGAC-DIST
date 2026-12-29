@@ -130,11 +130,23 @@ public abstract class PruebaDeConcurso {
     return new HashMap<>(Map.of("idAsignatura", asignatura, "idModalidad", modalidad("Docencia"), "horasSemanales", 5, "cupos", 1));
   }
 
+  /** Último día de una inscripción que empieza en esa fecha. Se cuenta aparte del servicio, para poder comprobarlo. */
+  protected static LocalDate cierre(LocalDate desde) {
+    int plazo = PROPIETARIO.sql("SELECT dias_inscripcion FROM normativa.version_normativa WHERE id_version = 1").query(Integer.class).single();
+    LocalDate dia = desde.minusDays(1);
+    for (int contados = 0; contados < plazo; ) {
+      dia = dia.plusDays(1);
+      boolean feriado = PROPIETARIO.sql("SELECT EXISTS (SELECT 1 FROM normativa.dia_no_laborable WHERE :dia::date BETWEEN fecha_inicio AND fecha_fin)").param("dia", dia).query(Boolean.class).single();
+      if (dia.getDayOfWeek().getValue() < 6 && !feriado) contados++;
+    }
+    return dia;
+  }
+
   /** Edición con todo lo necesario para publicar, salvo las bases. */
   protected static Map<String, Object> edicion(int periodo, int... asignaturas) {
     List<Map<String, Object>> ofertas = new ArrayList<>();
     for (int a : asignaturas) ofertas.add(oferta(a));
-    return new HashMap<>(Map.of("tipo", "ORDINARIA", "idPeriodo", periodo, "inscripcionDesde", HOY.toString(), "inscripcionHasta", HOY.plusDays(7).toString(),
+    return new HashMap<>(Map.of("tipo", "ORDINARIA", "idPeriodo", periodo, "inscripcionDesde", HOY.toString(), "inscripcionHasta", cierre(HOY).toString(),
         "oposicionPrevista", HOY.plusDays(20).toString(), "ofertas", ofertas, "calendario", List.of(), "revision", 0));
   }
 

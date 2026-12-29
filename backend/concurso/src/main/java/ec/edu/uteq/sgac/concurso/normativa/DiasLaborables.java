@@ -39,4 +39,14 @@ public class DiasLaborables {
         .param("desde", desde).param("hasta", hasta).query(DiaNoLaborable.class).list();
     return new Cierre(hasta, cruzados);
   }
+
+  /** Días laborables desde una fecha hasta otra, incluidas las dos. */
+  @Transactional(readOnly = true)
+  public int entre(LocalDate desde, LocalDate hasta) {
+    return jdbc.sql("""
+        SELECT count(*) FROM generate_series(:desde::date, :hasta::date, interval '1 day') dia
+         WHERE extract(isodow FROM dia) < 6
+           AND NOT EXISTS (SELECT 1 FROM normativa.dia_no_laborable n WHERE dia::date BETWEEN n.fecha_inicio AND n.fecha_fin)""")
+        .param("desde", desde).param("hasta", hasta).query(Integer.class).single();
+  }
 }
