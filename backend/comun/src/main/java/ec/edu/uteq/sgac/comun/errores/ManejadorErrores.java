@@ -1,5 +1,6 @@
 package ec.edu.uteq.sgac.comun.errores;
 
+import ec.edu.uteq.sgac.comun.datos.BaseSinCambios;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.slf4j.Logger;
@@ -15,6 +16,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.transaction.CannotCreateTransactionException;
+import org.springframework.transaction.TransactionSystemException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -43,11 +45,20 @@ public class ManejadorErrores extends ResponseEntityExceptionHandler {
     return respuesta(HttpStatus.SERVICE_UNAVAILABLE, "El servicio no está disponible en este momento. Inténtalo en unos minutos.", Map.of());
   }
 
+  @ExceptionHandler(TransactionSystemException.class)
+  ResponseEntity<ProblemDetail> transaccion(TransactionSystemException e) {
+    return BaseSinCambios.pasajero(e) ? sinBase(e) : inesperado(e);
+  }
+
   /** Las reglas que protege la base llegan aquí si el servicio no las detectó antes, por ejemplo con dos solicitudes simultáneas. */
   @ExceptionHandler(DataAccessException.class)
   ResponseEntity<ProblemDetail> base(DataAccessException e) {
     if (e instanceof CannotAcquireLockException) {
       return respuesta(HttpStatus.CONFLICT, "Otra persona está cambiando este registro. Inténtalo de nuevo.", Map.of());
+    }
+    if (BaseSinCambios.soloConsulta(e)) {
+      REGISTRO.error("La base principal no responde y la réplica no admite cambios");
+      return respuesta(HttpStatus.SERVICE_UNAVAILABLE, "Por ahora solo puedes consultar. Inténtalo de nuevo en unos minutos.", Map.of());
     }
     var regla = ErrorDeBase.de(e);
     if (regla.isPresent()) {

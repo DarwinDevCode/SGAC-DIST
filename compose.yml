@@ -101,6 +101,7 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: ${SGAC_PERFILES:-}
       SGAC_VIGILANCIA: ${SGAC_VIGILANCIA:-60s}
+      SGAC_PERFILES_DE_COMPOSE: ${COMPOSE_PROFILES:-}
       BD_CONCURSO_CLAVE: ${BD_CONCURSO_CLAVE:?Ejecuta infra/preparar.ps1}
       BD_CONCURSO_PROPIETARIO_CLAVE: ${BD_CONCURSO_PROPIETARIO_CLAVE:?Ejecuta infra/preparar.ps1}
       RABBITMQ_USUARIO: ${RABBITMQ_USUARIO:-sgac}
@@ -179,11 +180,44 @@ services:
       USUARIO_SERVICIO: concurso
       CLAVE_SERVICIO: ${BD_CONCURSO_CLAVE:?Ejecuta infra/preparar.ps1}
       TZ: America/Guayaquil
+    # Guarda 512 MB de cambios recientes: la réplica puede detenerse un rato y ponerse al día sola
+    command: ["postgres", "-c", "hba_file=/etc/sgac/pg_hba.conf", "-c", "wal_keep_size=512MB"]
     volumes:
       - datos-concurso:/var/lib/postgresql
+      - ./infra/postgres/pg_hba.conf:/etc/sgac/pg_hba.conf:ro
       - ./infra/postgres/crear-usuario.sh:/docker-entrypoint-initdb.d/crear-usuario.sh:ro
     networks: [datos-concurso]
     healthcheck: *salud-bd
+
+  # Copia que recibe cada cambio de la base del concurso. Se crea con infra\replica.ps1 -Crear
+  bd-concurso-replica:
+    <<: *base
+    profiles: [replica]
+    user: postgres
+    entrypoint: ["sh", "/replica.sh"]
+    command: ["-c", "hba_file=/etc/sgac/pg_hba.conf", "-c", "wal_keep_size=512MB"]
+    environment:
+      POSTGRES_DB: concurso
+      POSTGRES_USER: propietario
+      PGPASSWORD: ${BD_CONCURSO_REPLICA_CLAVE:-}
+      TZ: America/Guayaquil
+    volumes:
+      - datos-concurso-replica:/var/lib/postgresql
+      - ./infra/postgres/replica.sh:/replica.sh:ro
+      - ./infra/postgres/pg_hba.conf:/etc/sgac/pg_hba.conf:ro
+    networks: [datos-concurso]
+    healthcheck: { <<: *salud-bd, start_period: 300s, start_interval: 2s }
+
+  # Solo la usa infra\replica.ps1, con las dos bases detenidas
+  bd-concurso-traspaso:
+    image: postgres:18.7-alpine
+    profiles: [traspaso]
+    entrypoint: ["sh", "/traspaso.sh"]
+    network_mode: none
+    volumes:
+      - datos-concurso:/principal
+      - datos-concurso-replica:/replica
+      - ./infra/postgres/traspaso.sh:/traspaso.sh:ro
 
   bd-ayudantias:
     <<: *base
@@ -261,6 +295,7 @@ networks:
 volumes:
   datos-acceso:
   datos-concurso:
+  datos-concurso-replica:
   archivos-concurso:
   datos-ayudantias:
   datos-avisos:

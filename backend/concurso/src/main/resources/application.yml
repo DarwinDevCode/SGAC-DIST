@@ -2,11 +2,12 @@ spring:
   application.name: concurso
   config.import: classpath:sgac-comun.yml
   datasource:
-    url: jdbc:postgresql://${BD_CONCURSO_HOST:bd-concurso}:5432/concurso
+    # Si la base principal no responde, se conecta a la réplica y solo se puede consultar
+    url: jdbc:postgresql://${BD_CONCURSO_HOST:bd-concurso}:5432,${BD_CONCURSO_REPLICA_HOST:bd-concurso-replica}:5432/concurso?targetServerType=preferPrimary&connectTimeout=2
     username: ${BD_CONCURSO_USUARIO:concurso}
     password: ${BD_CONCURSO_CLAVE}
   flyway:
-    url: ${spring.datasource.url}
+    url: jdbc:postgresql://${BD_CONCURSO_HOST:bd-concurso}:5432/concurso
     user: ${BD_CONCURSO_PROPIETARIO:propietario}
     password: ${BD_CONCURSO_PROPIETARIO_CLAVE}
   rabbitmq:
@@ -33,5 +34,7 @@ sgac:
   concurso:
     # Cada cuánto se comprueban los otros servicios y las colas de descartes
     vigilancia: ${SGAC_VIGILANCIA:60s}
+    # Con el perfil «replica» de Compose también se vigila la réplica
+    perfiles: ${SGAC_PERFILES_DE_COMPOSE:}
     archivos: ${SGAC_ARCHIVOS:/archivos}
     tamano-bases: 5MB

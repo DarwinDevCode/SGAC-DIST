@@ -1,5 +1,6 @@
 package ec.edu.uteq.sgac.comun.datos;
 
+import com.zaxxer.hikari.HikariDataSource;
 import javax.sql.DataSource;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
@@ -16,7 +17,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 public class DatosAutoConfig {
 
   @Bean
-  PlatformTransactionManager transactionManager(DataSource origen) {
+  PlatformTransactionManager transactionManager(HikariDataSource origen) {
     return new TransaccionesAuditadas(origen);
   }
 }

@@ -1,5 +1,6 @@
 package ec.edu.uteq.sgac.comun.eventos;
 
+import ec.edu.uteq.sgac.comun.datos.BaseSinCambios;
 import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
@@ -36,6 +37,7 @@ public class PublicadorSalida {
   private final TrazaActual traza;
   private final String productor;
   private boolean conFalla;
+  private boolean sinBase;
 
   public PublicadorSalida(JdbcClient jdbc, RabbitTemplate rabbit, TransactionTemplate transaccion, JsonMapper json, TrazaActual traza, String productor) {
     this.jdbc = jdbc;
@@ -48,11 +50,18 @@ public class PublicadorSalida {
 
   @Scheduled(fixedDelayString = "${sgac.eventos.intervalo:500ms}")
   public void publicarPendientes() {
-    int enviados;
-    do {
-      Integer n = transaccion.execute(e -> publicarLote());
-      enviados = n == null ? 0 : n;
-    } while (enviados == LOTE);
+    try {
+      int enviados;
+      do {
+        Integer n = transaccion.execute(e -> publicarLote());
+        enviados = n == null ? 0 : n;
+      } while (enviados == LOTE);
+      sinBase = false;
+    } catch (RuntimeException e) {
+      if (!BaseSinCambios.pasajero(e)) throw e;
+      if (!sinBase) REGISTRO.warn("La base no admite cambios; los eventos se publicarán cuando vuelva");
+      sinBase = true;
+    }
   }
 
   private int publicarLote() {

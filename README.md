@@ -59,9 +59,21 @@ infra\republicar.ps1
 
 La copia tiene datos personales; limita quién puede leerla. No incluye `.env`, que se guarda aparte.
 
+## Réplica de la base del concurso
+
+Opcional. Recibe cada cambio al instante: si la base del concurso falla, se puede seguir consultando y casi no se pierden postulaciones.
+
+```powershell
+infra\replica.ps1 -Crear       # una vez; desde entonces arranca con el sistema
+infra\replica.ps1 -Estado
+infra\replica.ps1 -Promover    # si la base no se puede recuperar, la reemplaza por la réplica
+```
+
+En el mismo equipo no protege de la falla del equipo, y un dato borrado por error también se borra en ella. No reemplaza al respaldo.
+
 ## Alertas
 
-Los administradores reciben un aviso cuando un servicio deja de responder o cuando un mensaje entre servicios no se pudo procesar. En el segundo caso, busca la causa en los registros y corrígela:
+Los administradores reciben un aviso cuando un servicio deja de responder, cuando la réplica no recibe los cambios o cuando un mensaje entre servicios no se pudo procesar. En el último caso, busca la causa en los registros y corrígela:
 
 ```powershell
 docker compose exec rabbitmq rabbitmqctl list_queues name messages
@@ -98,7 +110,9 @@ pruebas\distribuidas\incremento-1.ps1       # con el sistema en marcha y datos f
 pruebas\distribuidas\incremento-2.ps1
 pruebas\distribuidas\incremento-3.ps1
 pruebas\distribuidas\incremento-4.ps1
+pruebas\distribuidas\incremento-5.ps1
 pruebas\distribuidas\respaldo.ps1            # en un ambiente aparte: copia, borra y restaura
+pruebas\distribuidas\replica.ps1             # en un ambiente aparte: detiene la base del concurso y promueve la réplica
 ```
 
 `pruebas\carga\carga.ps1` mide las postulaciones con 350 cuentas ficticias en un ambiente aparte, que elimina al terminar. Detén antes el sistema con `docker compose stop`. Los resultados están en [MEDICIONES](docs/desarrollo/MEDICIONES.md).

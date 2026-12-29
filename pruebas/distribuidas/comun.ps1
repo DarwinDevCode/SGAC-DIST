@@ -61,13 +61,14 @@ function Get-Envio([string]$Datos, [int]$Oferta, [int]$Carrera, [int[]]$Tipos, [
 # Convocatorias que creó la prueba, para borrarlas al final
 $creadas = New-Object Collections.Generic.List[int]
 
-# Publica una convocatoria con las primeras asignaturas de la carrera y devuelve su detalle. Usa el token del coordinador
-function New-Convocatoria([int]$Asignaturas = 2) {
+# Publica una convocatoria con las primeras asignaturas de la carrera y devuelve su detalle. Usa el token del coordinador.
+# Una asignatura no puede estar en dos convocatorias del período: $Omitir salta las que ya se usaron
+function New-Convocatoria([int]$Asignaturas = 2, [int]$Omitir = 0) {
   $hoy = (Get-Date).ToString('yyyy-MM-dd')
   $o = (Invoke-Api GET '/api/v1/convocatorias/opciones').Cuerpo
   $c = @{ tipo = 'EXTRAORDINARIA'; idPeriodo = ($o.periodos | Where-Object { $_.vigente }).id; inscripcionDesde = $hoy; revision = 0; calendario = @()
     inscripcionHasta = (Invoke-Api GET "/api/v1/convocatorias/cierre-propuesto?desde=$hoy").Cuerpo.hasta; oposicionPrevista = (Get-Date).AddDays(30).ToString('yyyy-MM-dd')
-    ofertas = @($o.asignaturas | Select-Object -First $Asignaturas | ForEach-Object { @{ idAsignatura = $_.id; idModalidad = $o.version.modalidades[0].id; horasSemanales = 5; cupos = 1 } }) }
+    ofertas = @($o.asignaturas | Select-Object -Skip $Omitir -First $Asignaturas | ForEach-Object { @{ idAsignatura = $_.id; idModalidad = $o.version.modalidades[0].id; horasSemanales = 5; cupos = 1 } }) }
   $r = Invoke-Api POST '/api/v1/convocatorias' $c
   if ($r.Estado -ne 201) { throw "No se pudo crear la convocatoria: $($r.Estado) $($r.Cuerpo.detail)" }
   $creadas.Add($r.Cuerpo.id)

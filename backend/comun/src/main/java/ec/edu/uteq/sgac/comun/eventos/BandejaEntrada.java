@@ -1,5 +1,7 @@
 package ec.edu.uteq.sgac.comun.eventos;
 
+import ec.edu.uteq.sgac.comun.datos.BaseSinCambios;
+import java.time.Duration;
 import java.util.function.Consumer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -10,6 +12,8 @@ import tools.jackson.databind.json.JsonMapper;
 /** Aplica cada evento una sola vez por consumidor, aunque RabbitMQ lo entregue repetido (C-4). */
 public class BandejaEntrada {
   private static final Logger REGISTRO = LoggerFactory.getLogger(BandejaEntrada.class);
+  private static final Duration PAUSA = Duration.ofSeconds(2);
+
   private final JdbcClient jdbc;
   private final TransactionTemplate transaccion;
   private final JsonMapper json;
@@ -26,11 +30,36 @@ public class BandejaEntrada {
     if (sobre.idEvento() == null || sobre.tipo() == null || sobre.datos() == null) {
       throw new IllegalArgumentException("El evento no tiene el sobre esperado");
     }
+    boolean avisado = false;
+    while (true) {
+      try {
+        aplicar(consumidor, sobre, efecto);
+        return;
+      } catch (RuntimeException e) {
+        // Sin base, repetirlo unas pocas veces lo enviaría a los descartes: se espera a que vuelva. Si el servicio se detiene, RabbitMQ lo entrega de nuevo
+        if (!BaseSinCambios.pasajero(e)) throw e;
+        if (!avisado) REGISTRO.warn("La base no admite cambios; el evento {} número {} espera", sobre.tipo(), sobre.secuencia());
+        avisado = true;
+        pausa();
+      }
+    }
+  }
+
+  private void aplicar(String consumidor, SobreEvento sobre, Consumer<SobreEvento> efecto) {
     transaccion.executeWithoutResult(t -> {
       int nuevo = jdbc.sql("INSERT INTO soporte.evento_recibido (consumidor, uid) VALUES (:consumidor, :uid) ON CONFLICT DO NOTHING")
           .param("consumidor", consumidor).param("uid", sobre.idEvento()).update();
       if (nuevo == 1) efecto.accept(sobre);
       REGISTRO.info("Evento {} número {} {}", sobre.tipo(), sobre.secuencia(), nuevo == 1 ? "aplicado" : "repetido: se ignora");
     });
+  }
+
+  private static void pausa() {
+    try {
+      Thread.sleep(PAUSA);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new IllegalStateException("El servicio se detiene", e);
+    }
   }
 }

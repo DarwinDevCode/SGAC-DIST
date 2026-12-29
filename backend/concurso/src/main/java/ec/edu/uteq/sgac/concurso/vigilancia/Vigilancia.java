@@ -1,16 +1,19 @@
 package ec.edu.uteq.sgac.concurso.vigilancia;
 
+import ec.edu.uteq.sgac.comun.datos.BaseSinCambios;
 import ec.edu.uteq.sgac.comun.eventos.BandejaSalida;
 import ec.edu.uteq.sgac.comun.eventos.Topologia;
 import ec.edu.uteq.sgac.concurso.cuentas.Administradores;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.core.AmqpAdmin;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -45,11 +48,13 @@ public class Vigilancia {
   private final RestClient http;
   private final TransactionTemplate transaccion;
   private final Map<String, String> servicios;
+  private final boolean conReplica;
   private final Map<String, Integer> seguidos = new ConcurrentHashMap<>();
 
   Vigilancia(JdbcClient jdbc, BandejaSalida bandeja, Administradores administradores, AmqpAdmin rabbit, RestClient.Builder constructor, PlatformTransactionManager t,
       @Value("${sgac.acceso.url}") String acceso, @Value("${sgac.avisos.url}") String avisos,
-      @Value("${sgac.ayudantias.url}") String ayudantias) {
+      @Value("${sgac.ayudantias.url}") String ayudantias, @Value("${sgac.concurso.perfiles}") Set<String> perfiles) {
+    this.conReplica = perfiles.contains("replica");
     this.jdbc = jdbc;
     this.bandeja = bandeja;
     this.administradores = administradores;
@@ -64,10 +69,21 @@ public class Vigilancia {
   @Scheduled(initialDelayString = "${sgac.concurso.vigilancia}", fixedDelayString = "${sgac.concurso.vigilancia}")
   public void revisar() {
     servicios.forEach((nombre, url) -> comprobar("servicio:" + nombre, "El servicio " + nombre + " no responde", () -> salud(nombre, url)));
+    if (conReplica) comprobar("replica", "La réplica del concurso no está al día", this::replica);
     comprobar("descartes:" + Topologia.COLA_AVISOS, "Hay avisos sin entregar", () -> descartes(Topologia.COLA_AVISOS, "Avisos"));
     comprobar("descartes:" + Topologia.COLA_CONCURSO, "Hay cambios sin aplicar en Concurso", () -> descartes(Topologia.COLA_CONCURSO, "Concurso"));
     comprobar("descartes:" + Topologia.COLA_AYUDANTIAS, "Hay cambios sin aplicar en Ayudantías", () -> descartes(Topologia.COLA_AYUDANTIAS, "Ayudantías"));
     comprobar("descartes:" + Topologia.COLA_DOCUMENTOS, "Hay actas sin generar", () -> descartes(Topologia.COLA_DOCUMENTOS, "Concurso"));
+  }
+
+  /** La réplica solo sirve si recibe los cambios: detenida, nadie lo nota hasta que hace falta. */
+  private String replica() {
+    try {
+      int conectadas = jdbc.sql("SELECT count(*) FROM pg_stat_replication WHERE usename = 'replicador'").query(Integer.class).single();
+      return conectadas > 0 ? null : "La base principal funciona, pero su copia no recibe los cambios. Revisa el contenedor bd-concurso-replica o créala de nuevo con infra\\replica.ps1 -Crear.";
+    } catch (DataAccessException e) {
+      return null;
+    }
   }
 
   private String salud(String nombre, String url) {
@@ -97,7 +113,13 @@ public class Vigilancia {
     }
     if (seguidos.merge(problema, 1, Integer::sum) != FALLOS) return;
     log.error("{}. {}", titulo, fallo);
-    avisar(problema, titulo, fallo);
+    try {
+      avisar(problema, titulo, fallo);
+    } catch (RuntimeException e) {
+      if (!BaseSinCambios.pasajero(e)) throw e;
+      // Sin base no se puede guardar el aviso: se intenta en la siguiente revisión
+      seguidos.put(problema, FALLOS - 1);
+    }
   }
 
   /** Las dos instancias de Concurso vigilan: el bloqueo hace que solo una avise. */
