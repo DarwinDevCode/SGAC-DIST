@@ -13,7 +13,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
-/** CU-20: revisar los documentos de una postulación (RF-014, RNF-019). */
+/** CU-20 y CU-21: revisar los documentos y registrar el aval (RF-014, RF-015, RNF-019). */
 class RevisionTest extends PruebaDePostulaciones {
   private static final String REVISION = "/api/v1/revision/postulaciones";
   private int id;
@@ -84,6 +84,27 @@ class RevisionTest extends PruebaDePostulaciones {
   }
 
   @Test
+  @DisplayName("RF-015: el docente responsable registra su aval y puede corregirlo mientras la postulación siga en revisión")
+  void aval() {
+    String suDocente = LlavesDePrueba.token(docente, "DOCENTE");
+    assertThat(lista(suDocente, "tarea=AVAL").get("contenido").get(0).get("avalFavorable").isNull()).isTrue();
+    assertThat(avalar(suDocente, null, null).error("favorable")).isNotEmpty();
+    assertThat(avalar(suDocente, true, "x".repeat(501)).error("observacion")).isNotEmpty();
+    var r = avalar(suDocente, false, " Aún no domina el tema. ");
+    assertThat(r.estado()).as(r.cuerpo().toString()).isEqualTo(200);
+    assertThat(r.cuerpo().get("aval").get("observacion").asString()).isEqualTo("Aún no domina el tema.");
+    assertThat(r.cuerpo().get("aval").get("docente").asString()).isEqualTo("Ing. Nombre%d Apellido%d".formatted(docente, docente));
+    assertThat(lista(suDocente, "tarea=AVAL").get("total").asInt()).isZero();
+    assertThat(avalar(suDocente, true, "").cuerpo().get("aval").get("favorable").asBoolean()).isTrue();
+    assertThat(obtener(ruta, coordinador).cuerpo().get("aval").get("observacion").isNull()).isTrue();
+
+    assertThat(avalar(LlavesDePrueba.token(docente(), "DOCENTE"), true, null).estado()).as("de otra asignatura").isEqualTo(404);
+    assertThat(avalar(coordinador, true, null).estado()).isEqualTo(403);
+    enviar(RUTA + "/" + id + "/desistimiento", token, new HashMap<>());
+    assertThat(avalar(suDocente, false, null).estado()).isEqualTo(409);
+  }
+
+  @Test
   @DisplayName("RNF-019: el coordinador solo ve las de su carrera y el docente solo las de sus asignaturas; los demás no entran")
   void permisos() {
     String archivo = ruta + "/documentos/" + documentos.getFirst();
@@ -139,6 +160,13 @@ class RevisionTest extends PruebaDePostulaciones {
   @SafeVarargs
   private Respuesta revisar(String quien, Map<String, Object>... revisados) {
     return cambiar(ruta + "/documentos", quien, List.of(revisados));
+  }
+
+  private Respuesta avalar(String quien, Boolean favorable, String observacion) {
+    var d = new HashMap<String, Object>();
+    d.put("favorable", favorable);
+    d.put("observacion", observacion);
+    return cambiar(ruta + "/aval", quien, d);
   }
 
   private JsonNode lista(String quien, String filtro) {

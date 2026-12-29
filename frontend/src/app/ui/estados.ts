@@ -21,6 +21,8 @@ export const ESTADOS: Record<string, DefEstado> = {
   'postulacion.GANADORA': { etiqueta: 'Ganadora', tono: 'exito', icono: 'badge-check' },
   'postulacion.NO_GANADORA': { etiqueta: 'No ganadora', tono: 'neutro', icono: 'circle' },
   'postulacion.DESIERTA': { etiqueta: 'Desierta', tono: 'neutro', icono: 'ban' },
+  'aval.FAVORABLE': { etiqueta: 'Favorable', tono: 'exito', icono: 'circle-check' },
+  'aval.NO_FAVORABLE': { etiqueta: 'No favorable', tono: 'error', icono: 'circle-x' },
   'documento.PENDIENTE': { etiqueta: 'Por revisar', tono: 'neutro', icono: 'clock' },
   'documento.APROBADO': { etiqueta: 'Aprobado', tono: 'exito', icono: 'circle-check' },
   'documento.OBSERVADO': { etiqueta: 'Observado', tono: 'aviso', icono: 'message-square-warning' },

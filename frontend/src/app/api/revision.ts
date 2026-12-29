@@ -5,7 +5,7 @@ import type { ConvocatoriaPorRevisar, DocumentoRevisado, PaginaPorRevisar, Revis
 
 const API = '/api/v1/revision/postulaciones';
 
-/** Postulaciones a cargo del coordinador o del docente que ingresó (CU-20). */
+/** Postulaciones a cargo del coordinador o del docente que ingresó (CU-20, CU-21). */
 @Injectable({ providedIn: 'root' })
 export class ApiRevision {
   private readonly http = inject(HttpClient);
@@ -20,5 +20,8 @@ export class ApiRevision {
 
   revisarDocumentos(id: number, revisados: DocumentoRevisado[]): Observable<RevisionDePostulacion> {
     return this.http.put<RevisionDePostulacion>(`${API}/${id}/documentos`, revisados);
+  }
+  registrarAval(id: number, favorable: boolean, observacion: string): Observable<RevisionDePostulacion> {
+    return this.http.put<RevisionDePostulacion>(`${API}/${id}/aval`, { favorable, observacion });
   }
 }

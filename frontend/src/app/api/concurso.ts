@@ -260,6 +260,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/revision/postulaciones/{id}/aval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["registrarAval"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/revision/postulaciones/{id}/documentos": {
         parameters: {
             query?: never;
@@ -317,6 +333,13 @@ export interface components {
             /** Format: int32 */
             idOferta: number;
             nombre: string;
+        };
+        AvalDelDocente: {
+            docente: string;
+            favorable: boolean;
+            observacion: string | null;
+            /** Format: date-time */
+            registradoEn: string;
         };
         Bases: {
             nombre: string;
@@ -405,6 +428,10 @@ export interface components {
             practicaLaboral: boolean;
             /** Format: int32 */
             semestre: number | null;
+        };
+        DecisionDeAval: {
+            favorable: boolean;
+            observacion: string | null;
         };
         Desistimiento: {
             motivo: string | null;
@@ -566,6 +593,7 @@ export interface components {
         };
         PostulacionPorRevisar: {
             asignatura: string;
+            avalFavorable: boolean | null;
             convocatoria: string;
             /** Format: int32 */
             documentosObservados: number;
@@ -621,6 +649,7 @@ export interface components {
         };
         RevisionDePostulacion: {
             asignatura: string;
+            aval: components["schemas"]["AvalDelDocente"];
             convocatoria: string;
             correo: string;
             declarados: components["schemas"]["DatosDeclarados"];
@@ -637,7 +666,7 @@ export interface components {
             motivoEstado: string | null;
         };
         /** @enum {string} */
-        TareaDeRevision: "DOCUMENTOS";
+        TareaDeRevision: "DOCUMENTOS" | "AVAL";
         /** @enum {string} */
         TipoConvocatoria: "ORDINARIA" | "EXTRAORDINARIA";
         VersionNormativa: {
@@ -1145,6 +1174,32 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RevisionDePostulacion"];
+                };
+            };
+        };
+    };
+    registrarAval: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionDeAval"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

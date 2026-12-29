@@ -59,6 +59,13 @@ class RevisionController {
     return Descarga.de(consulta.documento(id, idDocumento));
   }
 
+  @PutMapping("/{id}/aval")
+  @PreAuthorize("hasRole('DOCENTE')")
+  ConsultaRevision.Detalle registrarAval(@PathVariable int id, @RequestBody Revision.DecisionDeAval decision) {
+    revision.aval(id, decision);
+    return consulta.obtener(id);
+  }
+
   @PutMapping("/{id}/documentos")
   ConsultaRevision.Detalle revisarDocumentos(@PathVariable int id, @RequestBody List<Revision.DocumentoRevisado> revisados) {
     revision.documentos(id, revisados);

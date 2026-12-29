@@ -7,12 +7,13 @@ import { Sesion } from '../../sesion/sesion';
 import { Espera } from '../../ui/espera';
 import { Insignia } from '../../ui/insignia';
 import { textoDeRuta } from '../../ui/parametro';
+import { Aval } from './aval';
 import { DocumentosRevision } from './documentos';
 
-/** Una postulación, vista por quien la revisa. El docente la consulta; el coordinador revisa sus documentos (CU-20). */
+/** Una postulación, vista por quien la revisa. El docente registra su aval; el coordinador revisa los documentos (CU-20, CU-21). */
 @Component({
   selector: 'app-revision-postulacion',
-  imports: [RouterLink, DatePipe, DecimalPipe, Insignia, Espera, DocumentosRevision],
+  imports: [RouterLink, DatePipe, DecimalPipe, Insignia, Espera, DocumentosRevision, Aval],
   template: `
     @if (consulta.datos(); as p) {
       <nav class="migas" aria-label="Ubicación"><a [routerLink]="lista">Postulaciones</a> / <span aria-current="page">{{ p.estudiante }}</span></nav>
@@ -27,6 +28,7 @@ import { DocumentosRevision } from './documentos';
           <app-documentos-revision [postulacion]="p" [editable]="coordina() && p.estado === 'ENVIADA'" (guardada)="consulta.datos.set($event)" />
         </div>
         <div class="pila contenido-max">
+          <app-aval [postulacion]="p" [editable]="!coordina() && p.estado === 'ENVIADA'" (guardada)="consulta.datos.set($event)" />
           <section class="seccion pila" aria-labelledby="t-dec">
             <h2 id="t-dec">Datos declarados</h2>
             <dl class="datos renglones">

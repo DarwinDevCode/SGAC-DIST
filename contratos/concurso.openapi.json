@@ -62,6 +62,25 @@
         "required" : [ "idOferta", "nombre" ],
         "type" : "object"
       },
+      "AvalDelDocente" : {
+        "properties" : {
+          "docente" : {
+            "type" : "string"
+          },
+          "favorable" : {
+            "type" : "boolean"
+          },
+          "observacion" : {
+            "type" : [ "string", "null" ]
+          },
+          "registradoEn" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "docente", "favorable", "observacion", "registradoEn" ],
+        "type" : "object"
+      },
       "Bases" : {
         "properties" : {
           "nombre" : {
@@ -307,6 +326,18 @@
           }
         },
         "required" : [ "calificacion", "documentos", "horasDisponibles", "idCarrera", "idOferta", "porcentajeMalla", "practicaLaboral", "semestre" ],
+        "type" : "object"
+      },
+      "DecisionDeAval" : {
+        "properties" : {
+          "favorable" : {
+            "type" : "boolean"
+          },
+          "observacion" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "favorable", "observacion" ],
         "type" : "object"
       },
       "Desistimiento" : {
@@ -740,6 +771,9 @@
           "asignatura" : {
             "type" : "string"
           },
+          "avalFavorable" : {
+            "type" : [ "boolean", "null" ]
+          },
           "convocatoria" : {
             "type" : "string"
           },
@@ -766,7 +800,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "asignatura", "convocatoria", "documentosObservados", "documentosPorRevisar", "enviadaEn", "estado", "estudiante", "id" ],
+        "required" : [ "asignatura", "avalFavorable", "convocatoria", "documentosObservados", "documentosPorRevisar", "enviadaEn", "estado", "estudiante", "id" ],
         "type" : "object"
       },
       "Requisito" : {
@@ -882,6 +916,10 @@
           "asignatura" : {
             "type" : "string"
           },
+          "aval" : {
+            "$ref" : "#/components/schemas/AvalDelDocente",
+            "type" : "null"
+          },
           "convocatoria" : {
             "type" : "string"
           },
@@ -922,11 +960,11 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "asignatura", "convocatoria", "correo", "declarados", "docente", "documentos", "enviadaEn", "estado", "estudiante", "id", "inscripcionHasta", "motivoEstado" ],
+        "required" : [ "asignatura", "aval", "convocatoria", "correo", "declarados", "docente", "documentos", "enviadaEn", "estado", "estudiante", "id", "inscripcionHasta", "motivoEstado" ],
         "type" : "object"
       },
       "TareaDeRevision" : {
-        "enum" : [ "DOCUMENTOS" ],
+        "enum" : [ "DOCUMENTOS", "AVAL" ],
         "type" : "string"
       },
       "TipoConvocatoria" : {
@@ -1650,6 +1688,43 @@
             "type" : "integer"
           }
         } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RevisionDePostulacion"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Revisión de postulaciones" ]
+      }
+    },
+    "/api/v1/revision/postulaciones/{id}/aval" : {
+      "put" : {
+        "operationId" : "registrarAval",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DecisionDeAval"
+              }
+            }
+          },
+          "required" : true
+        },
         "responses" : {
           "200" : {
             "content" : {

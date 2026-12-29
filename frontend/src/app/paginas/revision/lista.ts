@@ -5,6 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { Consulta } from '../../api/consulta';
 import { ApiRevision } from '../../api/revision';
 import type { EstadoPostulacion, PostulacionPorRevisar, TareaDeRevision } from '../../api/tipos';
+import { Sesion } from '../../sesion/sesion';
 import { Espera } from '../../ui/espera';
 import { defEstado } from '../../ui/estados';
 import { Insignia } from '../../ui/insignia';
@@ -12,7 +13,9 @@ import { Paginacion } from '../../ui/paginacion';
 import { textoDeRuta } from '../../ui/parametro';
 
 const ESTADOS: EstadoPostulacion[] = ['ENVIADA', 'ADMITIDA', 'NO_ADMITIDA', 'DESISTIDA', 'ANULADA'];
-const TAREAS: { id: TareaDeRevision; texto: string }[] = [{ id: 'DOCUMENTOS', texto: 'Documentos por revisar' }];
+const TAREAS: { id: TareaDeRevision; texto: string }[] = [{ id: 'DOCUMENTOS', texto: 'Documentos por revisar' }, { id: 'AVAL', texto: 'Sin aval' }];
+/** Lo que le corresponde a cada rol. */
+const DEL_ROL: Record<string, TareaDeRevision[]> = { COORDINADOR: ['DOCUMENTOS', 'AVAL'], DOCENTE: ['AVAL'] };
 const VACIO = { convocatoria: null, asignatura: null, estado: null, tarea: null, buscar: null, pagina: null };
 
 /**
@@ -51,7 +54,7 @@ const VACIO = { convocatoria: null, asignatura: null, estado: null, tarea: null,
               <div class="tabla-contenedor" [attr.aria-busy]="consulta.cargando()">
                 <table class="tabla tabla-tarjetas">
                   <caption class="sr-only">Postulaciones</caption>
-                  <thead><tr><th scope="col">Estudiante</th><th scope="col">Asignatura</th><th scope="col">Enviada</th><th scope="col">Documentos</th><th scope="col">Estado</th></tr></thead>
+                  <thead><tr><th scope="col">Estudiante</th><th scope="col">Asignatura</th><th scope="col">Enviada</th><th scope="col">Documentos</th><th scope="col">Aval</th><th scope="col">Estado</th></tr></thead>
                   <tbody>
                     @for (p of d.contenido; track p.id) {
                       <tr class="clicable" (click)="abrir(p)">
@@ -59,6 +62,7 @@ const VACIO = { convocatoria: null, asignatura: null, estado: null, tarea: null,
                         <td data-etiqueta="Asignatura"><div>{{ p.asignatura }}<span class="sub">{{ p.convocatoria }}</span></div></td>
                         <td data-etiqueta="Enviada">{{ p.enviadaEn | date: 'dd/MM/yyyy' : '-0500' }}</td>
                         <td data-etiqueta="Documentos">{{ documentos(p) }}</td>
+                        <td data-etiqueta="Aval">{{ p.avalFavorable === null ? 'Sin aval' : p.avalFavorable ? 'Favorable' : 'No favorable' }}</td>
                         <td data-etiqueta="Estado"><app-insignia [clave]="'postulacion.' + p.estado" /></td>
                       </tr>
                     }
@@ -86,7 +90,8 @@ export class PorRevisar {
   private readonly api = inject(ApiRevision);
   private readonly router = inject(Router);
   protected readonly estados = ESTADOS;
-  protected readonly tareas = TAREAS;
+  private readonly rol = inject(Sesion).rol()?.rol ?? '';
+  protected readonly tareas = TAREAS.filter((t) => DEL_ROL[this.rol]?.includes(t.id));
   protected readonly texto = signal('');
   protected readonly ruta = signal(this.router.url.split('?')[0]).asReadonly();
   protected readonly convocatorias = new Consulta(() => this.api.convocatorias());

@@ -13,6 +13,7 @@ const POSTULACION: RevisionDePostulacion = {
   id: 90, estado: 'ENVIADA', motivoEstado: null, enviadaEn: '2026-12-29T03:30:00Z', estudiante: 'Carlos Andrade', correo: 'c@uteq.edu.ec', convocatoria: 'Ordinaria',
   inscripcionHasta: '2027-01-05', asignatura: 'Base de Datos I', docente: null,
   declarados: { carrera: 'Software', semestre: 6, porcentajeMalla: 62.5, calificacion: 9.35, horasDisponibles: 8, practicaLaboral: false },
+  aval: null,
   documentos: [
     { id: 3, tipo: 'Horario de clases', nombre: 'horario.pdf', tamano: 2048, estado: 'PENDIENTE', observacion: null, revisor: null, revisadoEn: null },
     { id: 4, tipo: 'Récord académico', nombre: 'record.pdf', tamano: 2048, estado: 'APROBADO', observacion: null, revisor: 'Ing. Jorge Salazar', revisadoEn: '2026-12-29T03:30:00Z' },
@@ -58,10 +59,26 @@ describe('RevisionPostulacion', () => {
     expect(guardar().disabled).toBe(true);
   });
 
+  it('el docente registra su aval después de elegir una decisión', async () => {
+    await abrir('DOCENTE');
+    const boton = () => html().querySelector<HTMLButtonElement>('app-aval .btn-primario')!;
+    boton().click();
+    await turno();
+    expect(html().querySelector('app-aval .error-campo')!.textContent).toBe('Elige una decisión.');
+    html().querySelectorAll<HTMLInputElement>('app-aval input[type=radio]')[1].click();
+    await turno();
+    boton().click();
+    const envio = servidor.expectOne(`${RUTA}/aval`);
+    expect(envio.request.body).toEqual({ favorable: false, observacion: '' });
+    envio.flush({ ...POSTULACION, aval: { favorable: false, observacion: null, docente: 'Ing. Laura Paredes', registradoEn: '2026-12-29T03:30:00Z' } });
+    await turno();
+    expect(html().querySelector('app-aval')!.textContent).toContain('No favorable');
+  });
+
   it('el docente consulta los documentos y no puede revisarlos', async () => {
     await abrir('DOCENTE');
     expect(html().querySelectorAll('.lista > li')).toHaveLength(2);
-    expect(html().querySelector('input[type=radio]')).toBeNull();
+    expect(html().querySelector('app-documentos-revision input[type=radio]')).toBeNull();
     expect(guardar()).toBeNull();
   });
 });

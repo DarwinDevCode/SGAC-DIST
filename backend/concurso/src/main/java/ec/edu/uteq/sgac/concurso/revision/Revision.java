@@ -18,7 +18,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Revisión de una postulación enviada (CU-20; RF-014). */
+/** Revisión de una postulación enviada (CU-20, CU-21; RF-014, RF-015). */
 @Service
 public class Revision {
   private static final int TEXTO_MAXIMO = 500;
@@ -26,6 +26,9 @@ public class Revision {
   /** @param observacion obligatoria si el documento se observa */
   @Schema(name = "DocumentoRevisado")
   public record DocumentoRevisado(int id, EstadoDocumento estado, @Schema(nullable = true) String observacion) {}
+
+  @Schema(name = "DecisionDeAval")
+  public record DecisionDeAval(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) Boolean favorable, @Schema(nullable = true) String observacion) {}
 
   private record Postulacion(int id, Estado estado, int idEstudiante, String asignatura, String convocatoria) {}
 
@@ -71,6 +74,24 @@ public class Revision {
       bandeja.registrar(Topologia.DOCUMENTO_OBSERVADO, "seleccion.postulacion", id,
           new DocumentoObservado(id, p.asignatura(), p.convocatoria(), observados, List.of(p.idEstudiante())));
     }
+  }
+
+  /** El docente puede cambiarlo mientras la postulación siga en revisión. La auditoría conserva cada decisión (RNF-003). */
+  @Transactional
+  public void aval(int id, DecisionDeAval d) {
+    bloquear(id);
+    String observacion = textoOpcional(d.observacion());
+    new Errores().si(d.favorable() == null, "favorable", "Elige una decisión.")
+        .si(observacion != null && observacion.length() > TEXTO_MAXIMO, "observacion", "Usa hasta 500 caracteres.").lanzar();
+    jdbc.sql("""
+        INSERT INTO seleccion.aval_docente AS a (id_postulacion, id_docente, favorable, observacion) VALUES (:id, :docente, :favorable, :observacion)
+        ON CONFLICT (id_postulacion) DO UPDATE SET id_docente = excluded.id_docente, favorable = excluded.favorable, observacion = excluded.observacion, registrado_en = now()
+         WHERE (a.id_docente, a.favorable, a.observacion) IS DISTINCT FROM (excluded.id_docente, excluded.favorable, excluded.observacion)""")
+        .param("id", id).param("docente", UsuarioActual.obligatorio().id()).param("favorable", d.favorable()).param("observacion", observacion).update();
+  }
+
+  private static String textoOpcional(String t) {
+    return t == null || t.isBlank() ? null : t.strip();
   }
 
   /** El bloqueo impide que el estudiante desista o reemplace un documento mientras se guarda la revisión. */

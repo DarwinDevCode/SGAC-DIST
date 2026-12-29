@@ -26,10 +26,11 @@ public class ConsultaRevision {
 
   /** Lo que falta hacer con una postulación enviada. */
   @Schema(name = "TareaDeRevision", enumAsRef = true)
-  public enum Tarea { DOCUMENTOS }
+  public enum Tarea { DOCUMENTOS, AVAL }
 
   @Schema(name = "PostulacionPorRevisar")
-  public record Resumen(int id, String estudiante, String asignatura, String convocatoria, Estado estado, OffsetDateTime enviadaEn, int documentosPorRevisar, int documentosObservados) {}
+  public record Resumen(int id, String estudiante, String asignatura, String convocatoria, Estado estado, OffsetDateTime enviadaEn, int documentosPorRevisar, int documentosObservados,
+      @Schema(nullable = true) Boolean avalFavorable) {}
 
   @Schema(name = "ConvocatoriaPorRevisar")
   public record Convocatoria(int id, String nombre, List<Asignatura> asignaturas) {}
@@ -40,7 +41,11 @@ public class ConsultaRevision {
   /** Los datos académicos son declarados: nadie los ha comprobado en el SGA (RN-19). */
   @Schema(name = "RevisionDePostulacion")
   public record Detalle(int id, Estado estado, @Schema(nullable = true) String motivoEstado, OffsetDateTime enviadaEn, String estudiante, String correo, String convocatoria,
-      LocalDate inscripcionHasta, String asignatura, @Schema(nullable = true) String docente, Declarados declarados, List<Documento> documentos) {}
+      LocalDate inscripcionHasta, String asignatura, @Schema(nullable = true) String docente, Declarados declarados, List<Documento> documentos,
+      @Schema(nullable = true) Aval aval) {}
+
+  @Schema(name = "AvalDelDocente")
+  public record Aval(boolean favorable, @Schema(nullable = true) String observacion, String docente, OffsetDateTime registradoEn) {}
 
   @Schema(name = "DocumentoPorRevisar")
   public record Documento(int id, String tipo, String nombre, long tamano, EstadoDocumento estado, @Schema(nullable = true) String observacion,
@@ -80,7 +85,8 @@ public class ConsultaRevision {
     var contenido = jdbc.sql("""
         SELECT p.id_postulacion AS id, u.apellidos || ' ' || u.nombres AS estudiante, a.nombre AS asignatura, c.nombre AS convocatoria, p.estado, p.enviada_en,
                (SELECT count(*) FROM seleccion.documento_postulacion d WHERE d.id_postulacion = p.id_postulacion AND d.vigente AND d.estado = 'PENDIENTE') AS documentos_por_revisar,
-               (SELECT count(*) FROM seleccion.documento_postulacion d WHERE d.id_postulacion = p.id_postulacion AND d.vigente AND d.estado = 'OBSERVADO') AS documentos_observados
+               (SELECT count(*) FROM seleccion.documento_postulacion d WHERE d.id_postulacion = p.id_postulacion AND d.vigente AND d.estado = 'OBSERVADO') AS documentos_observados,
+               (SELECT v.favorable FROM seleccion.aval_docente v WHERE v.id_postulacion = p.id_postulacion) AS aval_favorable
         """ + filtro + " ORDER BY c.inscripcion_desde DESC, c.id_convocatoria DESC, p.enviada_en, p.id_postulacion LIMIT :filas OFFSET :desde")
         .params(valores).param("filas", filas).param("desde", (long) numero * filas).query(Resumen.class).list();
     return new Pagina<>(contenido, numero, filas, total);
@@ -113,8 +119,12 @@ public class ConsultaRevision {
           FROM seleccion.documento_postulacion d JOIN normativa.tipo_documento t USING (id_tipo_documento) JOIN soporte.archivo f USING (id_archivo)
           LEFT JOIN seguridad.usuario v ON v.id_usuario = d.id_revisor
          WHERE d.id_postulacion = :id AND d.vigente ORDER BY t.orden, t.nombre""").param("id", id).query(Documento.class).list();
+    var aval = jdbc.sql("""
+        SELECT v.favorable, v.observacion, concat_ws(' ', u.titulo, u.nombres, u.apellidos) AS docente, v.registrado_en
+          FROM seleccion.aval_docente v JOIN seguridad.usuario u ON u.id_usuario = v.id_docente WHERE v.id_postulacion = :id""")
+        .param("id", id).query(Aval.class).optional().orElse(null);
     return new Detalle(f.id(), f.estado(), f.motivoEstado(), f.enviadaEn(), f.estudiante(), f.correo(), f.convocatoria(), f.inscripcionHasta(), f.asignatura(), f.docente(),
-        new Declarados(f.carrera(), f.semestre(), f.porcentajeMalla(), f.calificacion(), f.horasDisponibles(), f.practicaLaboral()), documentos);
+        new Declarados(f.carrera(), f.semestre(), f.porcentajeMalla(), f.calificacion(), f.horasDisponibles(), f.practicaLaboral()), documentos, aval);
   }
 
   @Transactional(readOnly = true)
@@ -127,6 +137,7 @@ public class ConsultaRevision {
   private static String condicion(Tarea t) {
     return switch (t) {
       case DOCUMENTOS -> "EXISTS (SELECT 1 FROM seleccion.documento_postulacion d WHERE d.id_postulacion = p.id_postulacion AND d.vigente AND d.estado = 'PENDIENTE')";
+      case AVAL -> "NOT EXISTS (SELECT 1 FROM seleccion.aval_docente v WHERE v.id_postulacion = p.id_postulacion)";
     };
   }
 
