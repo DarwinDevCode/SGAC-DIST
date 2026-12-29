@@ -12,14 +12,16 @@ import tools.jackson.databind.JsonNode;
 /** Un concurso con su comisión de tres integrantes. Las postulaciones llegan admitidas sin repetir la revisión, que ya tiene sus pruebas. */
 abstract class PruebaDeSeleccion extends PruebaDePostulaciones {
   protected static final String SELECCION = "/api/v1/seleccion";
-  protected static final int MERITOS = componente("UNICA");
-  protected static final int OPOSICION = componente("PROMEDIO");
+  protected int meritos;
+  protected int oposicion;
   /** Presidente, integrante y secretario. */
   protected final List<String> comision = new ArrayList<>();
   protected final List<Integer> personas = new ArrayList<>();
 
   @BeforeEach
   void comision() {
+    meritos = componente("UNICA");
+    oposicion = componente("PROMEDIO");
     String ruta = "/api/v1/convocatorias/" + convocatoria + "/comision";
     List<Map<String, Object>> integrantes = new ArrayList<>();
     obtener(ruta, coordinador).cuerpo().get("cargos").forEach(c -> {
@@ -65,13 +67,13 @@ abstract class PruebaDeSeleccion extends PruebaDePostulaciones {
   }
 
   protected Respuesta calificarMeritos(String quien, int id, String nota, String... promedios) {
-    return cambiar(SELECCION + "/postulaciones/" + id + "/calificaciones/" + MERITOS, quien, List.of(rubroCon(rubro(MERITOS, "a"), dato(nota)),
-        rubroCon(rubro(MERITOS, "b"), List.of(promedios).stream().map(PruebaDeSeleccion::dato).toArray())));
+    return cambiar(SELECCION + "/postulaciones/" + id + "/calificaciones/" + meritos, quien, List.of(rubroCon(rubro(meritos, "a"), dato(nota)),
+        rubroCon(rubro(meritos, "b"), List.of(promedios).stream().map(PruebaDeSeleccion::dato).toArray())));
   }
 
   protected Respuesta calificarOposicion(String quien, int id, String material, String exposicion, String respuestas) {
-    return cambiar(SELECCION + "/postulaciones/" + id + "/calificaciones/" + OPOSICION, quien,
-        List.of(rubroCon(rubro(OPOSICION, "a"), dato(material)), rubroCon(rubro(OPOSICION, "b"), dato(exposicion)), rubroCon(rubro(OPOSICION, "c"), dato(respuestas))));
+    return cambiar(SELECCION + "/postulaciones/" + id + "/calificaciones/" + oposicion, quien,
+        List.of(rubroCon(rubro(oposicion, "a"), dato(material)), rubroCon(rubro(oposicion, "b"), dato(exposicion)), rubroCon(rubro(oposicion, "c"), dato(respuestas))));
   }
 
   protected static JsonNode componente(JsonNode evaluacion, int id) {

@@ -33,6 +33,14 @@ public class CambioDeEstado {
         .param("motivo", motivo).param("ofertas", ofertas).query(Integer.class).list().stream().distinct().sorted().toList();
   }
 
+  /** Al cerrar la calificación. No deja evento: el estudiante conoce el resultado cuando se publica (RF-026). */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void consolidar(int id, Estado resultado) {
+    for (Estado e : List.of(Estado.CALIFICADA, resultado)) {
+      jdbc.sql("UPDATE seleccion.postulacion SET estado = :estado, revision = revision + 1 WHERE id_postulacion = :id").param("estado", e.name()).param("id", id).update();
+    }
+  }
+
   /** Quien llama ya bloqueó la postulación y comprobó que el cambio procede. */
   @Transactional(propagation = Propagation.MANDATORY)
   public void registrar(int id, Estado estado, String motivo) {

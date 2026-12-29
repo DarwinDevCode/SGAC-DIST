@@ -8,7 +8,9 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -57,6 +59,10 @@ public class ConsultaPostulaciones {
   private record Fila(int id, Estado estado, String motivoEstado, OffsetDateTime enviadaEn, int idConvocatoria, String convocatoria, LocalDate inscripcionHasta,
       String asignatura, String docente, String carrera, int semestre, BigDecimal porcentajeMalla, BigDecimal calificacion, BigDecimal horasDisponibles, boolean practicaLaboral, boolean puedeDesistir, int minutosExposicion, int minutosPreguntas) {}
 
+  /** Hasta la publicación, el estudiante solo sabe que ya fue calificado (RF-026). */
+  private static final String ESTADO_VISIBLE = "CASE WHEN p.estado IN ('GANADORA', 'NO_GANADORA', 'DESIERTA') AND c.estado <> 'RESULTADOS_PUBLICADOS' THEN 'CALIFICADA' ELSE p.estado END AS estado";
+  private static final Set<Estado> RESULTADOS = EnumSet.of(Estado.GANADORA, Estado.NO_GANADORA, Estado.DESIERTA);
+
   private final JdbcClient jdbc;
   private final Archivos archivos;
 
@@ -72,10 +78,10 @@ public class ConsultaPostulaciones {
     int estudiante = UsuarioActual.obligatorio().id();
     long total = jdbc.sql("SELECT count(*) FROM seleccion.postulacion WHERE id_estudiante = :id").param("id", estudiante).query(Long.class).single();
     var contenido = jdbc.sql("""
-        SELECT p.id_postulacion AS id, a.nombre AS asignatura, c.nombre AS convocatoria, k.nombre AS carrera, p.estado, p.enviada_en
+        SELECT p.id_postulacion AS id, a.nombre AS asignatura, c.nombre AS convocatoria, k.nombre AS carrera, %s, p.enviada_en
           FROM seleccion.postulacion p JOIN seleccion.oferta o USING (id_oferta) JOIN academico.asignatura a USING (id_asignatura)
           JOIN seleccion.convocatoria c USING (id_convocatoria) JOIN academico.carrera k ON k.id_carrera = c.id_carrera
-         WHERE p.id_estudiante = :id ORDER BY p.enviada_en DESC, p.id_postulacion DESC LIMIT :filas OFFSET :desde""")
+         WHERE p.id_estudiante = :id ORDER BY p.enviada_en DESC, p.id_postulacion DESC LIMIT :filas OFFSET :desde""".formatted(ESTADO_VISIBLE))
         .param("id", estudiante).param("filas", filas).param("desde", (long) numero * filas).query(Resumen.class).list();
     return new Pagina<>(contenido, numero, filas, total);
   }
@@ -83,7 +89,7 @@ public class ConsultaPostulaciones {
   @Transactional(readOnly = true)
   public Detalle obtener(int id) {
     Fila f = jdbc.sql("""
-        SELECT p.id_postulacion AS id, p.estado, p.motivo_estado, p.enviada_en, c.id_convocatoria, c.nombre AS convocatoria, c.inscripcion_hasta, a.nombre AS asignatura,
+        SELECT p.id_postulacion AS id, %s, p.motivo_estado, p.enviada_en, c.id_convocatoria, c.nombre AS convocatoria, c.inscripcion_hasta, a.nombre AS asignatura,
                (SELECT concat_ws(' ', u.titulo, u.nombres, u.apellidos) FROM academico.responsable_asignatura r JOIN seguridad.usuario u ON u.id_usuario = r.id_docente
                  WHERE r.id_asignatura = o.id_asignatura AND r.id_periodo = c.id_periodo LIMIT 1) AS docente,
                k.nombre AS carrera, p.semestre, p.porcentaje_malla, p.calificacion_asignatura AS calificacion, p.horas_disponibles, p.practica_laboral,
@@ -91,7 +97,7 @@ public class ConsultaPostulaciones {
           FROM seleccion.postulacion p JOIN seleccion.oferta o USING (id_oferta) JOIN academico.asignatura a USING (id_asignatura)
           JOIN seleccion.convocatoria c USING (id_convocatoria) JOIN academico.carrera k ON k.id_carrera = p.id_carrera
           JOIN normativa.version_normativa n USING (id_version)
-         WHERE p.id_postulacion = :id AND p.id_estudiante = :estudiante""")
+         WHERE p.id_postulacion = :id AND p.id_estudiante = :estudiante""".formatted(ESTADO_VISIBLE))
         .param("id", id).param("estudiante", UsuarioActual.obligatorio().id()).query(Fila.class).optional().orElseThrow(ConsultaPostulaciones::noExiste);
     var documentos = jdbc.sql("""
         SELECT d.id_documento, t.nombre, a.nombre_original, a.tamano_bytes, d.estado, d.observacion, t.tamano_max_kb,
@@ -106,7 +112,7 @@ public class ConsultaPostulaciones {
     var historial = jdbc.sql("""
         SELECT valor_nuevo->>'estado' AS estado, ocurrido_en AS fecha FROM soporte.auditoria
          WHERE tabla = 'seleccion.postulacion' AND id_registro = :id::text AND jsonb_exists(valor_nuevo, 'estado') ORDER BY id_auditoria DESC""")
-        .param("id", id).query(Cambio.class).list();
+        .param("id", id).query(Cambio.class).stream().filter(h -> RESULTADOS.contains(f.estado()) || !RESULTADOS.contains(h.estado())).toList();
     var citacion = jdbc.sql("SELECT tema, fecha_hora, lugar FROM seleccion.oposicion WHERE id_postulacion = :id").param("id", id).query(Citacion.class).optional().orElse(null);
     return new Detalle(f.id(), f.estado(), f.motivoEstado(), f.enviadaEn(), f.idConvocatoria(), f.convocatoria(), f.inscripcionHasta(), f.asignatura(), f.docente(),
         new Declarados(f.carrera(), f.semestre(), f.porcentajeMalla(), f.calificacion(), f.horasDisponibles(), f.practicaLaboral()), documentos, historial, f.puedeDesistir(), citacion,

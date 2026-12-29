@@ -243,14 +243,15 @@ public class ConsultaSeleccion {
     return resultado;
   }
 
-  private Map<Integer, Map<Integer, Puntaje>> puntajes(List<Integer> postulaciones) {
+  /** De cada postulación, por componente. */
+  Map<Integer, Map<Integer, Puntaje>> puntajes(List<Integer> postulaciones) {
     if (postulaciones.isEmpty()) return Map.of();
     record Fila(int idPostulacion, int idComponente, BigDecimal puntaje, boolean completa) {}
     return jdbc.sql("SELECT id_postulacion, id_componente, puntaje, completa FROM seleccion.v_puntaje_componente WHERE id_postulacion IN (:ids)").param("ids", postulaciones).query(Fila.class).stream()
         .collect(Collectors.groupingBy(Fila::idPostulacion, Collectors.toMap(Fila::idComponente, f -> new Puntaje(f.idComponente(), f.puntaje(), f.completa()))));
   }
 
-  private static Puntaje puntaje(Map<Integer, Map<Integer, Puntaje>> puntajes, int postulacion, int componente) {
+  static Puntaje puntaje(Map<Integer, Map<Integer, Puntaje>> puntajes, int postulacion, int componente) {
     return puntajes.getOrDefault(postulacion, Map.of()).getOrDefault(componente, new Puntaje(componente, null, false));
   }
 

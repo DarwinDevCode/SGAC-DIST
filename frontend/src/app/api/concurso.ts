@@ -468,6 +468,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/seleccion/ofertas/{id}/cierre": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ordenDeMerito"];
+        put?: never;
+        post: operations["cerrarCalificacion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/seleccion/ofertas/{id}/citaciones": {
         parameters: {
             query?: never;
@@ -644,6 +660,10 @@ export interface components {
             id: number;
             nombre: string;
         };
+        CierreDeAsignatura: {
+            desempates: components["schemas"]["Desempate"][];
+            orden: number[];
+        };
         CierrePropuesto: {
             /** Format: date */
             hasta: string;
@@ -767,6 +787,11 @@ export interface components {
             /** Format: int32 */
             tamanoMaximoKb: number;
         };
+        CriterioDeDesempate: {
+            descripcion: string;
+            /** Format: int32 */
+            id: number;
+        };
         CuposDeOferta: {
             /** Format: int32 */
             cupos: number;
@@ -813,6 +838,12 @@ export interface components {
         DecisionDeAval: {
             favorable: boolean;
             observacion: string | null;
+        };
+        Desempate: {
+            /** Format: int32 */
+            idCriterio: number;
+            /** Format: int32 */
+            idPostulacion: number;
         };
         DesignadoDeComision: {
             /** Format: int32 */
@@ -991,6 +1022,13 @@ export interface components {
             periodos: components["schemas"]["PeriodoDisponible"][];
             version: components["schemas"]["VersionNormativa"];
         };
+        OrdenDeMerito: {
+            criterios: components["schemas"]["CriterioDeDesempate"][];
+            empates: number[][];
+            estado: components["schemas"]["EstadoOferta"];
+            impedimentos: string[];
+            puestos: components["schemas"]["PuestoDeMerito"][];
+        };
         PaginaPostulacionPorCalificar: {
             contenido: components["schemas"]["PostulacionPorCalificar"][];
             /** Format: int32 */
@@ -1082,6 +1120,17 @@ export interface components {
             /** Format: date */
             inscripcionHasta: string;
             motivo: string;
+        };
+        PuestoDeMerito: {
+            criterio: string | null;
+            estudiante: string;
+            /** Format: int32 */
+            idPostulacion: number;
+            /** Format: int32 */
+            posicion: number;
+            puntajes: components["schemas"]["PuntajeDeComponente"][];
+            resultado: components["schemas"]["EstadoPostulacion"];
+            total: number;
         };
         PuntajeDeComponente: {
             completo: boolean;
@@ -2088,6 +2137,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ConcursoDeAsignatura"];
+                };
+            };
+        };
+    };
+    ordenDeMerito: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrdenDeMerito"];
+                };
+            };
+        };
+    };
+    cerrarCalificacion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CierreDeAsignatura"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrdenDeMerito"];
                 };
             };
         };

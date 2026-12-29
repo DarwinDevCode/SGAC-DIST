@@ -105,11 +105,13 @@ public class ConsultaConvocatorias {
   public Detalle obtener(int id) {
     Fila f = visible(id);
     List<Oferta> ofertas = jdbc.sql("""
-        SELECT o.id_oferta AS id, o.id_asignatura, a.codigo, a.nombre AS asignatura, o.id_modalidad, m.nombre AS modalidad, o.horas_semanales, o.cupos, o.estado,
+        SELECT o.id_oferta AS id, o.id_asignatura, a.codigo, a.nombre AS asignatura, o.id_modalidad, m.nombre AS modalidad, o.horas_semanales, o.cupos,
+               CASE WHEN :estudiante AND :etapa <> 'RESULTADOS_PUBLICADOS' AND o.estado IN ('CONSOLIDADA', 'DESIERTA') THEN 'ACTIVA' ELSE o.estado END AS estado,
                (SELECT concat_ws(' ', u.titulo, u.nombres, u.apellidos) FROM academico.responsable_asignatura r JOIN seguridad.usuario u ON u.id_usuario = r.id_docente
                  WHERE r.id_asignatura = o.id_asignatura AND r.id_periodo = :periodo LIMIT 1) AS docente
           FROM seleccion.oferta o JOIN academico.asignatura a USING (id_asignatura) JOIN normativa.modalidad m USING (id_modalidad)
-         WHERE o.id_convocatoria = :id ORDER BY a.nombre, o.id_oferta""").param("id", id).param("periodo", f.idPeriodo()).query(Oferta.class).list();
+         WHERE o.id_convocatoria = :id ORDER BY a.nombre, o.id_oferta""").param("id", id).param("periodo", f.idPeriodo())
+        .param("estudiante", UsuarioActual.obligatorio().rol().equals(Roles.ESTUDIANTE)).param("etapa", f.etapa().name()).query(Oferta.class).list();
     List<Actividad> calendario = jdbc.sql("SELECT nombre, fecha FROM seleccion.actividad_calendario WHERE id_convocatoria = :id ORDER BY fecha, nombre")
         .param("id", id).query(Actividad.class).list();
     List<Modificacion> modificaciones = jdbc.sql("""

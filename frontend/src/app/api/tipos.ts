@@ -56,6 +56,9 @@ export type EvaluacionDePostulacion = ConNulos<Concurso['EvaluacionDePostulacion
 export type EvaluacionDeComponente = Concurso['EvaluacionDeComponente'];
 export type RubroDeEvaluacion = Concurso['RubroDeEvaluacion'];
 export type DocumentoDelPostulante = Concurso['DocumentoDelPostulante'];
+export type OrdenDeMerito = Concurso['OrdenDeMerito'];
+export type PuestoDeMerito = Concurso['PuestoDeMerito'];
+export type CierreDeAsignatura = Concurso['CierreDeAsignatura'];
 export type CitacionDePostulante = ConNulos<Concurso['CitacionDePostulante'], 'fechaHora'>;
 /** El valor puede faltar: el servidor indica en qué rubro. */
 export type DatosDeRubro = Omit<Concurso['DatosDeRubro'], 'datos'> & { datos: ConNulos<Concurso['DatoDeCalificacion'], 'valor'>[] };

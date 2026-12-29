@@ -9,11 +9,12 @@ import { Icono } from '../../ui/icono';
 import { Insignia } from '../../ui/insignia';
 import { Paginacion } from '../../ui/paginacion';
 import { textoDeRuta } from '../../ui/parametro';
+import { Resultado } from './resultado';
 
 /** Concurso de una asignatura: sus postulantes en orden de inscripción y lo que lleva calificado cada uno (CU-24 a CU-27). */
 @Component({
   selector: 'app-concurso',
-  imports: [RouterLink, DatePipe, DecimalPipe, Insignia, Icono, Espera, Paginacion],
+  imports: [RouterLink, DatePipe, DecimalPipe, Insignia, Icono, Espera, Paginacion, Resultado],
   template: `
     @if (consulta.datos(); as o) {
       <nav class="migas" aria-label="Ubicación"><a routerLink="/seleccion">Selección</a> / <span aria-current="page">{{ o.asignatura }}</span></nav>
@@ -53,12 +54,13 @@ import { textoDeRuta } from '../../ui/parametro';
           } @else { <div class="vacio"><p>Aún no hay postulantes admitidos.</p></div> }
         } @else { <app-espera [consulta]="postulaciones" /> }
       </section>
+      <app-resultado class="resultado" [concurso]="o" (cerrada)="actualizar()" />
     } @else if (consulta.estadoError() === 404) {
       <div class="encabezado-vista"><div><h1>Asignatura no disponible</h1></div></div>
       <div class="vacio"><p>No integras la comisión de esta asignatura.</p><a class="btn btn-secundario" routerLink="/seleccion">Ver mis comisiones</a></div>
     } @else { <app-espera [consulta]="consulta" /> }
   `,
-  styles: `.aviso { margin-bottom: var(--e5); }`,
+  styles: `.aviso { margin-bottom: var(--e5); } .resultado { display: block; margin-top: var(--e5); }`,
 })
 export class PaginaConcurso {
   readonly id = input('', { transform: textoDeRuta });
@@ -72,6 +74,8 @@ export class PaginaConcurso {
     effect(() => { if (this.id()) untracked(() => this.consulta.cargar()); });
     effect(() => { this.pagina(); if (this.id()) untracked(() => this.postulaciones.cargar()); });
   }
+
+  protected actualizar(): void { this.consulta.cargar(); this.postulaciones.cargar(); }
 
   protected abrir(p: PostulacionPorCalificar): void { void this.router.navigate(['/seleccion/postulaciones', p.id]); }
 }

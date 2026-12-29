@@ -30,11 +30,13 @@ class SeleccionController {
   private final ConsultaSeleccion consulta;
   private final Calificaciones calificaciones;
   private final Citaciones citaciones;
+  private final Cierre cierre;
 
-  SeleccionController(ConsultaSeleccion consulta, Calificaciones calificaciones, Citaciones citaciones) {
+  SeleccionController(ConsultaSeleccion consulta, Calificaciones calificaciones, Citaciones citaciones, Cierre cierre) {
     this.consulta = consulta;
     this.calificaciones = calificaciones;
     this.citaciones = citaciones;
+    this.cierre = cierre;
   }
 
   @GetMapping
@@ -56,6 +58,17 @@ class SeleccionController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void citar(@PathVariable int id, @RequestBody List<Citaciones.CitacionDePostulante> citas) {
     citaciones.registrar(id, citas);
+  }
+
+  @GetMapping("/ofertas/{id}/cierre")
+  Cierre.Vista ordenDeMerito(@PathVariable int id) {
+    return cierre.consultar(id);
+  }
+
+  @PostMapping("/ofertas/{id}/cierre")
+  Cierre.Vista cerrarCalificacion(@PathVariable int id, @RequestBody Cierre.Pedido pedido) {
+    cierre.cerrar(id, pedido);
+    return cierre.consultar(id);
   }
 
   @GetMapping("/postulaciones/{id}")

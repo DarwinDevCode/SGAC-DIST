@@ -205,6 +205,25 @@
         "required" : [ "id", "nombre" ],
         "type" : "object"
       },
+      "CierreDeAsignatura" : {
+        "properties" : {
+          "desempates" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Desempate"
+            },
+            "type" : "array"
+          },
+          "orden" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "desempates", "orden" ],
+        "type" : "object"
+      },
       "CierrePropuesto" : {
         "properties" : {
           "hasta" : {
@@ -573,6 +592,19 @@
         "required" : [ "formatos", "tamanoMaximoKb" ],
         "type" : "object"
       },
+      "CriterioDeDesempate" : {
+        "properties" : {
+          "descripcion" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "descripcion", "id" ],
+        "type" : "object"
+      },
       "CuposDeOferta" : {
         "properties" : {
           "cupos" : {
@@ -703,6 +735,20 @@
           }
         },
         "required" : [ "favorable", "observacion" ],
+        "type" : "object"
+      },
+      "Desempate" : {
+        "properties" : {
+          "idCriterio" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "idPostulacion" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "idCriterio", "idPostulacion" ],
         "type" : "object"
       },
       "DesignadoDeComision" : {
@@ -1180,6 +1226,43 @@
         "required" : [ "asignaturas", "periodos", "version" ],
         "type" : "object"
       },
+      "OrdenDeMerito" : {
+        "properties" : {
+          "criterios" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CriterioDeDesempate"
+            },
+            "type" : "array"
+          },
+          "empates" : {
+            "items" : {
+              "items" : {
+                "format" : "int32",
+                "type" : "integer"
+              },
+              "type" : "array"
+            },
+            "type" : "array"
+          },
+          "estado" : {
+            "$ref" : "#/components/schemas/EstadoOferta"
+          },
+          "impedimentos" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "puestos" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PuestoDeMerito"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "criterios", "empates", "estado", "impedimentos", "puestos" ],
+        "type" : "object"
+      },
       "PaginaPostulacionPorCalificar" : {
         "properties" : {
           "contenido" : {
@@ -1426,6 +1509,38 @@
           }
         },
         "required" : [ "inscripcionHasta", "motivo" ],
+        "type" : "object"
+      },
+      "PuestoDeMerito" : {
+        "properties" : {
+          "criterio" : {
+            "type" : [ "string", "null" ]
+          },
+          "estudiante" : {
+            "type" : "string"
+          },
+          "idPostulacion" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "posicion" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "puntajes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PuntajeDeComponente"
+            },
+            "type" : "array"
+          },
+          "resultado" : {
+            "$ref" : "#/components/schemas/EstadoPostulacion"
+          },
+          "total" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "criterio", "estudiante", "idPostulacion", "posicion", "puntajes", "resultado", "total" ],
         "type" : "object"
       },
       "PuntajeDeComponente" : {
@@ -3040,6 +3155,68 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ConcursoDeAsignatura"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Selección" ]
+      }
+    },
+    "/api/v1/seleccion/ofertas/{id}/cierre" : {
+      "get" : {
+        "operationId" : "ordenDeMerito",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrdenDeMerito"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Selección" ]
+      },
+      "post" : {
+        "operationId" : "cerrarCalificacion",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CierreDeAsignatura"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrdenDeMerito"
                 }
               }
             },

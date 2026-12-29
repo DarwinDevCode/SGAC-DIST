@@ -50,7 +50,11 @@ public class ManejadorErrores extends ResponseEntityExceptionHandler {
       return respuesta(HttpStatus.CONFLICT, "Otra persona está cambiando este registro. Inténtalo de nuevo.", Map.of());
     }
     var regla = ErrorDeBase.de(e);
-    if (regla.isPresent()) return respuesta(HttpStatus.CONFLICT, regla.get().mensaje(), Map.of());
+    if (regla.isPresent()) {
+      // Solo la primera línea dice qué regla fue; las demás copian la fila, que puede tener datos personales
+      REGISTRO.warn("La base rechazó el cambio: {}", e.getMostSpecificCause().getMessage().lines().findFirst().orElse(""));
+      return respuesta(HttpStatus.CONFLICT, regla.get().mensaje(), Map.of());
+    }
     return inesperado(e);
   }
 
