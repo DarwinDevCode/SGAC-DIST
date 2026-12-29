@@ -26,10 +26,15 @@ public class ConsultaPostulaciones {
   @Schema(name = "ResumenPostulacion")
   public record Resumen(int id, String asignatura, String convocatoria, String carrera, Estado estado, OffsetDateTime enviadaEn) {}
 
-  /** Los datos académicos son declarados: nadie los ha comprobado en el SGA (RN-19). */
+  /**
+   * Los datos académicos son declarados: nadie los ha comprobado en el SGA (RN-19).
+   *
+   * @param puedeDesistir mientras no lo citen a la oposición
+   */
   @Schema(name = "Postulacion")
   public record Detalle(int id, Estado estado, @Schema(nullable = true) String motivoEstado, OffsetDateTime enviadaEn, int idConvocatoria, String convocatoria,
-      LocalDate inscripcionHasta, String asignatura, @Schema(nullable = true) String docente, Declarados declarados, List<Documento> documentos, List<Cambio> historial) {}
+      LocalDate inscripcionHasta, String asignatura, @Schema(nullable = true) String docente, Declarados declarados, List<Documento> documentos, List<Cambio> historial,
+      boolean puedeDesistir) {}
 
   @Schema(name = "DatosDeclarados")
   public record Declarados(String carrera, int semestre, BigDecimal porcentajeMalla, BigDecimal calificacion, BigDecimal horasDisponibles, boolean practicaLaboral) {}
@@ -41,7 +46,7 @@ public class ConsultaPostulaciones {
   public record Cambio(Estado estado, OffsetDateTime fecha) {}
 
   private record Fila(int id, Estado estado, String motivoEstado, OffsetDateTime enviadaEn, int idConvocatoria, String convocatoria, LocalDate inscripcionHasta,
-      String asignatura, String docente, String carrera, int semestre, BigDecimal porcentajeMalla, BigDecimal calificacion, BigDecimal horasDisponibles, boolean practicaLaboral) {}
+      String asignatura, String docente, String carrera, int semestre, BigDecimal porcentajeMalla, BigDecimal calificacion, BigDecimal horasDisponibles, boolean practicaLaboral, boolean puedeDesistir) {}
 
   private final JdbcClient jdbc;
   private final Archivos archivos;
@@ -72,7 +77,8 @@ public class ConsultaPostulaciones {
         SELECT p.id_postulacion AS id, p.estado, p.motivo_estado, p.enviada_en, c.id_convocatoria, c.nombre AS convocatoria, c.inscripcion_hasta, a.nombre AS asignatura,
                (SELECT concat_ws(' ', u.titulo, u.nombres, u.apellidos) FROM academico.responsable_asignatura r JOIN seguridad.usuario u ON u.id_usuario = r.id_docente
                  WHERE r.id_asignatura = o.id_asignatura AND r.id_periodo = c.id_periodo LIMIT 1) AS docente,
-               k.nombre AS carrera, p.semestre, p.porcentaje_malla, p.calificacion_asignatura AS calificacion, p.horas_disponibles, p.practica_laboral
+               k.nombre AS carrera, p.semestre, p.porcentaje_malla, p.calificacion_asignatura AS calificacion, p.horas_disponibles, p.practica_laboral,
+               p.estado IN ('ENVIADA', 'ADMITIDA') AND NOT EXISTS (SELECT 1 FROM seleccion.oposicion x WHERE x.id_postulacion = p.id_postulacion) AS puede_desistir
           FROM seleccion.postulacion p JOIN seleccion.oferta o USING (id_oferta) JOIN academico.asignatura a USING (id_asignatura)
           JOIN seleccion.convocatoria c USING (id_convocatoria) JOIN academico.carrera k ON k.id_carrera = p.id_carrera
          WHERE p.id_postulacion = :id AND p.id_estudiante = :estudiante""")
@@ -87,7 +93,7 @@ public class ConsultaPostulaciones {
          WHERE tabla = 'seleccion.postulacion' AND id_registro = :id::text AND jsonb_exists(valor_nuevo, 'estado') ORDER BY id_auditoria DESC""")
         .param("id", id).query(Cambio.class).list();
     return new Detalle(f.id(), f.estado(), f.motivoEstado(), f.enviadaEn(), f.idConvocatoria(), f.convocatoria(), f.inscripcionHasta(), f.asignatura(), f.docente(),
-        new Declarados(f.carrera(), f.semestre(), f.porcentajeMalla(), f.calificacion(), f.horasDisponibles(), f.practicaLaboral()), documentos, historial);
+        new Declarados(f.carrera(), f.semestre(), f.porcentajeMalla(), f.calificacion(), f.horasDisponibles(), f.practicaLaboral()), documentos, historial, f.puedeDesistir());
   }
 
   @Transactional(readOnly = true)
@@ -99,7 +105,7 @@ public class ConsultaPostulaciones {
         .orElseThrow(ConsultaPostulaciones::noExiste));
   }
 
-  private static ReglaException noExiste() {
+  static ReglaException noExiste() {
     return ReglaException.noEncontrado("La postulación no existe o no puedes verla.");
   }
 }

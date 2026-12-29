@@ -10,7 +10,7 @@ const POSTULACION: Postulacion = {
   id: 90, estado: 'ENVIADA', motivoEstado: null, enviadaEn: '2026-12-29T03:30:00Z', idConvocatoria: 40, convocatoria: 'Ordinaria', inscripcionHasta: '2027-01-05',
   asignatura: 'Base de Datos I', docente: null, declarados: { carrera: 'Software', semestre: 6, porcentajeMalla: 62.5, calificacion: 9.35, horasDisponibles: 8, practicaLaboral: false },
   documentos: [{ id: 3, tipo: 'Horario de clases', nombre: 'horario.pdf', tamano: 2048, estado: 'OBSERVADO', observacion: 'No se lee la firma.' }],
-  historial: [{ estado: 'ENVIADA', fecha: '2026-12-29T03:30:00Z' }],
+  historial: [{ estado: 'ENVIADA', fecha: '2026-12-29T03:30:00Z' }], puedeDesistir: true,
 };
 
 describe('PaginaPostulacion', () => {
@@ -38,6 +38,32 @@ describe('PaginaPostulacion', () => {
     servidor.expectOne('/api/v1/postulaciones/90').flush({ detail: 'No existe.' }, { status: 404, statusText: 'Not Found' });
     await pantalla.whenStable();
     expect(html().querySelector('h1')!.textContent).toBe('Postulación no disponible');
+  });
+
+  it('desiste con un motivo y muestra el nuevo estado; si el servidor lo rechaza, lo explica en el diálogo', async () => {
+    servidor.expectOne('/api/v1/postulaciones/90').flush(POSTULACION);
+    await pantalla.whenStable();
+    const dialogo = html().querySelector('dialog')!;
+    dialogo.showModal = () => dialogo.setAttribute('open', '');
+    dialogo.close = () => dialogo.removeAttribute('open');
+    const pulsar = async (selector: string) => { html().querySelector<HTMLButtonElement>(selector)!.click(); await new Promise((r) => setTimeout(r)); await pantalla.whenStable(); };
+    await pulsar('.encabezado-vista button');
+    const motivo = html().querySelector<HTMLTextAreaElement>('#motivo')!;
+    motivo.value = 'Conseguí un trabajo.';
+    motivo.dispatchEvent(new Event('input'));
+    await pulsar('dialog .btn-peligro');
+    servidor.expectOne('/api/v1/postulaciones/90/desistimiento').flush({ detail: 'Ya no puedes desistir porque te citaron a la oposición.' }, { status: 409, statusText: 'Conflict' });
+    await new Promise((r) => setTimeout(r));
+    await pantalla.whenStable();
+    expect(html().querySelector('dialog [role=alert]')!.textContent).toContain('te citaron');
+    await pulsar('dialog .btn-peligro');
+    const envio = servidor.expectOne('/api/v1/postulaciones/90/desistimiento');
+    expect(envio.request.body).toEqual({ motivo: 'Conseguí un trabajo.' });
+    envio.flush({ ...POSTULACION, estado: 'DESISTIDA', puedeDesistir: false });
+    await new Promise((r) => setTimeout(r));
+    await pantalla.whenStable();
+    expect(html().querySelector('.titulo-estado')!.textContent).toContain('Desistida');
+    expect(html().querySelector('.encabezado-vista button')).toBeNull();
   });
 
   it('ubica cada estado en su etapa', () => {

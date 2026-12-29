@@ -21,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.unit.DataSize;
 import org.springframework.web.multipart.MultipartFile;
 
-/** Envío de la postulación de un estudiante (CU-16; RF-011 a RF-013). */
+/** Envío y desistimiento de la postulación de un estudiante (CU-16, CU-19; RF-011 a RF-013, RF-059). */
 @Service
 public class Postulaciones {
   private static final BigDecimal HORAS_DE_LA_SEMANA = BigDecimal.valueOf(168);
@@ -62,6 +62,21 @@ public class Postulaciones {
         .param("practica", d.practicaLaboral() || oferta.practicaLaboral()).query(Integer.class).single();
     for (int i = 0; i < adjuntos.size(); i++) guardarDocumento(id, exigidos.get(d.documentos().get(i)), adjuntos.get(i));
     return id;
+  }
+
+  /** Solo antes de la citación a la oposición. Deja de contar para el máximo, así que puede volver a postular si la inscripción sigue abierta. */
+  @Transactional
+  public void desistir(int id, String motivo) {
+    String texto = motivo == null || motivo.isBlank() ? null : motivo.strip();
+    new Errores().si(texto != null && texto.length() > 500, "motivo", "Usa hasta 500 caracteres.").lanzar();
+    // El bloqueo evita que lo citen o lo admitan mientras desiste
+    String estado = jdbc.sql("SELECT estado FROM seleccion.postulacion WHERE id_postulacion = :id AND id_estudiante = :estudiante FOR UPDATE")
+        .param("id", id).param("estudiante", UsuarioActual.obligatorio().id()).query(String.class).optional().orElseThrow(ConsultaPostulaciones::noExiste);
+    if (!estado.equals("ENVIADA") && !estado.equals("ADMITIDA")) throw ReglaException.conflicto("Ya no puedes desistir de esta postulación.");
+    boolean citada = jdbc.sql("SELECT EXISTS (SELECT 1 FROM seleccion.oposicion WHERE id_postulacion = :id)").param("id", id).query(Boolean.class).single();
+    if (citada) throw ReglaException.conflicto("Ya no puedes desistir porque te citaron a la oposición.");
+    jdbc.sql("UPDATE seleccion.postulacion SET estado = 'DESISTIDA', motivo_estado = :motivo, revision = revision + 1 WHERE id_postulacion = :id")
+        .param("motivo", texto).param("id", id).update();
   }
 
   private void guardarDocumento(int idPostulacion, Documento tipo, MultipartFile adjunto) {

@@ -5,7 +5,7 @@ import type { CondicionesDeInscripcion, DatosPostulacion, PaginaPostulaciones, P
 
 const API = '/api/v1/postulaciones';
 
-/** Postulaciones de quien ingresó (CU-16, CU-17). */
+/** Postulaciones de quien ingresó (CU-16, CU-17, CU-19). */
 @Injectable({ providedIn: 'root' })
 export class ApiPostulaciones {
   private readonly http = inject(HttpClient);
@@ -13,6 +13,8 @@ export class ApiPostulaciones {
   listar(pagina: number): Observable<PaginaPostulaciones> { return this.http.get<PaginaPostulaciones>(API, { params: { pagina } }); }
   obtener(id: string | number): Observable<Postulacion> { return this.http.get<Postulacion>(`${API}/${id}`); }
   documento(id: number, idDocumento: number): Observable<Blob> { return this.http.get(`${API}/${id}/documentos/${idDocumento}`, { responseType: 'blob' }); }
+
+  desistir(id: number, motivo: string): Observable<Postulacion> { return this.http.post<Postulacion>(`${API}/${id}/desistimiento`, { motivo }); }
 
   condiciones(idConvocatoria: string | number): Observable<CondicionesDeInscripcion> {
     return this.http.get<CondicionesDeInscripcion>(`${API}/condiciones`, { params: { idConvocatoria } });

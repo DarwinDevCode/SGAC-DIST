@@ -261,6 +261,15 @@
         "required" : [ "calificacion", "documentos", "horasDisponibles", "idCarrera", "idOferta", "porcentajeMalla", "practicaLaboral", "semestre" ],
         "type" : "object"
       },
+      "Desistimiento" : {
+        "properties" : {
+          "motivo" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "motivo" ],
+        "type" : "object"
+      },
       "DiaNoLaborable" : {
         "properties" : {
           "descripcion" : {
@@ -593,9 +602,12 @@
           },
           "motivoEstado" : {
             "type" : [ "string", "null" ]
+          },
+          "puedeDesistir" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "asignatura", "convocatoria", "declarados", "docente", "documentos", "enviadaEn", "estado", "historial", "id", "idConvocatoria", "inscripcionHasta", "motivoEstado" ],
+        "required" : [ "asignatura", "convocatoria", "declarados", "docente", "documentos", "enviadaEn", "estado", "historial", "id", "idConvocatoria", "inscripcionHasta", "motivoEstado", "puedeDesistir" ],
         "type" : "object"
       },
       "Requisito" : {
@@ -1181,6 +1193,43 @@
             "type" : "integer"
           }
         } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Postulacion"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Postulaciones" ]
+      }
+    },
+    "/api/v1/postulaciones/{id}/desistimiento" : {
+      "post" : {
+        "operationId" : "desistir",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Desistimiento"
+              }
+            }
+          },
+          "required" : true
+        },
         "responses" : {
           "200" : {
             "content" : {

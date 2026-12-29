@@ -1,12 +1,15 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, computed, effect, inject, input, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Consulta } from '../../api/consulta';
+import { Consulta, Envio } from '../../api/consulta';
 import { ApiPostulaciones } from '../../api/postulaciones';
 import { leerProblema } from '../../api/problema';
 import type { DocumentoPresentado } from '../../api/tipos';
 import { descargar, tamano } from '../../ui/archivos';
-import { Espera } from '../../ui/espera';
+import { Campo } from '../../ui/campo';
+import { Dialogo } from '../../ui/dialogo';
+import { ErrorEnvio, Espera } from '../../ui/espera';
 import { defEstado } from '../../ui/estados';
 import { Etapas } from '../../ui/etapas';
 import { Icono } from '../../ui/icono';
@@ -14,11 +17,12 @@ import { Insignia } from '../../ui/insignia';
 import { LineaTiempo } from '../../ui/linea-tiempo';
 import { Mensajes } from '../../ui/mensajes';
 import { textoDeRuta } from '../../ui/parametro';
+import { hoy } from '../../ui/plazos';
 
-/** Estado, documentos e historial de una postulación propia (CU-17; RF-017). */
+/** Estado, documentos e historial de una postulación propia (CU-17; RF-017), con la opción de desistir (CU-19; RF-059). */
 @Component({
   selector: 'app-postulacion',
-  imports: [RouterLink, DecimalPipe, Insignia, Icono, Etapas, LineaTiempo, Espera],
+  imports: [RouterLink, DecimalPipe, Insignia, Icono, Etapas, LineaTiempo, Espera, ErrorEnvio, Dialogo, Campo, FormsModule],
   template: `
     @if (consulta.datos(); as p) {
       <nav class="migas" aria-label="Ubicación"><a routerLink="/estudiante/postulaciones">Mis postulaciones</a> / <span aria-current="page">{{ p.asignatura }}</span></nav>
@@ -27,6 +31,7 @@ import { textoDeRuta } from '../../ui/parametro';
           <div class="titulo-estado"><h1>{{ p.asignatura }}</h1><app-insignia [clave]="'postulacion.' + p.estado" /></div>
           <p class="subtitulo"><a [routerLink]="['/estudiante/convocatorias', p.idConvocatoria]">{{ p.convocatoria }}</a>@if (p.docente) { · {{ p.docente }} }</p>
         </div>
+        @if (p.puedeDesistir) { <button type="button" class="btn btn-secundario peligro" (click)="abrir()">Desistir</button> }
       </div>
       <div class="pila">
         <section class="seccion" aria-label="Avance de la postulación">
@@ -66,6 +71,16 @@ import { textoDeRuta } from '../../ui/parametro';
           </div>
         </div>
       </div>
+      <app-dialogo titulo="Desistir de la postulación" [abierto]="desistiendo()" (cerrar)="desistiendo.set(false)">
+        <app-error-envio [error]="envio.error()" />
+        <p>Tu postulación a <strong>{{ p.asignatura }}</strong> saldrá del concurso.{{ abierta() ? ' Podrás volver a postular mientras la inscripción siga abierta.' : '' }}</p>
+        <p class="fuerte">Esta acción no se puede deshacer.</p>
+        <app-campo para="motivo" etiqueta="Motivo (opcional)" [opcional]="true" [error]="envio.campos()['motivo']"><textarea id="motivo" name="motivo" maxlength="500" [(ngModel)]="motivo"></textarea></app-campo>
+        <ng-container pie>
+          <button type="button" class="btn btn-secundario" (click)="desistiendo.set(false)">Cancelar</button>
+          <button type="button" class="btn btn-peligro" [disabled]="envio.enviando()" (click)="desistir()">Desistir</button>
+        </ng-container>
+      </app-dialogo>
     } @else if (consulta.estadoError() === 404) {
       <div class="encabezado-vista"><div><h1>Postulación no disponible</h1></div></div>
       <div class="vacio"><p>Esta postulación no existe o no puedes verla.</p><a class="btn btn-secundario" routerLink="/estudiante/postulaciones">Ver mis postulaciones</a></div>
@@ -84,8 +99,25 @@ export class PaginaPostulacion {
   protected readonly consulta = new Consulta(() => this.api.obtener(this.id()));
   protected readonly historial = computed(() => (this.consulta.datos()?.historial ?? []).map((h) => ({ fecha: h.fecha, operacion: defEstado('postulacion.' + h.estado).etiqueta, detalle: '', autor: '' })));
   protected readonly tamano = tamano;
+  protected readonly envio = new Envio();
+  protected readonly desistiendo = signal(false);
+  protected readonly abierta = computed(() => (this.consulta.datos()?.inscripcionHasta ?? '') >= hoy());
+  protected motivo = '';
 
   constructor() { effect(() => { if (this.id()) untracked(() => this.consulta.cargar()); }); }
+
+  protected abrir(): void {
+    this.envio.limpiar();
+    this.desistiendo.set(true);
+  }
+
+  protected desistir(): void {
+    void this.envio.hacer(this.api.desistir(Number(this.id()), this.motivo), (p) => {
+      this.consulta.datos.set(p);
+      this.desistiendo.set(false);
+      this.mensajes.exito('Desististe de la postulación.');
+    });
+  }
 
   protected bajar(d: DocumentoPresentado): void {
     this.api.documento(Number(this.id()), d.id).subscribe({

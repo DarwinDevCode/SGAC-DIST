@@ -16,6 +16,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
@@ -28,6 +29,9 @@ import org.springframework.web.multipart.MultipartFile;
 @Tag(name = "Postulaciones")
 @PreAuthorize("hasRole('ESTUDIANTE')")
 class PostulacionesController {
+  @Schema(name = "Desistimiento")
+  record Desistimiento(@Schema(nullable = true) String motivo) {}
+
   private final Postulaciones postulaciones;
   private final ConsultaPostulaciones consulta;
   private final Inscripcion inscripcion;
@@ -48,6 +52,12 @@ class PostulacionesController {
   @ResponseStatus(HttpStatus.CREATED)
   ConsultaPostulaciones.Detalle enviar(@RequestPart DatosPostulacion datos, @RequestPart(required = false) List<MultipartFile> archivos) {
     return consulta.obtener(postulaciones.enviar(datos, archivos == null ? List.of() : archivos));
+  }
+
+  @PostMapping("/{id}/desistimiento")
+  ConsultaPostulaciones.Detalle desistir(@PathVariable int id, @RequestBody Desistimiento d) {
+    postulaciones.desistir(id, d.motivo());
+    return consulta.obtener(id);
   }
 
   @GetMapping

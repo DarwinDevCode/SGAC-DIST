@@ -164,6 +164,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/postulaciones/{id}/desistimiento": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["desistir"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/postulaciones/{id}/documentos/{idDocumento}": {
         parameters: {
             query?: never;
@@ -277,6 +293,9 @@ export interface components {
             practicaLaboral: boolean;
             /** Format: int32 */
             semestre: number | null;
+        };
+        Desistimiento: {
+            motivo: string | null;
         };
         DiaNoLaborable: {
             descripcion: string;
@@ -402,6 +421,7 @@ export interface components {
             /** Format: date */
             inscripcionHasta: string;
             motivoEstado: string | null;
+            puedeDesistir: boolean;
         };
         Requisito: {
             descripcion: string;
@@ -802,6 +822,32 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Postulacion"];
+                };
+            };
+        };
+    };
+    desistir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Desistimiento"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

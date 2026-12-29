@@ -80,7 +80,7 @@ public class Archivos {
     if (contenido.length == 0) throw rechazo(campo, "El archivo está vacío.");
     if (contenido.length > maximo.toBytes()) throw rechazo(campo, "El archivo supera el máximo de " + enMegabytes(maximo) + " MB.");
     Formato formato = admitidos.stream().filter(f -> f.reconoce(contenido)).findFirst()
-        .orElseThrow(() -> rechazo(campo, "El archivo no es un " + String.join(" o ", admitidos.stream().map(Enum::name).toList()) + " válido."));
+        .orElseThrow(() -> rechazo(campo, "El archivo no es un " + enumerar(admitidos) + " válido."));
     String nombreFinal = nombreSeguro(nombre);
     if (!formato.corresponde(nombreFinal)) throw rechazo(campo, "El contenido del archivo es " + formato + " y no corresponde a su extensión.");
     String clave = carpeta + "/" + UUID.randomUUID();
@@ -123,6 +123,13 @@ public class Archivos {
         }
       }
     });
+  }
+
+  /** PDF; JPG o PDF; JPG, PDF o PNG. */
+  private static String enumerar(List<Formato> formatos) {
+    var nombres = formatos.stream().map(Enum::name).toList();
+    int ultimo = nombres.size() - 1;
+    return ultimo == 0 ? nombres.getFirst() : String.join(", ", nombres.subList(0, ultimo)) + " o " + nombres.get(ultimo);
   }
 
   private static String enMegabytes(DataSize d) {

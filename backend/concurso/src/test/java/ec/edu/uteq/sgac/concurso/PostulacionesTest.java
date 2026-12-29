@@ -198,6 +198,37 @@ class PostulacionesTest extends PruebaDeConcurso {
     assertThat(obtener(RUTA + "?tamano=1&pagina=1", token).cuerpo().get("contenido").get(0).get("id").asInt()).isEqualTo(primera);
   }
 
+  @Test
+  @DisplayName("RF-059: se desiste antes de la citación y se puede volver a postular si la inscripción sigue abierta")
+  void desistir() {
+    var p = postular(token, datos(), documentos()).cuerpo();
+    String ruta = RUTA + "/" + p.get("id").asInt();
+    assertThat(p.get("puedeDesistir").asBoolean()).isTrue();
+    assertThat(enviar(ruta + "/desistimiento", LlavesDePrueba.token(estudiante(carrera), "ESTUDIANTE"), Map.of("motivo", "")).estado()).as("de otra persona").isEqualTo(404);
+    assertThat(enviar(ruta + "/desistimiento", token, Map.of("motivo", "x".repeat(501))).error("motivo")).isNotEmpty();
+    var r = enviar(ruta + "/desistimiento", token, Map.of("motivo", " Conseguí un trabajo. "));
+    assertThat(r.estado()).isEqualTo(200);
+    assertThat(r.cuerpo().get("estado").asString()).isEqualTo("DESISTIDA");
+    assertThat(r.cuerpo().get("motivoEstado").asString()).isEqualTo("Conseguí un trabajo.");
+    assertThat(r.cuerpo().get("historial").get(0).get("estado").asString()).as("el cambio queda registrado").isEqualTo("DESISTIDA");
+    assertThat(r.cuerpo().get("puedeDesistir").asBoolean()).isFalse();
+    assertThat(enviar(ruta + "/desistimiento", token, new HashMap<>()).estado()).as("otra vez").isEqualTo(409);
+    assertThat(postular(token, datos(), documentos()).estado()).as("vuelve a postular").isEqualTo(201);
+  }
+
+  @Test
+  @DisplayName("RF-059: después de la citación ya no se desiste")
+  void desistirCitada() {
+    int id = postular(token, datos(), documentos()).cuerpo().get("id").asInt();
+    forzar("UPDATE seleccion.postulacion SET estado = 'ADMITIDA' WHERE id_postulacion = " + id);
+    assertThat(obtener(RUTA + "/" + id, token).cuerpo().get("puedeDesistir").asBoolean()).isTrue();
+    forzar("INSERT INTO seleccion.oposicion (id_postulacion, tema, fecha_hora, lugar, id_registrado_por) VALUES (%d, 'Árboles', now() + interval '3 days', 'Aula 1', %d)".formatted(id, estudiante));
+    var r = enviar(RUTA + "/" + id + "/desistimiento", token, new HashMap<>());
+    assertThat(r.estado()).isEqualTo(409);
+    assertThat(r.detalle()).contains("te citaron");
+    assertThat(obtener(RUTA + "/" + id, token).cuerpo().get("puedeDesistir").asBoolean()).isFalse();
+  }
+
   // --- Ayudas ---
 
   private Map<String, Object> datos() {
