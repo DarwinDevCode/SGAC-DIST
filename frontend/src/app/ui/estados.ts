@@ -11,6 +11,19 @@ export const ESTADOS: Record<string, DefEstado> = {
   'convocatoria.INSCRIPCION_ABIERTA': { etiqueta: 'Inscripción abierta', tono: 'info', icono: 'megaphone' },
   'convocatoria.INSCRIPCION_CERRADA': { etiqueta: 'Inscripción cerrada', tono: 'neutro', icono: 'lock' },
   'convocatoria.RESULTADOS_PUBLICADOS': { etiqueta: 'Resultados publicados', tono: 'exito', icono: 'badge-check' },
+  'postulacion.ENVIADA': { etiqueta: 'Enviada', tono: 'info', icono: 'send' },
+  'postulacion.ADMITIDA': { etiqueta: 'Admitida', tono: 'exito', icono: 'circle-check' },
+  'postulacion.NO_ADMITIDA': { etiqueta: 'No admitida', tono: 'error', icono: 'circle-x' },
+  'postulacion.DESISTIDA': { etiqueta: 'Desistida', tono: 'neutro', icono: 'undo' },
+  'postulacion.ANULADA': { etiqueta: 'Anulada', tono: 'neutro', icono: 'ban' },
+  'postulacion.CALIFICADA': { etiqueta: 'Calificada', tono: 'info', icono: 'clipboard-check' },
+  'postulacion.NO_SE_PRESENTO': { etiqueta: 'No se presentó', tono: 'neutro', icono: 'user-minus' },
+  'postulacion.GANADORA': { etiqueta: 'Ganadora', tono: 'exito', icono: 'badge-check' },
+  'postulacion.NO_GANADORA': { etiqueta: 'No ganadora', tono: 'neutro', icono: 'circle' },
+  'postulacion.DESIERTA': { etiqueta: 'Desierta', tono: 'neutro', icono: 'ban' },
+  'documento.PENDIENTE': { etiqueta: 'Por revisar', tono: 'neutro', icono: 'clock' },
+  'documento.APROBADO': { etiqueta: 'Aprobado', tono: 'exito', icono: 'circle-check' },
+  'documento.OBSERVADO': { etiqueta: 'Observado', tono: 'aviso', icono: 'message-square-warning' },
 };
 
 export const defEstado = (clave: string): DefEstado => ESTADOS[clave] ?? { etiqueta: clave, tono: 'neutro', icono: 'circle' };

@@ -100,7 +100,7 @@ describe('Postular', () => {
     expect((cuerpo.getAll('archivos') as File[]).map((a) => a.name)).toEqual(['horario.jpeg']);
     envio.flush({ id: 90 });
     await asentar();
-    expect(navegar).toHaveBeenCalled();
+    expect(navegar).toHaveBeenCalledWith(['/estudiante/postulaciones', 90]);
   });
 
   it('vuelve al paso del campo que rechaza el servidor', async () => {

@@ -1,11 +1,12 @@
 import {
-  BadgeCheck, Calendar, CalendarRange, Check, ChevronDown, Circle, CircleCheck, CircleUser, CircleX, Download, FileText, Info, KeyRound, Landmark, Lock, LogOut,
-  Megaphone, Menu, PanelLeft, Pencil, Plus, Send, Trash2, Upload, UserCheck, UserMinus, UserRoundCog, X, type LucideIconData,
+  BadgeCheck, Ban, Calendar, CalendarRange, Check, ChevronDown, Circle, CircleCheck, CircleUser, CircleX, ClipboardCheck, Clock, Download, FileText, Info, KeyRound, Landmark, Lock, LogOut,
+  Megaphone, Menu, MessageSquareWarning, PanelLeft, Pencil, Plus, Send, Trash2, Undo2, Upload, UserCheck, UserMinus, UserRoundCog, X, type LucideIconData,
 } from 'lucide-angular';
 
 /** Iconos disponibles, por nombre. */
 export const ICONOS: Record<string, LucideIconData> = {
-  'badge-check': BadgeCheck, calendar: Calendar, 'calendar-range': CalendarRange, check: Check, 'chevron-down': ChevronDown, circle: Circle,
+  'badge-check': BadgeCheck, ban: Ban, 'clipboard-check': ClipboardCheck, clock: Clock, 'message-square-warning': MessageSquareWarning, undo: Undo2,
+   calendar: Calendar, 'calendar-range': CalendarRange, check: Check, 'chevron-down': ChevronDown, circle: Circle,
   'circle-check': CircleCheck, 'circle-user': CircleUser, 'circle-x': CircleX, download: Download, 'file-text': FileText, info: Info, 'key-round': KeyRound,
   landmark: Landmark, lock: Lock, 'log-out': LogOut, megaphone: Megaphone, menu: Menu, 'panel-left': PanelLeft, pencil: Pencil, plus: Plus, send: Send, 'trash-2': Trash2,
   upload: Upload, 'user-check': UserCheck, 'user-cog': UserRoundCog, 'user-minus': UserMinus, x: X,

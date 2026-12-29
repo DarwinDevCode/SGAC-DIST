@@ -34,7 +34,7 @@ const campoDocumento = (id: number): string => `documentos[${id}]`;
       <nav class="migas" aria-label="Ubicación"><a routerLink="/estudiante/convocatorias">Convocatorias</a> / <a [routerLink]="['/estudiante/convocatorias', c.id]">{{ c.nombre }}</a> / <span aria-current="page">Postular</span></nav>
       <div class="encabezado-vista"><div><h1>Postular a {{ o.asignatura }}</h1></div></div>
       @if (condiciones.datos()!.motivo; as motivo) {
-        <div class="franja tono-error" role="alert"><app-icono nombre="circle-x" /><p>{{ motivo }}</p></div>
+        <div class="franja tono-error" role="alert"><app-icono nombre="circle-x" /><p>{{ motivo }}@if (condiciones.datos()!.idPostulacion; as mia) {&ngsp;<a [routerLink]="['/estudiante/postulaciones', mia]">Ver mi postulación</a> }</p></div>
       } @else {
         <div class="rejilla-principal">
           <form class="hoja" (submit)="$event.preventDefault()" novalidate>
@@ -231,9 +231,9 @@ export class Postular {
       idOferta: Number(this.idOferta()), idCarrera, semestre: leerNumero(semestre), porcentajeMalla: leerNumero(porcentajeMalla),
       calificacion: leerNumero(calificacion), horasDisponibles: leerNumero(horasDisponibles), practicaLaboral: this.practica(),
     };
-    void this.envio.hacer(this.api.enviar(datos, this.archivos()), () => {
+    void this.envio.hacer(this.api.enviar(datos, this.archivos()), (p) => {
       this.mensajes.exito('Postulación enviada.');
-      void this.router.navigate(['/estudiante/convocatorias', this.id()]);
+      void this.router.navigate(['/estudiante/postulaciones', p.id]);
     });
   }
 }

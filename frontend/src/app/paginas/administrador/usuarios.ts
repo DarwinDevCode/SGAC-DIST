@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Consulta } from '../../api/consulta';
@@ -7,11 +7,12 @@ import { ROLES } from '../../sesion/roles';
 import { Espera } from '../../ui/espera';
 import { Icono } from '../../ui/icono';
 import { Insignia } from '../../ui/insignia';
+import { Paginacion } from '../../ui/paginacion';
 
 /** Usuarios y roles (CU-06; RF-003, RF-004). */
 @Component({
   selector: 'app-usuarios',
-  imports: [FormsModule, RouterLink, Insignia, Icono, Espera],
+  imports: [FormsModule, RouterLink, Insignia, Icono, Espera, Paginacion],
   template: `
     <div class="encabezado-vista">
       <div><h1>Usuarios y roles</h1></div>
@@ -40,13 +41,7 @@ import { Insignia } from '../../ui/insignia';
               }
             </tbody>
           </table></div>
-          @if (paginas() > 1) {
-            <nav class="paginacion" aria-label="Paginación">
-              <button type="button" class="btn btn-secundario btn-pequeno" [disabled]="d.pagina === 0" (click)="ir(d.pagina - 1)">Anterior</button>
-              <span role="status">Página {{ d.pagina + 1 }} de {{ paginas() }}</span>
-              <button type="button" class="btn btn-secundario btn-pequeno" [disabled]="d.pagina + 1 >= paginas()" (click)="ir(d.pagina + 1)">Siguiente</button>
-            </nav>
-          }
+          <app-paginacion [de]="d" (ir)="ir($event)" />
         } @else {
           <div class="vacio"><p>Ninguna cuenta coincide con los filtros.</p><button type="button" class="btn btn-secundario" (click)="limpiar()">Limpiar filtros</button></div>
         }
@@ -65,7 +60,6 @@ export class Usuarios {
   protected readonly texto = signal('');
   protected readonly filtro = signal({ texto: '', rol: '', activa: '', pagina: 0 });
   protected readonly cuentas = new Consulta(() => this.api.buscar(this.filtro()));
-  protected readonly paginas = computed(() => { const d = this.cuentas.datos(); return d ? Math.ceil(d.total / d.tamano) : 0; });
   private espera?: ReturnType<typeof setTimeout>;
 
   constructor() {

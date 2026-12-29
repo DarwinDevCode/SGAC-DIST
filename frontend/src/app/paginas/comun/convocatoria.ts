@@ -30,7 +30,7 @@ import { textoDeRuta } from '../../ui/parametro';
           @if (c.etapa === 'BORRADOR') { <a class="btn btn-primario" [routerLink]="[lista, c.id, 'editar']">Editar borrador</a> }
         </div>
       </div>
-      @if (condiciones.datos()?.motivo; as motivo) { <div class="franja tono-info aviso-inscripcion"><app-icono nombre="info" /><p>{{ motivo }}</p></div> }
+      @if (condiciones.datos()?.motivo; as motivo) { <div class="franja tono-info aviso-inscripcion"><app-icono nombre="info" /><p>{{ motivo }}@if (condiciones.datos()!.idPostulacion; as mia) {&ngsp;<a [routerLink]="['/estudiante/postulaciones', mia]">Ver mi postulación</a> }</p></div> }
       <div class="rejilla-principal">
         <div class="pila contenido-max">
           <section class="hoja" aria-labelledby="t-oferta">

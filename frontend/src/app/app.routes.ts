@@ -53,6 +53,8 @@ export const routes: Routes = [
           { path: 'convocatorias', title: 'Convocatorias · SGAC', loadComponent: () => import('./paginas/estudiante/convocatorias').then((m) => m.ConvocatoriasPublicadas) },
           { path: 'convocatorias/:id', title: 'Convocatoria · SGAC', loadComponent: () => import('./paginas/comun/convocatoria').then((m) => m.PaginaConvocatoria) },
           { path: 'convocatorias/:id/postular/:idOferta', title: 'Postular · SGAC', loadComponent: () => import('./paginas/estudiante/postular').then((m) => m.Postular) },
+          { path: 'postulaciones', title: 'Mis postulaciones · SGAC', loadComponent: () => import('./paginas/estudiante/postulaciones').then((m) => m.Postulaciones) },
+          { path: 'postulaciones/:id', title: 'Mi postulación · SGAC', loadComponent: () => import('./paginas/estudiante/postulacion').then((m) => m.PaginaPostulacion) },
           { path: '', pathMatch: 'full', redirectTo: 'convocatorias' },
         ],
       },

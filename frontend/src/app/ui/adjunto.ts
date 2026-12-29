@@ -38,7 +38,7 @@ const EXTENSIONES: Record<string, string[]> = { JPG: ['.jpg', '.jpeg'] };
     .archivo app-icono { color: var(--verde-800); }
     .nombre { overflow-wrap: anywhere; }
     .error-campo { flex-basis: 100%; }
-    .opcional { font-weight: 400; color: var(--neutro-600); }
+    .opcional { margin-left: 5px; font-weight: 400; color: var(--neutro-600); }
     input:focus-visible + .fila label { box-shadow: var(--foco); }
   `,
 })
