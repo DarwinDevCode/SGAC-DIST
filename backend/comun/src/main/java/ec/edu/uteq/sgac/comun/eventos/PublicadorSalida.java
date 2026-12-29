@@ -90,13 +90,15 @@ public class PublicadorSalida {
     SobreEvento sobre = new SobreEvento(p.uid(), p.tipo(), 1, p.creado().atZoneSameInstant(ZONA).toOffsetDateTime(), productor, p.secuencia(),
         contenido.get(BandejaSalida.DATOS));
     JsonNode t = contenido.get(BandejaSalida.TRAZA);
-    traza.continuar(t == null ? null : t.asString(), "publicar " + p.tipo(), () ->
-        canal.send(Topologia.INTERCAMBIO, p.tipo(), MessageBuilder
-            .withBody(json.writeValueAsString(sobre).getBytes(StandardCharsets.UTF_8))
-            .setContentType(MessageProperties.CONTENT_TYPE_JSON)
-            .setDeliveryMode(MessageDeliveryMode.PERSISTENT)
-            .setMessageId(p.uid().toString())
-            .setType(p.tipo())
-            .build()));
+    traza.continuar(t == null ? null : t.asString(), "publicar " + p.tipo(), () -> {
+      canal.send(Topologia.INTERCAMBIO, p.tipo(), MessageBuilder
+          .withBody(json.writeValueAsString(sobre).getBytes(StandardCharsets.UTF_8))
+          .setContentType(MessageProperties.CONTENT_TYPE_JSON)
+          .setDeliveryMode(MessageDeliveryMode.PERSISTENT)
+          .setMessageId(p.uid().toString())
+          .setType(p.tipo())
+          .build());
+      REGISTRO.info("Evento {} número {} enviado", p.tipo(), p.secuencia());
+    });
   }
 }

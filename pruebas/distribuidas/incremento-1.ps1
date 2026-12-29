@@ -12,7 +12,7 @@ $script:fallas = 0
 
 # Envía una solicitud y devuelve estado, cuerpo y segundos
 function Invoke-Api([string]$Metodo, [string]$Ruta, $Cuerpo, [string[]]$Extra = @()) {
-  $parametros = @('-k', '-s', '-X', $Metodo, "$base$Ruta", '-o', "$temporal\respuesta.json", '-w', '%{http_code} %{time_total}', '-m', '20') + $Extra
+  $parametros = @('-k', '-s', '-X', $Metodo, "$base$Ruta", '-o', "$temporal\respuesta.json", '-w', '%{http_code} %{time_total}', '-m', '20', '-D', "$temporal\cabeceras.txt") + $Extra
   if ($script:token) { $parametros += @('-H', "Authorization: Bearer $($script:token)") }
   if ($null -ne $Cuerpo) {
     [IO.File]::WriteAllText("$temporal\solicitud.json", ($Cuerpo | ConvertTo-Json), (New-Object Text.UTF8Encoding($false)))
@@ -20,6 +20,7 @@ function Invoke-Api([string]$Metodo, [string]$Ruta, $Cuerpo, [string[]]$Extra = 
   }
   Remove-Item "$temporal\respuesta.json" -ErrorAction SilentlyContinue
   $r = (& curl.exe @parametros) -split ' '
+  $script:traza = (Get-Content "$temporal\cabeceras.txt" -ErrorAction SilentlyContinue | Where-Object { $_ -match '^x-traza: ([0-9a-f]{32})$' } | ForEach-Object { $Matches[1] }) -join ''
   $texto = if (Test-Path "$temporal\respuesta.json") { [IO.File]::ReadAllText("$temporal\respuesta.json") } else { '' }
   [pscustomobject]@{ Estado = [int]$r[0]; Segundos = [double]::Parse($r[1], [Globalization.CultureInfo]::InvariantCulture); Cuerpo = $(try { $texto | ConvertFrom-Json } catch { $texto }) }
 }
@@ -52,6 +53,14 @@ try {
   Assert-Que 'Se cambia un nombre' ($r.Estado -eq 200) $r.Estado
   $ip = Get-Dato acceso "SELECT host(ip) FROM soporte.auditoria WHERE tabla = 'seguridad.usuario' ORDER BY id_auditoria DESC LIMIT 1"
   Assert-Que 'Queda la dirección real, no la que inventa el navegador' ($ip -and $ip -ne '203.0.113.9') "ip: $ip"
+
+  Write-Host 'Una misma traza en todo el recorrido'
+  $r = Set-Nombre 'Rosa Isabel'
+  $traza = $script:traza
+  Assert-Que 'La respuesta trae su identificador' ($traza.Length -eq 32) $traza
+  foreach ($servicio in 'web', 'gateway', 'acceso', 'avisos') {
+    Assert-Que "Aparece en los registros de $servicio" ($traza -and (Wait-Hasta { (docker compose logs --since 1m $servicio) -match $traza } 10))
+  }
 
   Write-Host 'RabbitMQ detenido'
   Invoke-Compose stop rabbitmq

@@ -18,6 +18,7 @@ public class ServicioDePrueba {
   private volatile String cuerpo = "{}";
   private volatile long demoraMs;
   private volatile String autorizacion;
+  private volatile String traza;
 
   public ServicioDePrueba() {
     try {
@@ -29,6 +30,7 @@ public class ServicioDePrueba {
     servidor.createContext("/", x -> {
       recibidas.incrementAndGet();
       autorizacion = x.getRequestHeaders().getFirst("Authorization");
+      traza = x.getRequestHeaders().getFirst("traceparent");
       byte[] b = cuerpo.getBytes(StandardCharsets.UTF_8);
       try (x) {
         if (porCortar.getAndUpdate(n -> Math.max(0, n - 1)) > 0) return;
@@ -64,5 +66,9 @@ public class ServicioDePrueba {
 
   public String ultimaAutorizacion() {
     return autorizacion;
+  }
+
+  public String ultimaTraza() {
+    return traza;
   }
 }

@@ -3,3 +3,4 @@ ec.edu.uteq.sgac.comun.errores.ErroresAutoConfig
 ec.edu.uteq.sgac.comun.datos.DatosAutoConfig
 ec.edu.uteq.sgac.comun.eventos.EventosAutoConfig
 ec.edu.uteq.sgac.comun.openapi.OpenApiAutoConfig
+ec.edu.uteq.sgac.comun.registros.RegistrosAutoConfig

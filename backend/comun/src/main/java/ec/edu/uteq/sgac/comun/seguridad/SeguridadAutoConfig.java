@@ -1,6 +1,7 @@
 package ec.edu.uteq.sgac.comun.seguridad;
 
 import ec.edu.uteq.sgac.comun.errores.RespuestaProblema;
+import ec.edu.uteq.sgac.comun.registros.RegistroDeSolicitudes;
 import jakarta.servlet.DispatcherType;
 import java.util.List;
 import org.slf4j.MDC;
@@ -73,7 +74,10 @@ public class SeguridadAutoConfig {
                 RespuestaProblema.escribir(respuesta, json, HttpStatus.FORBIDDEN, "Tu rol no permite esta operación.")))
         .addFilterAfter((solicitud, respuesta, cadena) -> {
           // En los registros se identifica al usuario por su número, sin datos personales (RNF-004)
-          UsuarioActual.siHay().ifPresent(u -> MDC.put("usuario", String.valueOf(u.id())));
+          UsuarioActual.siHay().ifPresent(u -> {
+            MDC.put("usuario", String.valueOf(u.id()));
+            solicitud.setAttribute(RegistroDeSolicitudes.USUARIO, String.valueOf(u.id()));
+          });
           try {
             cadena.doFilter(solicitud, respuesta);
           } finally {
