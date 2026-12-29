@@ -7,6 +7,7 @@ import { ApiPostulaciones } from '../../api/postulaciones';
 import { leerProblema } from '../../api/problema';
 import type { DocumentoPresentado } from '../../api/tipos';
 import { descargar, tamano } from '../../ui/archivos';
+import { Adjunto } from '../../ui/adjunto';
 import { Campo } from '../../ui/campo';
 import { Dialogo } from '../../ui/dialogo';
 import { ErrorEnvio, Espera } from '../../ui/espera';
@@ -19,10 +20,10 @@ import { Mensajes } from '../../ui/mensajes';
 import { textoDeRuta } from '../../ui/parametro';
 import { hoy } from '../../ui/plazos';
 
-/** Estado, documentos e historial de una postulación propia (CU-17; RF-017), con la opción de desistir (CU-19; RF-059). */
+/** Estado, documentos e historial de una postulación propia (CU-17; RF-017), con el reemplazo de documentos observados (CU-18; RF-012) y el desistimiento (CU-19; RF-059). */
 @Component({
   selector: 'app-postulacion',
-  imports: [RouterLink, DecimalPipe, Insignia, Icono, Etapas, LineaTiempo, Espera, ErrorEnvio, Dialogo, Campo, FormsModule],
+  imports: [RouterLink, DecimalPipe, Insignia, Icono, Etapas, LineaTiempo, Espera, ErrorEnvio, Dialogo, Campo, Adjunto, FormsModule],
   template: `
     @if (consulta.datos(); as p) {
       <nav class="migas" aria-label="Ubicación"><a routerLink="/estudiante/postulaciones">Mis postulaciones</a> / <span aria-current="page">{{ p.asignatura }}</span></nav>
@@ -43,11 +44,21 @@ import { hoy } from '../../ui/plazos';
             <div class="hoja-cab"><h2 id="t-docs">Documentos</h2></div>
             <ul class="lista">
               @for (d of p.documentos; track d.id) {
-                <li>
+                <li [class.corregir]="d.correccion">
                   <div class="crece"><p class="fuerte">{{ d.tipo }}</p><p class="texto-sec pequeno archivo">{{ d.nombre }} ({{ tamano(d.tamano) }})</p>
                     @if (d.observacion) { <p class="observacion">{{ d.observacion }}</p> }</div>
                   <div class="fila"><app-insignia [clave]="'documento.' + d.estado" />
                     <button type="button" class="btn btn-texto btn-pequeno" (click)="bajar(d)" [attr.aria-label]="'Descargar ' + d.tipo"><app-icono nombre="download" /></button></div>
+                  @if (d.correccion; as c) {
+                    <div class="pila-8 correccion">
+                      <app-adjunto [para]="'corregido-' + d.id" etiqueta="Documento corregido" [formatos]="c.formatos" [maximoMb]="c.tamanoMaximoKb / 1024" [archivo]="elegido(d)"
+                                   [error]="corregido()?.documento === d.id ? reemplazo.campos()['archivo'] : ''" (elegido)="elegir(d, $event)" />
+                      @if (elegido(d)) {
+                        <app-error-envio [error]="reemplazo.error()" />
+                        <button type="button" class="btn btn-primario btn-pequeno" [disabled]="reemplazo.enviando()" (click)="reemplazar()">Enviar documento corregido</button>
+                      }
+                    </div>
+                  }
                 </li>
               }
             </ul>
@@ -88,6 +99,9 @@ import { hoy } from '../../ui/plazos';
   `,
   styles: `
     .motivo-estado { margin-top: var(--e4); font-size: var(--t-dato); }
+    .corregir { flex-wrap: wrap; }
+    .correccion { flex: 1 1 100%; align-items: flex-start; }
+    .correccion app-adjunto, .correccion app-error-envio { width: 100%; }
     .archivo { overflow-wrap: anywhere; }
     .observacion { margin-top: 6px; padding: 8px 12px; background: var(--aviso-50); border-radius: var(--radio); font-size: var(--t-dato); }
   `,
@@ -100,11 +114,33 @@ export class PaginaPostulacion {
   protected readonly historial = computed(() => (this.consulta.datos()?.historial ?? []).map((h) => ({ fecha: h.fecha, operacion: defEstado('postulacion.' + h.estado).etiqueta, detalle: '', autor: '' })));
   protected readonly tamano = tamano;
   protected readonly envio = new Envio();
+  protected readonly reemplazo = new Envio();
+  protected readonly corregido = signal<{ documento: number; archivo: File } | null>(null);
   protected readonly desistiendo = signal(false);
   protected readonly abierta = computed(() => (this.consulta.datos()?.inscripcionHasta ?? '') >= hoy());
   protected motivo = '';
 
   constructor() { effect(() => { if (this.id()) untracked(() => this.consulta.cargar()); }); }
+
+  protected elegido(d: DocumentoPresentado): { nombre: string; tamano: number } | null {
+    const c = this.corregido();
+    return c?.documento === d.id ? { nombre: c.archivo.name, tamano: c.archivo.size } : null;
+  }
+
+  protected elegir(d: DocumentoPresentado, archivo: File): void {
+    this.reemplazo.limpiar();
+    this.corregido.set({ documento: d.id, archivo });
+  }
+
+  protected reemplazar(): void {
+    const c = this.corregido();
+    if (!c) return;
+    void this.reemplazo.hacer(this.api.reemplazar(Number(this.id()), c.documento, c.archivo), (p) => {
+      this.consulta.datos.set(p);
+      this.corregido.set(null);
+      this.mensajes.exito('Documento enviado a revisión.');
+    });
+  }
 
   protected abrir(): void {
     this.envio.limpiar();

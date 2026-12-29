@@ -9,7 +9,7 @@ import { PaginaPostulacion } from './postulacion';
 const POSTULACION: Postulacion = {
   id: 90, estado: 'ENVIADA', motivoEstado: null, enviadaEn: '2026-12-29T03:30:00Z', idConvocatoria: 40, convocatoria: 'Ordinaria', inscripcionHasta: '2027-01-05',
   asignatura: 'Base de Datos I', docente: null, declarados: { carrera: 'Software', semestre: 6, porcentajeMalla: 62.5, calificacion: 9.35, horasDisponibles: 8, practicaLaboral: false },
-  documentos: [{ id: 3, tipo: 'Horario de clases', nombre: 'horario.pdf', tamano: 2048, estado: 'OBSERVADO', observacion: 'No se lee la firma.' }],
+  documentos: [{ id: 3, tipo: 'Horario de clases', nombre: 'horario.pdf', tamano: 2048, estado: 'OBSERVADO', observacion: 'No se lee la firma.', correccion: { tamanoMaximoKb: 5120, formatos: ['PDF'] } }],
   historial: [{ estado: 'ENVIADA', fecha: '2026-12-29T03:30:00Z' }], puedeDesistir: true,
 };
 
@@ -64,6 +64,23 @@ describe('PaginaPostulacion', () => {
     await pantalla.whenStable();
     expect(html().querySelector('.titulo-estado')!.textContent).toContain('Desistida');
     expect(html().querySelector('.encabezado-vista button')).toBeNull();
+  });
+
+  it('envía el documento corregido y muestra que vuelve a revisión', async () => {
+    servidor.expectOne('/api/v1/postulaciones/90').flush(POSTULACION);
+    await pantalla.whenStable();
+    const control = html().querySelector<HTMLInputElement>('input[type=file]')!;
+    Object.defineProperty(control, 'files', { value: [new File(['%PDF-1.7'], 'corregido.pdf')], configurable: true });
+    control.dispatchEvent(new Event('change'));
+    await pantalla.whenStable();
+    html().querySelector<HTMLButtonElement>('.correccion .btn-primario')!.click();
+    const envio = servidor.expectOne('/api/v1/postulaciones/90/documentos/3/reemplazo');
+    expect((envio.request.body as FormData).get('archivo')).toBeInstanceOf(File);
+    envio.flush({ ...POSTULACION, documentos: [{ ...POSTULACION.documentos[0], id: 4, nombre: 'corregido.pdf', estado: 'PENDIENTE', observacion: null, correccion: null }] });
+    await new Promise((r) => setTimeout(r));
+    await pantalla.whenStable();
+    expect(html().querySelector('.lista')!.textContent).toContain('Por revisar');
+    expect(html().querySelector('input[type=file]')).toBeNull();
   });
 
   it('ubica cada estado en su etapa', () => {

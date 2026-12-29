@@ -70,6 +70,12 @@ class PostulacionesController {
     return consulta.obtener(id);
   }
 
+  @PostMapping(value = "/{id}/documentos/{idDocumento}/reemplazo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+  ConsultaPostulaciones.Detalle reemplazar(@PathVariable int id, @PathVariable int idDocumento, @RequestPart MultipartFile archivo) {
+    postulaciones.reemplazar(id, idDocumento, archivo);
+    return consulta.obtener(id);
+  }
+
   @GetMapping("/{id}/documentos/{idDocumento}")
   @ApiResponse(responseCode = "200", content = @Content(mediaType = "application/octet-stream", schema = @Schema(type = "string", format = "binary")))
   ResponseEntity<Resource> documento(@PathVariable int id, @PathVariable int idDocumento) {

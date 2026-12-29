@@ -199,6 +199,22 @@
         "required" : [ "bases", "calendario", "carrera", "etapa", "id", "idCarrera", "idPeriodo", "inscripcionDesde", "inscripcionHasta", "nombre", "ofertas", "oposicionPrevista", "periodo", "publicadaEn", "revision", "tipo", "version" ],
         "type" : "object"
       },
+      "CorreccionDeDocumento" : {
+        "properties" : {
+          "formatos" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "tamanoMaximoKb" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "formatos", "tamanoMaximoKb" ],
+        "type" : "object"
+      },
       "DatosDeclarados" : {
         "properties" : {
           "calificacion" : {
@@ -315,6 +331,10 @@
       },
       "DocumentoPresentado" : {
         "properties" : {
+          "correccion" : {
+            "$ref" : "#/components/schemas/CorreccionDeDocumento",
+            "type" : "null"
+          },
           "estado" : {
             "$ref" : "#/components/schemas/EstadoDocumento"
           },
@@ -336,7 +356,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "estado", "id", "nombre", "observacion", "tamano", "tipo" ],
+        "required" : [ "correccion", "estado", "id", "nombre", "observacion", "tamano", "tipo" ],
         "type" : "object"
       },
       "EdicionActividad" : {
@@ -1272,6 +1292,57 @@
                 "schema" : {
                   "format" : "binary",
                   "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Postulaciones" ]
+      }
+    },
+    "/api/v1/postulaciones/{id}/documentos/{idDocumento}/reemplazo" : {
+      "post" : {
+        "operationId" : "reemplazar",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "idDocumento",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "archivo" : {
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "required" : [ "archivo" ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Postulacion"
                 }
               }
             },

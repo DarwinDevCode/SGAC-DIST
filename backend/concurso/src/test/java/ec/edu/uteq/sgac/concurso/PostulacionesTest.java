@@ -4,46 +4,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import ec.edu.uteq.sgac.comun.pruebas.LlavesDePrueba;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.IntStream;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpMethod;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
-import tools.jackson.databind.JsonNode;
 
 /** CU-16 y CU-17: postular y consultar el estado (RF-011 a RF-013, RF-017). */
-class PostulacionesTest extends PruebaDeConcurso {
-  private static final String RUTA = "/api/v1/postulaciones";
-  private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n', 0};
-  private int carrera;
-  private int convocatoria;
-  private int oferta;
-  private int estudiante;
-  private String token;
-
-  /** Tipo de documento, nombre del archivo y contenido. */
-  private record Archivo(int tipo, String nombre, byte[] contenido) {}
-
-  @BeforeEach
-  void convocatoriaAbierta() {
-    carrera = carrera();
-    int periodo = periodo();
-    int[] asignaturas = {asignatura(carrera), asignatura(carrera)};
-    for (int a : asignaturas) responsable(a, periodo, docente());
-    var c = publicada(coordinador(carrera), periodo, asignaturas);
-    convocatoria = c.get("id").asInt();
-    oferta = c.get("ofertas").get(0).get("id").asInt();
-    estudiante = estudiante(carrera);
-    token = LlavesDePrueba.token(estudiante, "ESTUDIANTE");
-  }
+class PostulacionesTest extends PruebaDePostulaciones {
 
   @Test
   @DisplayName("Registra la postulación completa, con sus datos declarados, sus documentos y la fecha de envío")
@@ -229,31 +200,51 @@ class PostulacionesTest extends PruebaDeConcurso {
     assertThat(obtener(RUTA + "/" + id, token).cuerpo().get("puedeDesistir").asBoolean()).isFalse();
   }
 
-  // --- Ayudas ---
+  @Test
+  @DisplayName("RF-012: reemplaza solo un documento observado y mientras la inscripción siga abierta; el anterior se conserva")
+  void reemplazar() {
+    var p = postular(token, datos(), documentos()).cuerpo();
+    int id = p.get("id").asInt();
+    int documento = p.get("documentos").get(0).get("id").asInt();
+    assertThat(p.get("documentos").get(0).get("correccion").isNull()).isTrue();
+    assertThat(reemplazar(token, id, documento, "otro.pdf", PDF).detalle()).as("sin observación").contains("observado");
+    observar(documento);
 
-  private Map<String, Object> datos() {
-    return new HashMap<>(Map.of("idOferta", oferta, "idCarrera", carrera, "semestre", 6, "porcentajeMalla", 62.5, "calificacion", 9.35, "horasDisponibles", 8, "practicaLaboral", false));
+    var observado = obtener(RUTA + "/" + id, token).cuerpo().get("documentos").get(0);
+    assertThat(observado.get("correccion").get("formatos").size()).isPositive();
+    assertThat(reemplazar(LlavesDePrueba.token(estudiante(carrera), "ESTUDIANTE"), id, documento, "otro.pdf", PDF).estado()).as("de otra persona").isEqualTo(404);
+    assertThat(reemplazar(token, id, documento, "falso.pdf", "MZ programa".getBytes(StandardCharsets.US_ASCII)).error("archivo")).isNotEmpty();
+    fechas(HOY.minusDays(8) + "", HOY.minusDays(1) + "");
+    assertThat(obtener(RUTA + "/" + id, token).cuerpo().get("documentos").get(0).get("correccion").isNull()).isTrue();
+    assertThat(reemplazar(token, id, documento, "tarde.pdf", PDF).detalle()).contains("La inscripción terminó");
+    fechas(HOY + "", HOY + "");
+
+    var r = reemplazar(token, id, documento, "corregido.pdf", PDF);
+    assertThat(r.estado()).as(r.cuerpo().toString()).isEqualTo(200);
+    var nuevo = r.cuerpo().get("documentos").get(0);
+    assertThat(r.cuerpo().get("documentos").size()).isEqualTo(3);
+    assertThat(nuevo.get("nombre").asString()).isEqualTo("corregido.pdf");
+    assertThat(nuevo.get("estado").asString()).isEqualTo("PENDIENTE");
+    assertThat(PROPIETARIO.sql("SELECT vigente::text || estado FROM seleccion.documento_postulacion WHERE id_documento = :id").param("id", documento).query(String.class).single())
+        .isEqualTo("falseOBSERVADO");
+    assertThat(reemplazar(token, id, documento, "otra-vez.pdf", PDF).estado()).as("ya reemplazado").isEqualTo(409);
   }
 
-  /** Un archivo por cada documento obligatorio del reglamento. */
-  private static List<Archivo> documentos() {
-    var tipos = PROPIETARIO.sql("SELECT id_tipo_documento FROM normativa.tipo_documento WHERE id_version = 1 AND obligatorio ORDER BY orden").query(Integer.class).list();
-    return new ArrayList<>(tipos.stream().map(t -> new Archivo(t, "documento " + t + ".pdf", PDF)).toList());
+  @Test
+  @DisplayName("Dos reemplazos simultáneos del mismo documento dejan uno solo")
+  void reemplazosSimultaneos() {
+    var p = postular(token, datos(), documentos()).cuerpo();
+    int id = p.get("id").asInt();
+    int documento = p.get("documentos").get(0).get("id").asInt();
+    observar(documento);
+    var estados = IntStream.range(0, 4).mapToObj(i -> CompletableFuture.supplyAsync(() -> reemplazar(token, id, documento, "n" + i + ".pdf", PDF).estado()))
+        .toList().stream().map(CompletableFuture::join).toList();
+    assertThat(estados).containsOnlyOnce(200);
+    assertThat(obtener(RUTA + "/" + id, token).cuerpo().get("documentos").size()).isEqualTo(3);
   }
 
-  private Respuesta postular(String quien, Map<String, Object> datos, List<Archivo> archivos) {
-    var s = MockMvcRequestBuilders.multipart(HttpMethod.POST, RUTA);
-    var completos = con(datos, "documentos", archivos.stream().map(Archivo::tipo).toList());
-    s.file(new MockMultipartFile("datos", "", "application/json", json.writeValueAsBytes(completos)));
-    archivos.forEach(a -> s.file(new MockMultipartFile("archivos", a.nombre(), "application/octet-stream", a.contenido())));
-    return ejecutar(s, quien);
-  }
-
-  private JsonNode condiciones() {
-    return obtener(RUTA + "/condiciones?idConvocatoria=" + convocatoria, token).cuerpo();
-  }
-
-  private void fechas(String desde, String hasta) {
-    forzar("UPDATE seleccion.convocatoria SET inscripcion_desde = '%s', inscripcion_hasta = '%s' WHERE id_convocatoria = %d".formatted(desde, hasta, convocatoria));
+  private void observar(int documento) {
+    PROPIETARIO.sql("UPDATE seleccion.documento_postulacion SET estado = 'OBSERVADO', observacion = 'No se lee.', id_revisor = :quien, revisado_en = now() WHERE id_documento = :id")
+        .param("quien", estudiante).param("id", documento).update();
   }
 }

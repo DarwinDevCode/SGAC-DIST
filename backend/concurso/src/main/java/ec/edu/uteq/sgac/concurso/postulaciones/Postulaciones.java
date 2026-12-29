@@ -21,12 +21,14 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.unit.DataSize;
 import org.springframework.web.multipart.MultipartFile;
 
-/** Envío y desistimiento de la postulación de un estudiante (CU-16, CU-19; RF-011 a RF-013, RF-059). */
+/** Envío, corrección de documentos y desistimiento de un estudiante (CU-16, CU-18, CU-19; RF-011 a RF-013, RF-059). */
 @Service
 public class Postulaciones {
   private static final BigDecimal HORAS_DE_LA_SEMANA = BigDecimal.valueOf(168);
 
   private record Oferta(int idConvocatoria, int idVersion, String estado, boolean practicaLaboral) {}
+
+  private record PorReemplazar(int idTipoDocumento, int idVersion, boolean observado, boolean inscripcionAbierta) {}
 
   private final JdbcClient jdbc;
   private final Inscripcion inscripcion;
@@ -60,8 +62,30 @@ public class Postulaciones {
         .param("malla", d.porcentajeMalla()).param("calificacion", d.calificacion()).param("horas", d.horasDisponibles())
         // Si la modalidad ya es práctica laboral, se exigen sus requisitos aunque no lo declare
         .param("practica", d.practicaLaboral() || oferta.practicaLaboral()).query(Integer.class).single();
-    for (int i = 0; i < adjuntos.size(); i++) guardarDocumento(id, exigidos.get(d.documentos().get(i)), adjuntos.get(i));
+    for (int i = 0; i < adjuntos.size(); i++) {
+      Documento tipo = exigidos.get(d.documentos().get(i));
+      guardarDocumento(id, tipo, adjuntos.get(i), campo(tipo.id()));
+    }
     return id;
+  }
+
+  /** Solo un documento observado y mientras la inscripción siga abierta. El anterior se conserva y el nuevo vuelve a revisión (RF-012). */
+  @Transactional
+  public void reemplazar(int id, int idDocumento, MultipartFile adjunto) {
+    String estado = bloquear(id);
+    PorReemplazar d = jdbc.sql("""
+        SELECT d.id_tipo_documento, c.id_version, d.vigente AND d.estado = 'OBSERVADO' AS observado,
+               c.estado = 'PUBLICADA' AND soporte.fn_fecha_local() <= c.inscripcion_hasta AS inscripcion_abierta
+          FROM seleccion.documento_postulacion d JOIN seleccion.postulacion p USING (id_postulacion) JOIN seleccion.oferta o USING (id_oferta)
+          JOIN seleccion.convocatoria c USING (id_convocatoria)
+         WHERE d.id_documento = :documento AND d.id_postulacion = :id""")
+        .param("documento", idDocumento).param("id", id).query(PorReemplazar.class).optional().orElseThrow(ConsultaPostulaciones::noExiste);
+    if (!estado.equals("ENVIADA")) throw ReglaException.conflicto("La postulación ya no admite cambios.");
+    if (!d.observado()) throw ReglaException.conflicto("Solo puedes reemplazar un documento observado.");
+    if (!d.inscripcionAbierta()) throw ReglaException.conflicto("La inscripción terminó: ya no puedes reemplazar documentos.");
+    Documento tipo = versiones.obtener(d.idVersion()).documentos().stream().filter(t -> t.id() == d.idTipoDocumento()).findFirst().orElseThrow();
+    jdbc.sql("UPDATE seleccion.documento_postulacion SET vigente = false WHERE id_documento = :id").param("id", idDocumento).update();
+    guardarDocumento(id, tipo, adjunto, "archivo");
   }
 
   /** Solo antes de la citación a la oposición. Deja de contar para el máximo, así que puede volver a postular si la inscripción sigue abierta. */
@@ -69,9 +93,7 @@ public class Postulaciones {
   public void desistir(int id, String motivo) {
     String texto = motivo == null || motivo.isBlank() ? null : motivo.strip();
     new Errores().si(texto != null && texto.length() > 500, "motivo", "Usa hasta 500 caracteres.").lanzar();
-    // El bloqueo evita que lo citen o lo admitan mientras desiste
-    String estado = jdbc.sql("SELECT estado FROM seleccion.postulacion WHERE id_postulacion = :id AND id_estudiante = :estudiante FOR UPDATE")
-        .param("id", id).param("estudiante", UsuarioActual.obligatorio().id()).query(String.class).optional().orElseThrow(ConsultaPostulaciones::noExiste);
+    String estado = bloquear(id);
     if (!estado.equals("ENVIADA") && !estado.equals("ADMITIDA")) throw ReglaException.conflicto("Ya no puedes desistir de esta postulación.");
     boolean citada = jdbc.sql("SELECT EXISTS (SELECT 1 FROM seleccion.oposicion WHERE id_postulacion = :id)").param("id", id).query(Boolean.class).single();
     if (citada) throw ReglaException.conflicto("Ya no puedes desistir porque te citaron a la oposición.");
@@ -79,7 +101,13 @@ public class Postulaciones {
         .param("motivo", texto).param("id", id).update();
   }
 
-  private void guardarDocumento(int idPostulacion, Documento tipo, MultipartFile adjunto) {
+  /** Devuelve su estado. El bloqueo evita que la revisen, la admitan o la citen mientras el estudiante la cambia. */
+  private String bloquear(int id) {
+    return jdbc.sql("SELECT estado FROM seleccion.postulacion WHERE id_postulacion = :id AND id_estudiante = :estudiante FOR UPDATE")
+        .param("id", id).param("estudiante", UsuarioActual.obligatorio().id()).query(String.class).optional().orElseThrow(ConsultaPostulaciones::noExiste);
+  }
+
+  private void guardarDocumento(int idPostulacion, Documento tipo, MultipartFile adjunto, String campo) {
     byte[] contenido;
     try {
       contenido = adjunto.getBytes();
@@ -87,7 +115,7 @@ public class Postulaciones {
       throw new UncheckedIOException(e);
     }
     int archivo = archivos.guardar("postulaciones", adjunto.getOriginalFilename(), contenido, tipo.formatos().stream().map(Formato::valueOf).toList(),
-        DataSize.ofKilobytes(tipo.tamanoMaximoKb()), campo(tipo.id()));
+        DataSize.ofKilobytes(tipo.tamanoMaximoKb()), campo);
     jdbc.sql("INSERT INTO seleccion.documento_postulacion (id_postulacion, id_tipo_documento, id_archivo) VALUES (:postulacion, :tipo, :archivo)")
         .param("postulacion", idPostulacion).param("tipo", tipo.id()).param("archivo", archivo).update();
   }

@@ -39,8 +39,13 @@ public class ConsultaPostulaciones {
   @Schema(name = "DatosDeclarados")
   public record Declarados(String carrera, int semestre, BigDecimal porcentajeMalla, BigDecimal calificacion, BigDecimal horasDisponibles, boolean practicaLaboral) {}
 
+  /** @param correccion lo que admite el reglamento para reemplazarlo; nulo si no puede reemplazarse */
   @Schema(name = "DocumentoPresentado")
-  public record Documento(int id, String tipo, String nombre, long tamano, EstadoDocumento estado, @Schema(nullable = true) String observacion) {}
+  public record Documento(int id, String tipo, String nombre, long tamano, EstadoDocumento estado, @Schema(nullable = true) String observacion,
+      @Schema(nullable = true) Correccion correccion) {}
+
+  @Schema(name = "CorreccionDeDocumento")
+  public record Correccion(int tamanoMaximoKb, List<String> formatos) {}
 
   @Schema(name = "CambioDeEstado")
   public record Cambio(Estado estado, OffsetDateTime fecha) {}
@@ -84,9 +89,14 @@ public class ConsultaPostulaciones {
          WHERE p.id_postulacion = :id AND p.id_estudiante = :estudiante""")
         .param("id", id).param("estudiante", UsuarioActual.obligatorio().id()).query(Fila.class).optional().orElseThrow(ConsultaPostulaciones::noExiste);
     var documentos = jdbc.sql("""
-        SELECT d.id_documento AS id, t.nombre AS tipo, a.nombre_original AS nombre, a.tamano_bytes AS tamano, d.estado, d.observacion
+        SELECT d.id_documento, t.nombre, a.nombre_original, a.tamano_bytes, d.estado, d.observacion, t.tamano_max_kb,
+               ARRAY(SELECT f.formato FROM normativa.formato_documento f WHERE f.id_tipo_documento = d.id_tipo_documento ORDER BY f.formato),
+               d.estado = 'OBSERVADO' AND p.estado = 'ENVIADA' AND c.estado = 'PUBLICADA' AND soporte.fn_fecha_local() <= c.inscripcion_hasta
           FROM seleccion.documento_postulacion d JOIN normativa.tipo_documento t USING (id_tipo_documento) JOIN soporte.archivo a USING (id_archivo)
-         WHERE d.id_postulacion = :id AND d.vigente ORDER BY t.orden, t.nombre""").param("id", id).query(Documento.class).list();
+          JOIN seleccion.postulacion p USING (id_postulacion) JOIN seleccion.oferta o USING (id_oferta) JOIN seleccion.convocatoria c USING (id_convocatoria)
+         WHERE d.id_postulacion = :id AND d.vigente ORDER BY t.orden, t.nombre""").param("id", id)
+        .query((r, i) -> new Documento(r.getInt(1), r.getString(2), r.getString(3), r.getLong(4), EstadoDocumento.valueOf(r.getString(5)), r.getString(6),
+            r.getBoolean(9) ? new Correccion(r.getInt(7), List.of((String[]) r.getArray(8).getArray())) : null)).list();
     // La auditoría ya guarda cada cambio con su fecha (RNF-003)
     var historial = jdbc.sql("""
         SELECT valor_nuevo->>'estado' AS estado, ocurrido_en AS fecha FROM soporte.auditoria

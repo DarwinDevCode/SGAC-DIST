@@ -196,6 +196,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/postulaciones/{id}/documentos/{idDocumento}/reemplazo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reemplazar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -272,6 +288,11 @@ export interface components {
             tipo: components["schemas"]["TipoConvocatoria"];
             version: components["schemas"]["VersionNormativa"];
         };
+        CorreccionDeDocumento: {
+            formatos: string[];
+            /** Format: int32 */
+            tamanoMaximoKb: number;
+        };
         DatosDeclarados: {
             calificacion: number;
             carrera: string;
@@ -314,6 +335,7 @@ export interface components {
             tamanoMaximoKb: number;
         };
         DocumentoPresentado: {
+            correccion: components["schemas"]["CorreccionDeDocumento"];
             estado: components["schemas"]["EstadoDocumento"];
             /** Format: int32 */
             id: number;
@@ -879,6 +901,36 @@ export interface operations {
                 };
                 content: {
                     "application/octet-stream": string;
+                };
+            };
+        };
+    };
+    reemplazar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                idDocumento: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    archivo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Postulacion"];
                 };
             };
         };
