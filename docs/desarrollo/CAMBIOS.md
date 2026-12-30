@@ -64,6 +64,15 @@ Los documentos de las fases A y B quedaron congelados el 28/12/2026. Cuando una 
 | 29/12/2026 | Aviso al ayudante solo cuando se revisa el informe (evento `informe.revisado`), no por cada actividad | RF-018 solo menciona el informe | B1 §eventos |
 | 29/12/2026 | Al cambiar de docente, lo pendiente de revisión pasa al nuevo y el anterior deja de ver la ayudantía | RNF-019: cada docente accede a sus ayudantes actuales | — |
 | 29/12/2026 | Ayudantías guarda sus evidencias en su propio volumen y entran en el respaldo | Cada servicio es dueño de sus archivos, igual que de su base | — |
+| 30/12/2026 | Incumplimientos: los registra el docente y no se borran. Al superar el umbral del reglamento se indica la causal; la pérdida la decide el coordinador. El ayudante ve los suyos | RF-034 y RF-035 separan el registro de la decisión. Que el ayudante los vea queda pendiente de confirmar con el tutor | DIS-01 CU-40 |
+| 30/12/2026 | Terminación: la causa sale de la versión normativa. La pérdida exige resolución; la finalización admite un archivo de respaldo. La fecha no puede ser anterior a la última actividad aprobada y no se deshace | RF-035 y RF-063. Una fecha anterior quitaría horas ya validadas | DIS-01 CU-41 |
+| 30/12/2026 | Reemplazo: se muestran por orden de mérito los demás del mismo concurso que alcanzaron el mínimo; el coordinador elige. Empieza desde el día siguiente a la terminación. Pendiente de confirmar si debe respetarse el orden | RF-036 no obliga a seguir el orden | DIS-01 CU-32 |
+| 30/12/2026 | Informe final: se registra después del último día del período o de la finalización anticipada, y cierra la ayudantía. Se corrige hasta que el Decano autoriza el certificado. Quien perdió la ayudantía no lo lleva. Pendiente de confirmar esto último con el tutor | RF-037 y RN-20 | DIS-01 CU-42 |
+| 30/12/2026 | El Decano autoriza varios certificados a la vez, hasta 100, todos o ninguno. La resolución es opcional | RF-038. Cada autorización se guarda y se audita por separado (OM-9) | DIS-01 CU-43 |
+| 30/12/2026 | El certificado se genera cuando el ayudante lo pide por primera vez y desde entonces es siempre el mismo. No pasa por la cola de documentos. Las horas quedan fijas y ya no se aprueban ni se observan actividades | Es un solo documento y tarda menos de un segundo: la cola se justifica en los lotes. RF-039 | B1 §documentos |
+| 30/12/2026 | Las plantillas se administran en Concurso y un disparador de su base publica cada cambio (evento `plantilla.actualizada`). Ayudantías guarda su copia | RNF-027: la plantilla es un dato y cambiarla no debe exigir otro paso | B1 §eventos |
+| 30/12/2026 | Eventos nuevos `incumplimiento.registrado` y `ayudantia.terminada`. Concurso usa el segundo para inhabilitar a quien perdió una ayudantía | RF-018, RN-05 | B1 §eventos |
+| 30/12/2026 | El Decano ve las ayudantías de su facultad y su cierre, sin las actividades | RNF-019: lo que necesita para autorizar | DIS-01 CU-43 |
 
 ## Piezas distribuidas: qué necesita el SGAC en producción
 
@@ -92,6 +101,10 @@ No detienen el desarrollo. Mientras no haya respuesta, se aplica lo indicado.
 | ¿Qué formato debe tener el acta de calificación? | Se usa un formato propio |
 | ¿Quién corrige las notas de oposición de un integrante de la comisión que fue reemplazado? | Quien ocupa ahora su cargo, con motivo |
 | Si la comisión ya cerró una asignatura, ¿se puede admitir a alguien que no había sido admitido? No tiene méritos ni oposición calificados | No se puede. Sí se puede corregir su verificación |
+| ¿El ayudante puede ver los incumplimientos que registra su docente? | Los ve |
+| Al reemplazar a un ayudante, ¿debe elegirse al siguiente en orden de mérito? | Se muestra el orden y el coordinador elige |
+| Quien perdió la ayudantía, ¿lleva informe final y puede certificar las horas validadas hasta ese día? | No lleva informe final ni certificado |
+| ¿Qué formato debe tener el certificado y quién lo firma? | Se usa un formato propio con un código; no lleva firma |
 | Si después de designar a un ayudante se corrige el resultado y deja de ser ganador, ¿qué pasa con su ayudantía? | Sigue activa y se le indica al coordinador |
 | ¿Se aprueban los colores del sitio web de la UTEQ y Open Sans para la interfaz? | Se usan |
 | ¿Cuáles son el número, la fecha y la vigencia de la resolución que aprueba el reglamento? Sin ellos no puede activarse (RN-26) ni publicarse una convocatoria | Queda en borrador. Con datos ficticios se activa con una resolución de demostración |
