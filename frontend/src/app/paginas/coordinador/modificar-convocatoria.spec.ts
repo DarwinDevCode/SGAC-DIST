@@ -38,11 +38,11 @@ describe('ModificarConvocatoria', () => {
     guardar();
     const envio = servidor.expectOne('/api/v1/convocatorias/12/prorroga');
     expect(envio.request.body).toEqual({ inscripcionHasta: '2027-01-26', motivo: 'Resolución' });
-    envio.flush({ detail: 'Revisa los datos.', errores: { inscripcionHasta: 'Debe ser anterior a la oposición.' } }, { status: 400, statusText: 'Bad Request' });
+    envio.flush({ detail: 'Revisa los datos.', errores: { inscripcionHasta: 'Deja al menos 7 días antes de la oposición.' } }, { status: 400, statusText: 'Bad Request' });
     await pantalla.whenStable();
     await new Promise((r) => setTimeout(r));
     pantalla.detectChanges();
-    expect(html().querySelector('#m-hasta-err')!.textContent).toContain('anterior a la oposición');
+    expect(html().querySelector('#m-hasta-err')!.textContent).toContain('Deja al menos 7 días');
     expect(html().querySelector('dialog')!.hasAttribute('open')).toBe(true);
   });
 

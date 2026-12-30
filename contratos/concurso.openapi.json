@@ -513,10 +513,13 @@
             "$ref" : "#/components/schemas/VersionNormativa"
           }
         },
-        "required" : [ "bases", "calendario", "carrera", "etapa", "id", "idCarrera", "idPeriodo", "inscripcionDesde", "inscripcionHasta", "modificaciones", "nombre", "ofertas", "oposicionPrevista", "periodo", "publicadaEn", "revision", "tipo", "version" ],
+        "required" : [ "bases", "calendario", "carrera", "etapa", "id", "idCarrera", "idPeriodo", "inscripcionDesde", "inscripcionHasta", "modificaciones", "nombre", "ofertas", "oposicionPrevista", "periodo", "prorrogable", "publicadaEn", "revision", "tipo", "version" ],
         "type" : "object"
       },
       "ConvocatoriaPorCalificar" : {
+          "prorrogable" : {
+            "type" : "boolean"
+          },
         "properties" : {
           "asignaturas" : {
             "items" : {

@@ -44,6 +44,8 @@ public class Citaciones {
   /** Quien ya tenía citación la cambia y recibe otro aviso; el plazo se cuenta otra vez desde hoy. */
   @Transactional
   public void registrar(int idOferta, List<CitacionDePostulante> citaciones) {
+    // Espera a una prórroga en curso, que bloquea la misma fila: después se lee la fecha con que quedó
+    jdbc.sql("SELECT 1 FROM seleccion.oferta WHERE id_oferta = :id FOR SHARE").param("id", idOferta).query(Integer.class).optional();
     var o = consulta.oferta(idOferta);
     if (o.estado() != EstadoOferta.ACTIVA) throw ReglaException.conflicto("La calificación de esta asignatura ya se cerró.");
     if (!o.inscripcionCerrada()) throw ReglaException.conflicto("Podrás citar cuando termine la inscripción, el " + DIA.format(o.inscripcionHasta()) + ".");

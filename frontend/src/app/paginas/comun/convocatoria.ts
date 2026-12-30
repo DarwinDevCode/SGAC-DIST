@@ -33,7 +33,7 @@ import { textoDeRuta } from '../../ui/parametro';
           @if (c.etapa === 'BORRADOR') { <a class="btn btn-primario" [routerLink]="[lista, c.id, 'editar']">Editar borrador</a> }
           @if (cerrada()) { <button type="button" class="btn btn-primario" (click)="publicar.abrir()">Publicar resultados</button> }
           @if (modificable()) {
-            @if (!algunaCerrada()) { <button type="button" class="btn btn-secundario" (click)="modificar.abrir('prorroga')">Prorrogar inscripción</button> }
+            @if (c.prorrogable) { <button type="button" class="btn btn-secundario" (click)="modificar.abrir('prorroga')">Prorrogar inscripción</button> }
             <button type="button" class="btn btn-secundario" (click)="modificar.abrir('correccion')">Corregir datos</button>
             @if (!algunaCerrada()) { <button type="button" class="btn btn-secundario peligro" (click)="modificar.abrir('anulacion')">Anular</button> }
           }

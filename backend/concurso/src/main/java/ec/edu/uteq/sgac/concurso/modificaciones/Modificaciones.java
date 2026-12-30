@@ -55,7 +55,7 @@ public class Modificaciones {
 
   private record Oferta(int id, String asignatura, int cupos, EstadoOferta estado) {}
 
-  private record Convocatoria(int id, String nombre, String estado, LocalDate inscripcionHasta, LocalDate oposicionPrevista, int revision) {}
+  private record Convocatoria(int id, String nombre, String estado, LocalDate inscripcionHasta, LocalDate oposicionPrevista, int diasCitacion, int revision) {}
 
   private record Publicada(Convocatoria convocatoria, List<Oferta> ofertas) {
     boolean conConcursoCerrado() {
@@ -78,18 +78,22 @@ public class Modificaciones {
     this.cambioDeEstado = cambioDeEstado;
   }
 
-  /** También reabre una inscripción que ya terminó, mientras no llegue la oposición prevista ni se cierre el concurso de una asignatura. */
+  /**
+   * También reabre una inscripción que ya terminó, mientras nadie esté citado ni se cierre el concurso de una asignatura. Entre el nuevo
+   * cierre y la oposición debe caber la anticipación de las citaciones (RN-07).
+   */
   @Transactional
   public void prorrogar(int id, Prorroga d) {
     Publicada p = bloquear(id);
     if (p.conConcursoCerrado()) throw ReglaException.conflicto("El concurso de una asignatura ya terminó: la inscripción no se puede prorrogar.");
+    if (hayCitaciones(id)) throw ReglaException.conflicto("Ya hay citaciones registradas: prorrogar alteraría su orden.");
     Convocatoria c = p.convocatoria();
     LocalDate hasta = d.inscripcionHasta();
     var errores = motivo(d.motivo()).si(hasta == null, "inscripcionHasta", "Indica el nuevo fin de la inscripción.");
     if (hasta != null) {
       errores.si(!hasta.isAfter(c.inscripcionHasta()), "inscripcionHasta", "Debe ser posterior al fin actual, el %s.".formatted(FECHA.format(c.inscripcionHasta())))
           .si(hasta.isBefore(LocalDate.now(ZONA)), "inscripcionHasta", "La fecha ya pasó.")
-          .si(!hasta.isBefore(c.oposicionPrevista()), "inscripcionHasta", "Debe ser anterior a la oposición, prevista para el %s. Corrige antes esa fecha.".formatted(FECHA.format(c.oposicionPrevista())));
+          .si(hasta.isAfter(c.oposicionPrevista().minusDays(c.diasCitacion())), "inscripcionHasta", "Deja al menos %d %s antes de la oposición o corrige antes esa fecha.".formatted(c.diasCitacion(), c.diasCitacion() == 1 ? "día" : "días"));
     }
     errores.lanzar();
     String nuevo = "Fin de inscripción: " + FECHA.format(hasta);
@@ -183,8 +187,8 @@ public class Modificaciones {
         SELECT o.id_oferta AS id, a.nombre AS asignatura, o.cupos, o.estado FROM seleccion.oferta o JOIN seleccion.convocatoria c USING (id_convocatoria) JOIN academico.asignatura a USING (id_asignatura)
          WHERE o.id_convocatoria = :id AND c.id_carrera = :carrera ORDER BY o.id_oferta FOR UPDATE OF o""").param("id", id).param("carrera", carrera).query(Oferta.class).list();
     Convocatoria c = jdbc.sql("""
-        SELECT id_convocatoria AS id, nombre, estado, inscripcion_hasta, oposicion_prevista, revision FROM seleccion.convocatoria
-         WHERE id_convocatoria = :id AND id_carrera = :carrera FOR UPDATE""").param("id", id).param("carrera", carrera).query(Convocatoria.class).optional()
+        SELECT c.id_convocatoria AS id, c.nombre, c.estado, c.inscripcion_hasta, c.oposicion_prevista, n.dias_citacion, c.revision FROM seleccion.convocatoria c JOIN normativa.version_normativa n USING (id_version)
+         WHERE c.id_convocatoria = :id AND c.id_carrera = :carrera FOR UPDATE OF c""").param("id", id).param("carrera", carrera).query(Convocatoria.class).optional()
         .orElseThrow(() -> ReglaException.noEncontrado("La convocatoria no existe o no puedes verla."));
     if (c.estado().equals("BORRADOR")) throw ReglaException.conflicto("La convocatoria aún es un borrador: edítala directamente.");
     if (!c.estado().equals("PUBLICADA")) throw ReglaException.conflicto("Los resultados ya se publicaron: la convocatoria no admite cambios.");
@@ -202,6 +206,11 @@ public class Modificaciones {
           .param("anterior", x.anterior()).param("nuevo", x.nuevo()).param("autor", UsuarioActual.obligatorio().id()).query(Integer.class).single();
     }
     return ultimo;
+  }
+
+  private boolean hayCitaciones(int id) {
+    return jdbc.sql("SELECT EXISTS (SELECT 1 FROM seleccion.oposicion JOIN seleccion.postulacion USING (id_postulacion) JOIN seleccion.oferta USING (id_oferta) WHERE id_convocatoria = :id)")
+        .param("id", id).query(Boolean.class).single();
   }
 
   private List<Integer> postulantes(int id) {

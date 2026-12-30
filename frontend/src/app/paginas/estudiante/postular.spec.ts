@@ -8,7 +8,7 @@ import { Postular } from './postular';
 
 const CONVOCATORIA: Convocatoria = {
   id: 40, nombre: 'Ordinaria', tipo: 'ORDINARIA', etapa: 'INSCRIPCION_ABIERTA', idPeriodo: 2, periodo: '2026-2027 (II)', idCarrera: 1, carrera: 'Software',
-  inscripcionDesde: '2026-12-28', inscripcionHasta: '2027-01-04', oposicionPrevista: null, publicadaEn: null, calendario: [], modificaciones: [], bases: null, revision: 1,
+  inscripcionDesde: '2026-12-28', inscripcionHasta: '2027-01-04', oposicionPrevista: null, publicadaEn: null, calendario: [], modificaciones: [], bases: null, prorrogable: false, revision: 1,
   ofertas: [{ id: 7, idAsignatura: 8, codigo: 'SOF-301', asignatura: 'Estructuras de Datos', docente: 'Ing. Laura Paredes', idModalidad: 3, modalidad: 'Docencia', horasSemanales: 6, cupos: 1, estado: 'ACTIVA' }],
   version: {
     id: 1, nombre: 'Reglamento', diasInscripcion: 5, modalidades: [{ id: 3, nombre: 'Docencia', horasMin: 5, horasMax: 10, practicaLaboral: false }],

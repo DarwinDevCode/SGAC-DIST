@@ -16,7 +16,7 @@ const OPCIONES: OpcionesConvocatoria = {
 };
 const GUARDADA: Convocatoria = {
   id: 40, nombre: 'Convocatoria ordinaria 2026-2027 (II)', tipo: 'ORDINARIA', etapa: 'BORRADOR', idPeriodo: 2, periodo: '2026-2027 (II)', idCarrera: 1, carrera: 'Software',
-  inscripcionDesde: null, inscripcionHasta: null, oposicionPrevista: null, publicadaEn: null, version: VERSION, ofertas: [], calendario: [], modificaciones: [], bases: null, revision: 1,
+  inscripcionDesde: null, inscripcionHasta: null, oposicionPrevista: null, publicadaEn: null, version: VERSION, ofertas: [], calendario: [], modificaciones: [], bases: null, prorrogable: false, revision: 1,
 };
 const API = '/api/v1/convocatorias';
 

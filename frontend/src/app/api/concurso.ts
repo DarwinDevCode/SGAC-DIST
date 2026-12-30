@@ -892,6 +892,7 @@ export interface components {
             revision: number;
         };
         CorreccionDeDocumento: {
+            prorrogable: boolean;
             formatos: string[];
             /** Format: int32 */
             tamanoMaximoKb: number;

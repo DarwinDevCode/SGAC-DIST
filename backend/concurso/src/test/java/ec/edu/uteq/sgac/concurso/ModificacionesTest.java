@@ -27,12 +27,13 @@ class ModificacionesTest extends PruebaDePostulaciones {
   }
 
   @Test
-  @DisplayName("Prorroga hasta antes de la oposición, guarda el motivo y lo anterior, y avisa a quienes siguen participando")
+  @DisplayName("Prorroga dejando los días de la citación antes de la oposición, guarda el motivo y lo anterior, y avisa a quienes siguen participando")
   void prorroga() {
     postular(token, datos(), documentos());
     LocalDate fin = LocalDate.parse(ver().get("inscripcionHasta").asString());
     assertThat(prorrogar(fin, MOTIVO).error("inscripcionHasta")).startsWith("Debe ser posterior al fin actual");
-    assertThat(prorrogar(HOY.plusDays(20), MOTIVO).error("inscripcionHasta")).startsWith("Debe ser anterior a la oposición");
+    forzar("UPDATE seleccion.convocatoria SET oposicion_prevista = '%s' WHERE id_convocatoria = %d".formatted(fin.plusDays(8), convocatoria));
+    assertThat(prorrogar(fin.plusDays(2), MOTIVO).error("inscripcionHasta")).isEqualTo("Deja al menos 7 días antes de la oposición o corrige antes esa fecha.");
     assertThat(prorrogar(fin.plusDays(1), " ").error("motivo")).isNotEmpty();
     var r = prorrogar(fin.plusDays(1), " " + MOTIVO + " ").cuerpo();
     assertThat(r.get("inscripcionHasta").asString()).isEqualTo(fin.plusDays(1).toString());
@@ -52,6 +53,17 @@ class ModificacionesTest extends PruebaDePostulaciones {
     assertThat(postular(token, datos(), documentos()).estado()).isEqualTo(409);
     assertThat(prorrogar(HOY, MOTIVO).cuerpo().get("etapa").asString()).isEqualTo("INSCRIPCION_ABIERTA");
     assertThat(postular(token, datos(), documentos()).estado()).isEqualTo(201);
+  }
+
+  @Test
+  @DisplayName("No se prorroga cuando ya hay alguien citado, aunque la fecha deje tiempo")
+  void conCitaciones() {
+    int id = postular(token, datos(), documentos()).cuerpo().get("id").asInt();
+    fechas(HOY.minusDays(9).toString(), HOY.minusDays(1).toString());
+    assertThat(ver().get("prorrogable").asBoolean()).isTrue();
+    forzar("INSERT INTO seleccion.oposicion (id_postulacion, tema, fecha_hora, lugar, id_registrado_por) VALUES (%d, 'Tema', now() + interval '9 days', 'Aula 1', %d)".formatted(id, docente));
+    assertThat(prorrogar(HOY, MOTIVO).detalle()).isEqualTo("Ya hay citaciones registradas: prorrogar alteraría su orden.");
+    assertThat(ver().get("prorrogable").asBoolean()).isFalse();
   }
 
   @Test

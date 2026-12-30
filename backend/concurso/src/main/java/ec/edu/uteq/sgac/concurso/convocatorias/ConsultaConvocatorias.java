@@ -36,11 +36,12 @@ public class ConsultaConvocatorias {
   @Schema(name = "AsignaturaOfertada")
   public record AsignaturaOfertada(String nombre, int cupos) {}
 
+  /** @param prorrogable publicada, sin citaciones y sin ninguna asignatura con el concurso terminado */
   @Schema(name = "Convocatoria")
   public record Detalle(int id, String nombre, Tipo tipo, Etapa etapa, int idPeriodo, String periodo, int idCarrera, String carrera,
       @Schema(nullable = true) LocalDate inscripcionDesde, @Schema(nullable = true) LocalDate inscripcionHasta, @Schema(nullable = true) LocalDate oposicionPrevista,
       @Schema(nullable = true) OffsetDateTime publicadaEn, Versiones.Version version, List<Oferta> ofertas, List<Actividad> calendario,
-      @Schema(nullable = true) Bases bases, List<Modificacion> modificaciones, int revision) {}
+      @Schema(nullable = true) Bases bases, List<Modificacion> modificaciones, int revision, boolean prorrogable) {}
 
   @Schema(name = "TipoModificacion", enumAsRef = true)
   public enum TipoModificacion { PRORROGA, CORRECCION, RETIRO, ANULACION }
@@ -63,14 +64,17 @@ public class ConsultaConvocatorias {
   public record Bases(String nombre, long tamano) {}
 
   private record Fila(int id, String nombre, Tipo tipo, Etapa etapa, int idPeriodo, String periodo, int idCarrera, String carrera, LocalDate inscripcionDesde,
-      LocalDate inscripcionHasta, LocalDate oposicionPrevista, OffsetDateTime publicadaEn, int idVersion, String bases, Long tamanoBases, Integer idArchivoBases, int revision) {}
+      LocalDate inscripcionHasta, LocalDate oposicionPrevista, OffsetDateTime publicadaEn, int idVersion, String bases, Long tamanoBases, Integer idArchivoBases, int revision, boolean prorrogable) {}
 
   private static final String CONVOCATORIAS = """
       SELECT c.id_convocatoria AS id, c.nombre, c.tipo,
              CASE WHEN c.estado <> 'BORRADOR' AND NOT EXISTS (SELECT 1 FROM seleccion.oferta x WHERE x.id_convocatoria = c.id_convocatoria AND x.estado <> 'RETIRADA') THEN 'ANULADA'
                   WHEN e.etapa = 'PUBLICADA' AND soporte.fn_fecha_local() >= c.inscripcion_desde THEN 'INSCRIPCION_ABIERTA' ELSE e.etapa END AS etapa,
              c.id_periodo, p.nombre AS periodo, c.id_carrera, k.nombre AS carrera, c.inscripcion_desde, c.inscripcion_hasta, c.oposicion_prevista,
-             c.publicada_en, c.id_version, a.nombre_original AS bases, a.tamano_bytes AS tamano_bases, c.id_archivo_bases, c.revision
+             c.publicada_en, c.id_version, a.nombre_original AS bases, a.tamano_bytes AS tamano_bases, c.id_archivo_bases, c.revision,
+             c.estado = 'PUBLICADA' AND EXISTS (SELECT 1 FROM seleccion.oferta x WHERE x.id_convocatoria = c.id_convocatoria AND x.estado = 'ACTIVA')
+             AND NOT EXISTS (SELECT 1 FROM seleccion.oferta x LEFT JOIN seleccion.postulacion USING (id_oferta) LEFT JOIN seleccion.oposicion y USING (id_postulacion)
+                              WHERE x.id_convocatoria = c.id_convocatoria AND (x.estado IN ('CONSOLIDADA', 'DESIERTA') OR y.id_postulacion IS NOT NULL)) AS prorrogable
         FROM seleccion.convocatoria c JOIN seleccion.v_etapa_convocatoria e USING (id_convocatoria)
         JOIN academico.periodo_academico p ON p.id_periodo = c.id_periodo JOIN academico.carrera k ON k.id_carrera = c.id_carrera
         LEFT JOIN soporte.archivo a ON a.id_archivo = c.id_archivo_bases
@@ -119,7 +123,7 @@ public class ConsultaConvocatorias {
          WHERE id_convocatoria = :id ORDER BY registrada_en DESC, id_modificacion""").param("id", id).query(Modificacion.class).list();
     return new Detalle(f.id(), f.nombre(), f.tipo(), f.etapa(), f.idPeriodo(), f.periodo(), f.idCarrera(), f.carrera(), f.inscripcionDesde(), f.inscripcionHasta(),
         f.oposicionPrevista(), f.publicadaEn(), versiones.obtener(f.idVersion()), ofertas, calendario,
-        f.bases() == null ? null : new Bases(f.bases(), f.tamanoBases()), modificaciones, f.revision());
+        f.bases() == null ? null : new Bases(f.bases(), f.tamanoBases()), modificaciones, f.revision(), f.prorrogable());
   }
 
   @Transactional(readOnly = true)
