@@ -11,22 +11,6 @@ $env:COMPOSE_PROFILES = ''
 . "$PSScriptRoot\comun.ps1"
 $base = 'https://localhost:9243'
 $ruta = '/api/v1/ayudantias'
-$hoy = (Get-Date).Date
-function Get-Fecha([int]$Dias) { $hoy.AddDays($Dias).ToString('yyyy-MM-dd') }
-# Crea en la base de Ayudantías una ayudantía activa con todo lo que habría llegado en los resultados, y devuelve su identificador
-function New-Ayudantia([int]$Postulacion, [string]$Correo, [int]$Desde, [int]$Hasta) {
-  $creada = Get-Dato ayudantias @"
-INSERT INTO academico.periodo_academico VALUES (1000000 + $Postulacion, 'Prueba $Postulacion', '$(Get-Fecha $Desde)', '$(Get-Fecha $Hasta)', false, 1);
-INSERT INTO seleccion.convocatoria SELECT 1000000 + $Postulacion, 1000000 + $Postulacion, id_carrera, 9001, 'Prueba', 'RESULTADOS_PUBLICADOS', 1 FROM academico.asignatura WHERE id_asignatura = $asignatura;
-INSERT INTO seleccion.oferta VALUES (1000000 + $Postulacion, 1000000 + $Postulacion, $asignatura, 9001, 6.5, 1, 'CONSOLIDADA', 1);
-INSERT INTO seleccion.postulacion SELECT $Postulacion, 1000000 + $Postulacion, id_usuario, false, 'GANADORA', 1 FROM seguridad.usuario WHERE correo = '$Correo';
-INSERT INTO seleccion.resultado VALUES ($Postulacion, 35, 1, 1);
-WITH d AS (SELECT id_usuario FROM seguridad.usuario WHERE correo = 'laura.paredes@uteq.edu.ec'),
-     a AS (INSERT INTO ayudantia.ayudantia (id_postulacion, id_modalidad, horas_semanales, fecha_inicio, id_designada_por) SELECT $Postulacion, 9001, 6.5, '$(Get-Fecha $Desde)', id_usuario FROM d RETURNING id_ayudantia)
-INSERT INTO ayudantia.asignacion_docente (id_ayudantia, id_docente, desde) SELECT id_ayudantia, id_usuario, '$(Get-Fecha $Desde)' FROM a, d RETURNING id_ayudantia;
-"@
-  [int](@($creada -split "`n") -match '^\d+$')[-1]
-}
 function Get-Certificado([int]$Id, [string]$Archivo) {
   $null = & curl.exe -k -s -m 20 -H "Authorization: Bearer $($script:token)" -o "$temporal\$Archivo" "$base$ruta/$Id/certificado"
   (Get-FileHash "$temporal\$Archivo").Hash
@@ -53,10 +37,9 @@ try {
   $causal = [int](Get-Dato concurso "SELECT min(id_causal) FROM normativa.causal_terminacion WHERE tipo = 'PERDIDA'")
   $listo = Wait-Hasta { (Get-Dato ayudantias "SELECT (SELECT count(*) FROM normativa.plantilla_documento WHERE tipo = 'CERTIFICADO' AND vigente) = 1 AND (SELECT count(*) FROM academico.asignatura) > 0 AND (SELECT count(*) FROM seguridad.usuario WHERE correo IN ('maria.rios@uteq.edu.ec', 'carlos.andrade@uteq.edu.ec', 'laura.paredes@uteq.edu.ec', 'jorge.salazar@uteq.edu.ec', 'alonso.murillo@uteq.edu.ec')) = 5") -eq 't' }
   Assert-Que 'La plantilla del certificado llegó sola a Ayudantías, igual que las personas y los catálogos' $listo
-  $asignatura = [int](Get-Dato ayudantias "SELECT min(id_asignatura) FROM academico.asignatura WHERE id_carrera = (SELECT id_carrera FROM seguridad.usuario_rol JOIN seguridad.usuario USING (id_usuario) WHERE correo = 'jorge.salazar@uteq.edu.ec' AND id_carrera IS NOT NULL LIMIT 1)")
-  $null = Get-Dato ayudantias "INSERT INTO normativa.version_normativa VALUES (9001, 'Prueba', 25, 1, 'MENSUAL', 2, 1); INSERT INTO normativa.modalidad VALUES (9001, 9001, 'Docencia', 5, 10, false, 1); INSERT INTO normativa.causal_terminacion VALUES ($causal, 9001, 'PERDIDA', 'Incumplimiento reiterado', 1)"
-  $enCurso = New-Ayudantia $postulacion 'maria.rios@uteq.edu.ec' -30 60
-  $terminadas = @((New-Ayudantia 9101 'maria.rios@uteq.edu.ec' -200 -100), (New-Ayudantia 9102 'carlos.andrade@uteq.edu.ec' -200 -100))
+  $asignatura = Set-BaseDeAyudantias $causal
+  $enCurso = New-Ayudantia $postulacion 'maria.rios@uteq.edu.ec' $asignatura -30 60
+  $terminadas = @((New-Ayudantia 9101 'maria.rios@uteq.edu.ec' $asignatura -200 -100), (New-Ayudantia 9102 'carlos.andrade@uteq.edu.ec' $asignatura -200 -100))
 
   Write-Host 'Pérdida con Concurso y Avisos detenidos'
   Invoke-Compose stop concurso avisos

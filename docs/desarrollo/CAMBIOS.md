@@ -73,6 +73,16 @@ Los documentos de las fases A y B quedaron congelados el 28/12/2026. Cuando una 
 | 30/12/2026 | Las plantillas se administran en Concurso y un disparador de su base publica cada cambio (evento `plantilla.actualizada`). Ayudantías guarda su copia | RNF-027: la plantilla es un dato y cambiarla no debe exigir otro paso | B1 §eventos |
 | 30/12/2026 | Eventos nuevos `incumplimiento.registrado` y `ayudantia.terminada`. Concurso usa el segundo para inhabilitar a quien perdió una ayudantía | RF-018, RN-05 | B1 §eventos |
 | 30/12/2026 | El Decano ve las ayudantías de su facultad y su cierre, sin las actividades | RNF-019: lo que necesita para autorizar | DIS-01 CU-43 |
+| 30/12/2026 | Un reglamento se edita completo y se guarda de una vez, pero solo se escriben las partes que cambiaron. Si otra persona lo guardó antes, se rechaza | RF-051, RF-052. La auditoría muestra solo lo que cambió | DIS-01 CU-10 |
+| 30/12/2026 | Lo que falta para activar un reglamento no impide guardar el borrador: se muestra como pendiente y bloquea la activación | RN-26. Una reforma se prepara en varias sesiones | DIS-01 CU-10 |
+| 30/12/2026 | Al activar una versión, la que regía se cierra ese mismo día. Puede activarse con una fecha futura; no con una anterior a hoy si otra ya regía | RN-25 | DIS-01 CU-11 |
+| 30/12/2026 | Un día no laborable se puede corregir o eliminar. Solo cambia los plazos que se calculen después | RF-057. Las fechas publicadas se cambian con una prórroga | DIS-01 CU-12 |
+| 30/12/2026 | Los reportes de horas y de resultados se generan al pedirlos y no se guardan. Sus formatos son plantillas, como el certificado | RF-040, RF-041, RNF-027 | B1 §documentos |
+| 30/12/2026 | El Decano consulta las convocatorias publicadas de su facultad, sin modificarlas | RF-041: necesita llegar al reporte de resultados aunque no integre la comisión | DIS-01 CU-46 |
+| 30/12/2026 | El historial del estudiante se pide a Concurso y a Ayudantías por separado y la pantalla lo ordena. Si un servicio no responde, se muestra la parte del otro y se indica | RF-042, RNF-014 | B1 §consultas |
+| 30/12/2026 | El coordinador ve en el historial solo lo de su carrera, y el Decano lo de su facultad | RNF-019 | DIS-01 CU-47 |
+| 30/12/2026 | Las disposiciones transitorias no se registran en el sistema: el modelo no tiene dónde guardarlas. Una reforma nunca alcanza a una convocatoria publicada | RN-23, segunda parte. Agregarlas cambia el modelo de datos; está como pregunta | RN-23 |
+| 30/12/2026 | Los guiones de reversión de la primera migración de Concurso y Ayudantías también quitan la extensión `btree_gist` | RNF-026. La comprobación mostró que quedaba instalada | — |
 
 ## Piezas distribuidas: qué necesita el SGAC en producción
 
@@ -108,3 +118,5 @@ No detienen el desarrollo. Mientras no haya respuesta, se aplica lo indicado.
 | Si después de designar a un ayudante se corrige el resultado y deja de ser ganador, ¿qué pasa con su ayudantía? | Sigue activa y se le indica al coordinador |
 | ¿Se aprueban los colores del sitio web de la UTEQ y Open Sans para la interfaz? | Se usan |
 | ¿Cuáles son el número, la fecha y la vigencia de la resolución que aprueba el reglamento? Sin ellos no puede activarse (RN-26) ni publicarse una convocatoria | Queda en borrador. Con datos ficticios se activa con una resolución de demostración |
+| ¿Hace falta aplicar una reforma a convocatorias ya publicadas por una disposición transitoria (RN-23)? El modelo de datos no lo contempla | Cada convocatoria conserva su reglamento hasta el cierre |
+| Si se activa por error un reglamento con fecha futura, ¿quién puede anularlo? El modelo no permite volver a borrador (RN-24) | Se activa otra versión que lo corrija |

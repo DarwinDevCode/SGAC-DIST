@@ -4,7 +4,7 @@ $raiz = Split-Path (Split-Path $PSScriptRoot)
 Set-Location $raiz
 $conf = @{}
 Get-Content .env -Encoding UTF8 | Where-Object { $_ -match '^([A-Z_]+)=(.*)$' } | ForEach-Object { $conf[$Matches[1]] = $Matches[2] }
-$base = "https://localhost:$($conf['PUERTO_HTTPS'])"
+$base = "https://localhost:$(if ($env:PUERTO_HTTPS) { $env:PUERTO_HTTPS } else { $conf['PUERTO_HTTPS'] })"
 $temporal = New-Item -ItemType Directory -Force "$raiz\tmp\distribuidas"
 $script:token = ''
 $script:fallas = 0
@@ -36,7 +36,14 @@ function Get-Dato([string]$Base, [string]$Sql) {
   if ($LASTEXITCODE) { throw "La consulta falló en la base $($Base): $Sql" }
   $filas -join "`n"
 }
-function Invoke-Compose { $anterior = $ErrorActionPreference; $ErrorActionPreference = 'Continue'; docker compose @args 2>&1 | Out-Null; $ErrorActionPreference = $anterior }
+function Invoke-Compose {
+  $anterior = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  $salida = @(docker compose @args 2>&1 | ForEach-Object { "$_" })
+  $fallo = $LASTEXITCODE
+  $ErrorActionPreference = $anterior
+  if ($fallo -and $args[0] -eq 'up') { throw "El ambiente no se levantó: $($salida[-1])" }
+}
 
 # Inicia sesión con una cuenta ficticia y devuelve su token
 function Get-Token([string]$Correo) {
@@ -129,4 +136,27 @@ function Send-ALaVez([string]$Metodo, [string]$Ruta, [string[]]$Personas, $Cuerp
     $p += @('-k', '-s', '-m', '20', '-X', $Metodo, '-H', "Authorization: Bearer $quien", '-H', 'Content-Type: application/json', '--data-binary', "@$temporal\igual.json", '-w', '%{http_code}\n', '-o', "$temporal\r$($p.Count).json", "$base$Ruta")
   }
   (@(& curl.exe -Z --parallel-immediate @p) | Sort-Object) -join ' '
+}
+
+# --- Ayudantías. Solo en un ambiente aparte: crea directamente en su base lo que habría llegado con los resultados de un concurso ---
+
+# Registra una versión del reglamento con su modalidad y la causal indicada, y devuelve una asignatura de la carrera del coordinador
+function Set-BaseDeAyudantias([int]$Causal) {
+  $null = Get-Dato ayudantias "INSERT INTO normativa.version_normativa VALUES (9001, 'Prueba', 25, 1, 'MENSUAL', 2, 1); INSERT INTO normativa.modalidad VALUES (9001, 9001, 'Docencia', 5, 10, false, 1); INSERT INTO normativa.causal_terminacion VALUES ($Causal, 9001, 'PERDIDA', 'Incumplimiento reiterado', 1)"
+  [int](Get-Dato ayudantias "SELECT min(id_asignatura) FROM academico.asignatura WHERE id_carrera = (SELECT id_carrera FROM seguridad.usuario_rol JOIN seguridad.usuario USING (id_usuario) WHERE correo = 'jorge.salazar@uteq.edu.ec' AND id_carrera IS NOT NULL LIMIT 1)")
+}
+function Get-Fecha([int]$Dias) { (Get-Date).Date.AddDays($Dias).ToString('yyyy-MM-dd') }
+# Crea en la base de Ayudantías una ayudantía activa con todo lo que habría llegado en los resultados, y devuelve su identificador
+function New-Ayudantia([int]$Postulacion, [string]$Correo, [int]$Asignatura, [int]$Desde, [int]$Hasta) {
+  $creada = Get-Dato ayudantias @"
+INSERT INTO academico.periodo_academico VALUES (1000000 + $Postulacion, 'Prueba $Postulacion', '$(Get-Fecha $Desde)', '$(Get-Fecha $Hasta)', false, 1);
+INSERT INTO seleccion.convocatoria SELECT 1000000 + $Postulacion, 1000000 + $Postulacion, id_carrera, 9001, 'Prueba', 'RESULTADOS_PUBLICADOS', 1 FROM academico.asignatura WHERE id_asignatura = $Asignatura;
+INSERT INTO seleccion.oferta VALUES (1000000 + $Postulacion, 1000000 + $Postulacion, $Asignatura, 9001, 6.5, 1, 'CONSOLIDADA', 1);
+INSERT INTO seleccion.postulacion SELECT $Postulacion, 1000000 + $Postulacion, id_usuario, false, 'GANADORA', 1 FROM seguridad.usuario WHERE correo = '$Correo';
+INSERT INTO seleccion.resultado VALUES ($Postulacion, 35, 1, 1);
+WITH d AS (SELECT id_usuario FROM seguridad.usuario WHERE correo = 'laura.paredes@uteq.edu.ec'),
+     a AS (INSERT INTO ayudantia.ayudantia (id_postulacion, id_modalidad, horas_semanales, fecha_inicio, id_designada_por) SELECT $Postulacion, 9001, 6.5, '$(Get-Fecha $Desde)', id_usuario FROM d RETURNING id_ayudantia)
+INSERT INTO ayudantia.asignacion_docente (id_ayudantia, id_docente, desde) SELECT id_ayudantia, id_usuario, '$(Get-Fecha $Desde)' FROM a, d RETURNING id_ayudantia;
+"@
+  [int](@($creada -split "`n") -match '^\d+$')[-1]
 }

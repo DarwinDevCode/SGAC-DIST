@@ -93,8 +93,8 @@ docker compose exec rabbitmq rabbitmqctl purge_queue sgac.avisos.descartes
 | `backend/comun` | Seguridad, errores, eventos y auditoría que comparten los servicios |
 | `backend/gateway` | Única entrada a la API: rutas, límites y *circuit breaker* |
 | `backend/acceso` | Sesión, cuentas, roles y catálogos |
-| `backend/concurso` | Reglamento, convocatorias, postulaciones, revisión, calificación, actas y resultados. También vigila los demás servicios. Funciona con dos instancias |
-| `backend/ayudantias` | Ayudantías designadas, planificación, actividades, horas e informes de labores |
+| `backend/concurso` | Reglamento, días no laborables, convocatorias, postulaciones, revisión, calificación, actas, resultados e historial. También vigila los demás servicios. Funciona con dos instancias |
+| `backend/ayudantias` | Designación, planificación, actividades, horas, informes, terminación, certificados y reportes |
 | `backend/avisos` | Avisos a los usuarios y su bandeja |
 | `frontend` | Cliente web en Angular |
 | `contratos` | Descripción de la API y ejemplos de los eventos. Las pruebas comprueban que el código los cumple |
@@ -114,11 +114,13 @@ pruebas\distribuidas\incremento-5.ps1
 pruebas\distribuidas\incremento-6.ps1       # en un ambiente aparte: designaciones a la vez y con Concurso detenido
 pruebas\distribuidas\incremento-7.ps1       # en un ambiente aparte: seguimiento con los demás servicios detenidos
 pruebas\distribuidas\incremento-8.ps1       # en un ambiente aparte: inhabilitación, certificados en grupo y cambio de plantilla
+pruebas\distribuidas\incremento-9.ps1       # en un ambiente aparte: reglamento nuevo, reportes e historial con un servicio detenido
 pruebas\distribuidas\respaldo.ps1            # en un ambiente aparte: copia, borra y restaura
 pruebas\distribuidas\replica.ps1             # en un ambiente aparte: detiene la base del concurso y promueve la réplica
+pruebas\distribuidas\migraciones.ps1         # en una base temporal: revierte cada migración y la vuelve a aplicar
 ```
 
-`pruebas\carga\carga.ps1` mide las postulaciones con 350 cuentas ficticias en un ambiente aparte, que elimina al terminar. Detén antes el sistema con `docker compose stop`. Los resultados están en [MEDICIONES](docs/desarrollo/MEDICIONES.md).
+`pruebas\carga\carga.ps1` mide las postulaciones con 350 cuentas ficticias en un ambiente aparte, que elimina al terminar. Detén antes el sistema con `docker compose stop`. `pruebas\carga\volumen.ps1` mide los listados con diez años de datos, también en un ambiente aparte. Los resultados están en [MEDICIONES](docs/desarrollo/MEDICIONES.md).
 
 Si cambia la API, `.\mvnw.cmd -pl acceso,concurso,ayudantias,avisos -am verify "-Dcontratos.actualizar=true"` actualiza el contrato y `npm run tipos`, en `frontend`, sus tipos.
 

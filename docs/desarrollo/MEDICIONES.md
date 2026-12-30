@@ -30,6 +30,39 @@ Una instancia terminada a la fuerza puede dejar en el disco algún archivo sin r
 
 La prueba de carga se repitió con estos cambios. No hubo errores en las 350 postulaciones (el 95 % tarda 3,8 s) y el 95 % de las consultas tarda 22 ms.
 
+## Listados con el volumen de diez años (30/12/2026, `pruebas\carga\volumen.ps1`)
+
+RNF-021 pide que los listados respondan en menos de 2 segundos con unas 200.000 postulaciones. La prueba crea 210.000 postulaciones, 420.000 documentos, 6.000 ayudantías, 360.000 actividades y 420.000 avisos, y mide el 95 % de 40 consultas en páginas distintas de cada listado.
+
+| Listado | Registros | 95 % |
+|---|---:|---:|
+| Administrador: cuentas, y por nombre | 21.011 y 1.111 | 71 y 169 ms |
+| Coordinador: postulaciones de su carrera, y por nombre | 7.000 y 998 | 74 y 72 ms |
+| Coordinador: ayudantías | 200 | 30 ms |
+| Coordinador: historial de estudiantes, y por nombre | 701 y 100 | 48 y 195 ms |
+| Coordinador: reporte de resultados en PDF | 1 | 124 ms |
+| Decano: ayudantías | 1.200 | 90 ms |
+| Decano: certificados por autorizar | 1.140 | 144 ms |
+| Decano: historial de estudiantes | 4.201 | 99 ms |
+| Docente: ayudantías | 200 | 135 ms |
+| Docente: actividades | 12.000 | 159 ms |
+| Estudiante: avisos | 420 | 14 ms |
+
+**Cumple.** Los demás listados tardan menos de 50 ms. Las consultas se hicieron una a una; con muchas personas a la vez la referencia es la prueba de carga anterior.
+
+Límite conocido: con las 360.000 actividades a nombre de una sola docente, su listado pasó de 3 segundos. Es un reparto que no ocurre en la Facultad, donde una docente tendría unas pocas decenas por período.
+
+## Uso y accesibilidad (30/12/2026)
+
+Dos recorridos completos en un navegador real, usando solo el teclado: crear la cuenta y postular, y registrar una actividad que después aprueba la docente. Se hicieron en Chrome y en Edge, a 1280 y a 360 píxeles de ancho.
+
+| Requisito | Resultado |
+|---|---|
+| RNF-010: Chrome y Edge, desde 360 píxeles | **Cumple** en los dos. Ninguna pantalla se desplaza a lo ancho. Firefox no está instalado en el equipo y queda sin comprobar |
+| RNF-024: WCAG 2.1, niveles A y AA | 23 pantallas por recorrido revisadas con axe-core, sin fallas. Una revisión automática no detecta todos los problemas: falta probar con un lector de pantalla |
+
+La revisión encontró que el nombre accesible del enlace de la marca no coincidía con su texto visible. Está corregido.
+
 ## RNF-020: limitación del ambiente local y cómo medirlo en el servidor
 
 En la segunda corrida, dos instancias atendieron 1,21 veces lo que una (1.045 y 863 solicitudes por segundo). El resultado describe al portátil y no al sistema: todo corre en un solo equipo y lo que comparten las instancias se satura antes que ellas. El requisito queda **pendiente de comprobar en un servidor**, con el generador de carga en otro equipo.
