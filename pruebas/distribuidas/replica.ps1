@@ -15,7 +15,7 @@ function Get-Alertas([string]$Problema) { [int](Get-Dato concurso "SELECT count(
 
 try {
   Write-Host 'Preparación del ambiente'
-  Invoke-Compose up -d --wait llaves rabbitmq bd-acceso bd-concurso bd-avisos bd-ayudantias
+  Invoke-Compose up -d --wait rabbitmq bd-acceso bd-concurso bd-avisos bd-ayudantias
   & "$raiz\infra\replica.ps1" -Crear
   Invoke-Compose up -d --wait
   $coordinador = Get-Token 'jorge.salazar@uteq.edu.ec'

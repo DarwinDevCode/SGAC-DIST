@@ -49,7 +49,16 @@ Los incrementos 1 a 5 están aprobados por el responsable del proyecto. No hubo 
 
 ## Pruebas
 
-_Se completa al terminar la verificación final._
+Verificación final del 30/12/2026.
+
+| Nivel | Cantidad | Resultado |
+|---|---:|---|
+| Servidor: unitarias, de integración con PostgreSQL y RabbitMQ reales, de contrato y de arquitectura | 245 | Pasan |
+| Pantallas | 90 | Pasan |
+| Distribuidas, de recuperación, migraciones, volumen y carga: 15 guiones, desde un clon limpio | 243 comprobaciones | Pasan |
+| Extremo a extremo en Chrome y Edge, a 1280 y 360 píxeles | 4 recorridos, 23 pantallas cada uno | Pasan |
+
+En la primera pasada desde el clon, la prueba de la réplica se detuvo al preparar su ambiente por un error del propio guion. Se corrigió y se repitió completa, sin fallas. No se encontraron contraseñas en los cambios.
 
 ## Requisitos no funcionales
 
@@ -73,8 +82,8 @@ Las cifras están en [MEDICIONES](MEDICIONES.md).
 | *Circuit breaker* | 503 con un mensaje claro y sin espera cuando el servicio sigue caído |
 | Consistencia fuerte | Dos envíos, dos cierres, dos designaciones o dos autorizaciones a la vez: se guarda uno |
 | Réplicas de servicio | Una instancia terminada a la fuerza: 200 consultas sin errores y 350 postulaciones sin pérdidas |
-| Réplica de datos | Se vuelve a consultar en 5,2 s y a guardar 6 s después de promoverla |
-| Procesamiento distribuido | 210 actas: 63 por segundo con dos instancias y 38 con una. Una sola por asignatura |
+| Réplica de datos | Se vuelve a consultar en 4,9 s y a guardar 8 s después de promoverla |
+| Procesamiento distribuido | 210 actas: 76 por segundo con dos instancias y 48 con una. Una sola por asignatura |
 | Trazas | Un identificador recorre web, *gateway*, servicio y aviso |
 
 La [guía de demostración](../DEMOSTRACION.md) permite repetirlas en 20 minutos.

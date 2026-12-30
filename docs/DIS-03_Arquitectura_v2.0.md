@@ -243,9 +243,9 @@ Las alternativas descartadas y las licencias están en [ADR-010](desarrollo/adr/
 | RNF-012: 95 % de las consultas en menos de 300 ms con 50 personas | 20 ms |
 | RNF-013: 350 postulaciones y 100 personas a la vez | Sin errores |
 | RNF-014: seguir sin una instancia | 200 consultas sin errores |
-| RNF-015: restaurar un respaldo | 59 s con pocos datos |
-| RNF-020: dos instancias rinden 1,6 veces una | **Sin comprobar.** En un solo equipo se midió 1,21 y 1,38. Hay un procedimiento para medirlo en el servidor |
-| RNF-021: listados en menos de 2 s con diez años de datos | El más lento, 0,2 s |
+| RNF-015: restaurar un respaldo | Menos de un minuto con pocos datos |
+| RNF-020: dos instancias rinden 1,6 veces una | **Sin comprobar.** En un solo equipo se midió 1,21, 1,38 y 1,78, según la corrida. Hay un procedimiento para medirlo en el servidor |
+| RNF-021: listados en menos de 2 s con diez años de datos | El más lento, 0,3 s |
 | RNF-022: publicar 350 resultados en menos de 3 s | 0,12 s |
 | RNF-024: WCAG 2.1 AA | 23 pantallas sin fallas en la revisión automática |
 | RNF-026: migraciones reversibles | Las 12 se revierten y se vuelven a aplicar |

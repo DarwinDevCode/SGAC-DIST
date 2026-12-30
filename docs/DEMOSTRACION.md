@@ -51,7 +51,7 @@ Crean un ambiente aparte y tardan un par de minutos. Es mejor ejecutarlos antes 
 
 ### 4. Cierre (2 minutos)
 
-Muestra las [mediciones](desarrollo/MEDICIONES.md) y las [limitaciones](DIS-03_Arquitectura_v2.0.md#13-limitaciones-conocidas). Conviene decir de entrada que **RNF-020 está sin comprobar**: en un solo equipo las dos instancias comparten procesador.
+Muestra las [mediciones](desarrollo/MEDICIONES.md) y las [limitaciones](DIS-03_Arquitectura_v2.0.md#13-limitaciones-conocidas). Conviene decir de entrada que **RNF-020 está sin comprobar**: en un solo equipo las dos instancias comparten procesador y el resultado cambia de una corrida a otra (1,21, 1,38 y 1,78 veces; la meta es 1,6).
 
 ## Preguntas probables
 
@@ -65,4 +65,14 @@ Muestra las [mediciones](desarrollo/MEDICIONES.md) y las [limitaciones](DIS-03_A
 
 ## Última ejecución
 
-_Se completa al terminar la verificación final._
+30/12/2026, desde un clon limpio, en el portátil de desarrollo. Las 20 comprobaciones de la demostración pasaron en 81 segundos con `-Seguido`.
+
+| Paso | Lo que se observó |
+|---|---|
+| RabbitMQ detenido | Un mensaje en espera; llegó 6 s después de reanudarlo |
+| Ayudantías detenido | Primera respuesta en 1.046 ms; con el circuito abierto, 27 ms |
+| Dos postulaciones a la vez | 201 y 409 |
+| Una instancia de Concurso terminada | 60 consultas, ningún error |
+| 350 resultados publicados | 0,12 s; los 350 avisos, listos en 2,2 s |
+| 210 actas | 76 por segundo con dos instancias y 48 con una |
+| Base del concurso detenida | Se consultó en la réplica a los 4,9 s y se volvió a guardar 8 s después de promoverla, sin pérdidas |

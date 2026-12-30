@@ -63,9 +63,22 @@ Dos recorridos completos en un navegador real, usando solo el teclado: crear la 
 
 La revisión encontró que el nombre accesible del enlace de la marca no coincidía con su texto visible. Está corregido.
 
+## Verificación final (30/12/2026, desde un clon limpio)
+
+| Medición | Resultado |
+|---|---|
+| 350 postulaciones de 100 personas a la vez | 0 % de errores. Envío: mediana 82 ms; 95 %, 1,7 s |
+| Lo mismo, con una instancia terminada a la fuerza | 0 % de errores y ninguna postulación perdida o repetida |
+| 50 personas consultando | 95 % en 20 ms |
+| 350 resultados publicados | 0,12 s; avisos listos en 2,2 s |
+| 210 actas | 76 por segundo con dos instancias y 48 con una |
+| Respaldo y restauración | 10 s y 44 s |
+| Base del concurso detenida | Se consulta en 4,9 s; se guarda 8 s después de promover la réplica |
+| Listados con diez años de datos | El más lento, 262 ms |
+
 ## RNF-020: limitación del ambiente local y cómo medirlo en el servidor
 
-En la segunda corrida, dos instancias atendieron 1,21 veces lo que una (1.045 y 863 solicitudes por segundo). El resultado describe al portátil y no al sistema: todo corre en un solo equipo y lo que comparten las instancias se satura antes que ellas. El requisito queda **pendiente de comprobar en un servidor**, con el generador de carga en otro equipo.
+En la segunda corrida, dos instancias atendieron 1,21 veces lo que una (1.045 y 863 solicitudes por segundo). El resultado describe al portátil y no al sistema: todo corre en un solo equipo y lo que comparten las instancias se satura antes que ellas. En la verificación final del 30/12/2026 fueron 1,78 veces (2.397 y 1.345), por encima de la meta. Tres corridas con resultados tan distintos no permiten darlo por cumplido. El requisito queda **pendiente de comprobar en un servidor**, con el generador de carga en otro equipo.
 
 Hace falta un servidor con al menos 8 procesadores, un segundo equipo en la misma red con Docker y una copia del repositorio en cada uno. La clave de las cuentas ficticias (`SGAC_DEMO_CLAVE` en `.env`) debe ser la misma en ambos.
 
