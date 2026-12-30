@@ -14,6 +14,7 @@ export class ApiConvocatorias {
   listar(): Observable<ResumenConvocatoria[]> { return this.http.get<ResumenConvocatoria[]>(API); }
   obtener(id: string | number): Observable<Convocatoria> { return this.http.get<Convocatoria>(`${API}/${id}`); }
   publicarResultados(id: number, resolucion: ResolucionPorRegistrar): Observable<Convocatoria> { return this.http.post<Convocatoria>(`${API}/${id}/resultados`, { resolucion }); }
+  reporteDeResultados(id: number): Observable<Blob> { return pedirArchivo(this.http, `${API}/${id}/resultados/reporte`); }
   bases(id: number): Observable<Blob> { return pedirArchivo(this.http, `${API}/${id}/bases`); }
 
   opciones(): Observable<OpcionesConvocatoria> { return this.http.get<OpcionesConvocatoria>(`${API}/opciones`); }

@@ -3,7 +3,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { pedirArchivo } from './archivo';
 import type {
-  Actividad, AutorizacionDeCertificados, Avance, Ayudantia, CambioDeDocente, Cierre, DatosActividad, Designacion, Informe, NuevaSesion, NuevaTerminacion, NuevoIncumplimiento, NuevoInformeFinal,
+  Actividad, AutorizacionDeCertificados, Avance, Ayudantia, CambioDeDocente, Cierre, DatosActividad, Designacion, HechoDeAyudantia, Informe, NuevaSesion, NuevaTerminacion, NuevoIncumplimiento, NuevoInformeFinal,
   OpcionesDeActividad, PaginaActividades, PaginaAyudantias, PaginaCertificados, PaginaInformes, PaginaPorDesignar, PeriodosDeInforme, PropuestaDeDesignacion, Reemplazos, ResumenAyudantia, RevisionDeActividades, RevisionDeInforme, SemanaPlanificada,
 } from './tipos';
 
@@ -21,6 +21,8 @@ export class ApiAyudantias {
   porDesignar(filtros: Record<string, string | number>): Observable<PaginaPorDesignar> { return this.http.get<PaginaPorDesignar>(`${API}/por-designar`, { params: conValor(filtros) }); }
   propuesta(idPostulacion: string | number): Observable<PropuestaDeDesignacion> { return this.http.get<PropuestaDeDesignacion>(`${API}/por-designar/${idPostulacion}`); }
   designar(d: Designacion): Observable<Ayudantia> { return this.http.post<Ayudantia>(API, d); }
+  reporteDeHoras(id: number, desde: string, hasta: string): Observable<Blob> { return pedirArchivo(this.http, `${API}/${id}/reporte-de-horas?desde=${desde}&hasta=${hasta}`); }
+  historial(idEstudiante: string | number): Observable<HechoDeAyudantia[]> { return this.http.get<HechoDeAyudantia[]>(`${API}/historial/${idEstudiante}`); }
   obtener(id: string | number): Observable<Ayudantia> { return this.http.get<Ayudantia>(`${API}/${id}`); }
   cambiarDocente(id: number, d: CambioDeDocente): Observable<Ayudantia> { return this.http.post<Ayudantia>(`${API}/${id}/docentes`, d); }
 

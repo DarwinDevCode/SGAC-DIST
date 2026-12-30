@@ -12,5 +12,5 @@ export const ROLES: DefRol[] = [
   { codigo: 'ESTUDIANTE', nombre: 'Estudiante', ambito: null },
 ];
 
-const INICIOS: Record<string, string> = { ADMINISTRADOR: '/administrador/usuarios', COORDINADOR: '/coordinador/convocatorias', DOCENTE: '/docente/postulaciones', ESTUDIANTE: '/estudiante/convocatorias' };
+const INICIOS: Record<string, string> = { ADMINISTRADOR: '/administrador/usuarios', COORDINADOR: '/coordinador/convocatorias', DOCENTE: '/docente/postulaciones', ESTUDIANTE: '/estudiante/convocatorias', DECANO: '/decano/ayudantias', GESTOR_NORMATIVO: '/gestor/reglamentos' };
 export const inicioDe = (rol: string | undefined): string => INICIOS[rol ?? ''] ?? '/inicio';

@@ -38,6 +38,16 @@ export const routes: Routes = [
         ],
       },
       {
+        path: 'gestor',
+        canActivateChild: [guardaRol('GESTOR_NORMATIVO')],
+        children: [
+          { path: 'reglamentos', title: 'Reglamentos · SGAC', loadComponent: () => import('./paginas/gestor/reglamentos').then((m) => m.Reglamentos) },
+          { path: 'reglamentos/:id', title: 'Reglamento · SGAC', loadComponent: () => import('./paginas/gestor/reglamento').then((m) => m.PaginaReglamento) },
+          { path: 'dias-no-laborables', title: 'Días no laborables · SGAC', loadComponent: () => import('./paginas/gestor/dias').then((m) => m.DiasNoLaborables) },
+          { path: '', pathMatch: 'full', redirectTo: 'reglamentos' },
+        ],
+      },
+      {
         path: 'coordinador',
         canActivateChild: [guardaRol('COORDINADOR')],
         children: [
@@ -53,6 +63,8 @@ export const routes: Routes = [
           { path: 'ayudantias/:id', title: 'Ayudantía · SGAC', loadComponent: () => import('./paginas/comun/ayudantia').then((m) => m.PaginaAyudantia) },
           { path: 'ayudantias/:id/reemplazo', title: 'Elegir reemplazo · SGAC', loadComponent: () => import('./paginas/cierre/reemplazo').then((m) => m.Reemplazo) },
           { path: 'ayudantias/:idReemplazada/reemplazo/:id', title: 'Designar reemplazo · SGAC', loadComponent: () => import('./paginas/coordinador/designar').then((m) => m.Designar) },
+          { path: 'historial', title: 'Historial · SGAC', loadComponent: () => import('./paginas/historial/estudiantes').then((m) => m.EstudiantesConHistorial) },
+          { path: 'historial/:id', title: 'Historial del estudiante · SGAC', loadComponent: () => import('./paginas/historial/historial').then((m) => m.HistorialDeEstudiante) },
           { path: '', pathMatch: 'full', redirectTo: 'convocatorias' },
         ],
       },
@@ -75,6 +87,10 @@ export const routes: Routes = [
         path: 'decano',
         canActivateChild: [guardaRol('DECANO')],
         children: [
+          { path: 'convocatorias', title: 'Convocatorias · SGAC', loadComponent: () => import('./paginas/coordinador/convocatorias').then((m) => m.Convocatorias) },
+          { path: 'convocatorias/:id', title: 'Convocatoria · SGAC', loadComponent: () => import('./paginas/comun/convocatoria').then((m) => m.PaginaConvocatoria) },
+          { path: 'historial', title: 'Historial · SGAC', loadComponent: () => import('./paginas/historial/estudiantes').then((m) => m.EstudiantesConHistorial) },
+          { path: 'historial/:id', title: 'Historial del estudiante · SGAC', loadComponent: () => import('./paginas/historial/historial').then((m) => m.HistorialDeEstudiante) },
           { path: 'ayudantias', title: 'Ayudantías · SGAC', loadComponent: () => import('./paginas/coordinador/ayudantias').then((m) => m.PaginaAyudantias) },
           { path: 'ayudantias/:id', title: 'Ayudantía · SGAC', loadComponent: () => import('./paginas/comun/ayudantia').then((m) => m.PaginaAyudantia) },
           { path: 'certificados', title: 'Certificados · SGAC', loadComponent: () => import('./paginas/cierre/certificados').then((m) => m.Certificados) },

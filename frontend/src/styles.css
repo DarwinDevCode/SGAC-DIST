@@ -372,3 +372,14 @@ dialog.dialogo::backdrop { background: rgb(1 40 18 / 48%); }
 .acceso .franja { margin-top: var(--e5); }
 .acceso form .btn-primario { width: 100%; min-height: 46px; font-size: var(--t-cuerpo); margin-top: 4px; }
 .acceso .enlaces { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px 20px; margin-top: var(--e6); padding-top: var(--e5); border-top: var(--borde); font-size: var(--t-dato); }
+
+/* Partes de un reglamento. Una versión activada se consulta con los mismos campos, sin apariencia de edición */
+.seccion-reglamento { display: grid; gap: var(--e4); }
+.seccion-reglamento > h2:not(:first-child) { margin-top: var(--e5); }
+.seccion-reglamento .agregar { justify-self: start; }
+.seccion-reglamento .entrada { display: grid; gap: var(--e3); padding: var(--e4); border: var(--borde); border-radius: var(--radio); min-width: 0; }
+.solo-lectura .campo input, .solo-lectura .campo select, .solo-lectura .campo textarea, .solo-lectura .celda { background: none; border-color: transparent; padding-inline: 0; min-height: 0; color: var(--neutro-900); -webkit-text-fill-color: currentColor; opacity: 1; appearance: none; resize: none; cursor: text; field-sizing: content; max-width: 100%; }
+.solo-lectura .campo textarea { width: 100%; }
+.solo-lectura .campo { gap: 0; }
+.solo-lectura .obligatorio, .solo-lectura .ayuda { display: none; }
+.solo-lectura .opcion { cursor: default; }

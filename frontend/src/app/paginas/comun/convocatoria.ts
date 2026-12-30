@@ -29,6 +29,7 @@ import { textoDeRuta } from '../../ui/parametro';
         </div>
         <div class="fila">
           @if (c.bases) { <button type="button" class="btn btn-secundario" (click)="bajarBases(c)"><app-icono nombre="download" />Descargar bases</button> }
+          @if (!deEstudiante && algunaCerrada()) { <button type="button" class="btn btn-secundario" (click)="bajarReporte(c)"><app-icono nombre="download" />Reporte de resultados</button> }
           @if (modificable() || (coordina && c.etapa === 'RESULTADOS_PUBLICADOS')) { <a class="btn btn-secundario" [routerLink]="[lista, c.id, 'comision']">Comisión</a> }
           @if (c.etapa === 'BORRADOR') { <a class="btn btn-primario" [routerLink]="[lista, c.id, 'editar']">Editar borrador</a> }
           @if (cerrada()) { <button type="button" class="btn btn-primario" (click)="publicar.abrir()">Publicar resultados</button> }
@@ -51,7 +52,7 @@ import { textoDeRuta } from '../../ui/parametro';
                 <tbody>
                   @for (o of c.ofertas; track o.id) {
                     <tr>
-                      <th scope="row"><div>{{ o.asignatura }}<span class="sub">{{ o.estado === 'RETIRADA' ? 'Retirada' : (o.docente ?? 'Sin docente responsable') }}</span>@if (coordina && (o.estado === 'CONSOLIDADA' || o.estado === 'DESIERTA')) { <app-insignia [clave]="'concurso.' + o.estado" /> }</div></th>
+                      <th scope="row"><div>{{ o.asignatura }}<span class="sub">{{ o.estado === 'RETIRADA' ? 'Retirada' : (o.docente ?? 'Sin docente responsable') }}</span>@if (!deEstudiante && (o.estado === 'CONSOLIDADA' || o.estado === 'DESIERTA')) { <app-insignia [clave]="'concurso.' + o.estado" /> }</div></th>
                       <td data-etiqueta="Modalidad">{{ o.modalidad }}</td>
                       <td data-etiqueta="Horas" class="num">{{ o.horasSemanales | number }} h</td>
                       <td data-etiqueta="Cupos" class="num">{{ o.cupos }}</td>
@@ -138,6 +139,7 @@ export class PaginaConvocatoria {
   });
 
   protected readonly tipos = { PRORROGA: 'Prórroga', CORRECCION: 'Corrección', RETIRO: 'Asignatura retirada', ANULACION: 'Convocatoria anulada' };
+  protected readonly deEstudiante = this.lista.startsWith('/estudiante/');
   protected readonly coordina = this.lista.startsWith('/coordinador/');
   protected readonly modificable = computed(() => this.coordina && ['PUBLICADA', 'INSCRIPCION_ABIERTA', 'INSCRIPCION_CERRADA'].includes(this.consulta.datos()?.etapa ?? ''));
   protected readonly algunaCerrada = computed(() => !!this.consulta.datos()?.ofertas.some((o) => o.estado === 'CONSOLIDADA' || o.estado === 'DESIERTA'));
@@ -162,7 +164,14 @@ export class PaginaConvocatoria {
     effect(() => { if (this.id()) untracked(() => this.consulta.cargar()); });
     effect(() => {
       const abierta = this.consulta.datos()?.etapa === 'INSCRIPCION_ABIERTA';
-      if (abierta && this.lista.startsWith('/estudiante/')) untracked(() => this.condiciones.cargar());
+      if (abierta && this.deEstudiante) untracked(() => this.condiciones.cargar());
+    });
+  }
+
+  protected bajarReporte(c: Convocatoria): void {
+    this.api.reporteDeResultados(c.id).subscribe({
+      next: (contenido) => descargar(contenido, `Resultados ${c.nombre}.pdf`),
+      error: (e) => this.mensajes.error(leerProblema(e).mensaje),
     });
   }
 

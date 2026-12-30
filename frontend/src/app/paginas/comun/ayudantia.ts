@@ -1,5 +1,5 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { afterRenderEffect, Component, computed, effect, ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ApiAyudantias } from '../../api/ayudantias';
@@ -17,6 +17,7 @@ import { ActividadesDeAyudantia } from '../seguimiento/actividades';
 import { Horas } from '../seguimiento/horas';
 import { PeriodosDeInformes } from '../seguimiento/periodos';
 import { PlanificacionSemanal } from '../seguimiento/planificacion';
+import { ReporteDeHoras } from './reporte-de-horas';
 
 /** La primera se abre sin indicarla en la dirección. */
 const SEGUIMIENTO = [{ clave: 'actividades', texto: 'Actividades' }, { clave: 'planificacion', texto: 'Planificación' }, { clave: 'informes', texto: 'Informes' }, { clave: 'horas', texto: 'Horas' }, { clave: 'datos', texto: 'Datos' }, { clave: 'cierre', texto: 'Cierre' }];
@@ -25,7 +26,7 @@ const SUPERVISION = [{ clave: 'datos', texto: 'Datos' }, { clave: 'cierre', text
 /** Una ayudantía. El coordinador y el Decano ven sus datos y su cierre, y el coordinador puede cambiar al docente (CU-33; RF-062); el ayudante y su docente llevan además el seguimiento. */
 @Component({
   selector: 'app-ayudantia',
-  imports: [FormsModule, RouterLink, DatePipe, DecimalPipe, Campo, Dialogo, ErrorEnvio, Espera, Icono, Insignia, ActividadesDeAyudantia, CierreDeAyudantia, Horas, PeriodosDeInformes, PlanificacionSemanal],
+  imports: [FormsModule, RouterLink, DatePipe, DecimalPipe, Campo, Dialogo, ErrorEnvio, Espera, Icono, Insignia, ActividadesDeAyudantia, CierreDeAyudantia, Horas, PeriodosDeInformes, PlanificacionSemanal, ReporteDeHoras],
   template: `
     @if (consulta.datos(); as a) {
       <nav class="migas" aria-label="Ubicación"><a [routerLink]="lista">{{ propia ? 'Mis ayudantías' : seguimiento ? 'Mis ayudantes' : 'Ayudantías' }}</a> / <span aria-current="page">{{ propia ? a.asignatura : a.estudiante }}</span></nav>
@@ -34,9 +35,10 @@ const SUPERVISION = [{ clave: 'datos', texto: 'Datos' }, { clave: 'cierre', text
           <div class="titulo-estado"><h1>{{ propia ? a.asignatura : a.estudiante }}</h1><app-insignia [clave]="'ayudantia.' + a.estado" /></div>
           <p class="subtitulo">{{ propia ? a.periodo : a.asignatura + ' · ' + a.periodo }}</p>
         </div>
+        <app-reporte-de-horas [ayudantia]="a" />
       </div>
       @if (a.resultadoCorregido) { <div class="franja tono-aviso"><app-icono nombre="triangle-alert" /><p>El resultado del concurso se corrigió después de la designación y {{ a.estudiante }} ya no es ganador.</p></div> }
-      <nav class="pestanas" aria-label="Secciones de la ayudantía">
+      <nav #pestanas class="pestanas" aria-label="Secciones de la ayudantía">
         @for (v of vistas; track v.clave) { <a routerLink="." [queryParams]="{ ver: $first ? null : v.clave }" [class.activa]="vista() === v.clave" [attr.aria-current]="vista() === v.clave ? 'page' : null">{{ v.texto }}</a> }
       </nav>
       @switch (vista()) {
@@ -92,7 +94,7 @@ const SUPERVISION = [{ clave: 'datos', texto: 'Datos' }, { clave: 'cierre', text
       <div class="vacio"><p>Esta ayudantía no existe o no puedes verla.</p><a class="btn btn-secundario" [routerLink]="lista">Ver ayudantías</a></div>
     } @else { <app-espera [consulta]="consulta" /> }
   `,
-  styles: `.correo { overflow-wrap: anywhere; } .franja { margin-bottom: var(--e4); }`,
+  styles: `app-actividades, app-cierre, app-horas, app-periodos-de-informe, app-planificacion { display: block; } .pestanas { margin-bottom: var(--e4); } .correo { overflow-wrap: anywhere; } .franja { margin-bottom: var(--e4); }`,
 })
 export class PaginaAyudantia {
   readonly id = input('', { transform: textoDeRuta });
@@ -113,7 +115,13 @@ export class PaginaAyudantia {
   protected motivo = '';
   private readonly hoy = computed(() => new Intl.DateTimeFormat('sv', { timeZone: 'America/Guayaquil' }).format());
 
-  constructor() { effect(() => { if (this.id()) untracked(() => this.consulta.cargar()); }); }
+  private readonly pestanas = viewChild<ElementRef<HTMLElement>>('pestanas');
+
+  constructor() {
+    effect(() => { if (this.id()) untracked(() => this.consulta.cargar()); });
+    // En pantallas angostas las pestañas se desplazan: muestra la que está abierta
+    afterRenderEffect(() => { if (this.vista()) this.pestanas()?.nativeElement.querySelector('.activa')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); });
+  }
 
   protected abrir(c: CambioDeDocentePosible): void {
     this.envio.limpiar();

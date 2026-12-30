@@ -116,6 +116,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ayudantias/historial/{idEstudiante}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["historial"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ayudantias/informes": {
         parameters: {
             query?: never;
@@ -404,6 +420,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ayudantias/{id}/reporte-de-horas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reporteDeHoras"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ayudantias/{id}/terminacion": {
         parameters: {
             query?: never;
@@ -667,6 +699,16 @@ export interface components {
             /** Format: int32 */
             idPostulacion: number;
             puntaje: number;
+        };
+        HechoDeAyudantia: {
+            asignatura: string;
+            detalle: string;
+            /** Format: date */
+            fecha: string;
+            /** Format: int32 */
+            idAyudantia: number;
+            periodo: string;
+            tipo: components["schemas"]["TipoDeHechoDeAyudantia"];
         };
         Incumplimiento: {
             descripcion: string;
@@ -985,6 +1027,8 @@ export interface components {
         };
         /** @enum {string} */
         TipoDeCausal: "PERDIDA" | "FINALIZACION";
+        /** @enum {string} */
+        TipoDeHechoDeAyudantia: "DESIGNACION" | "INCUMPLIMIENTO" | "PERDIDA" | "FINALIZACION" | "INFORME_FINAL" | "CERTIFICADO";
     };
     responses: never;
     parameters: never;
@@ -1228,6 +1272,28 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    historial: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                idEstudiante: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HechoDeAyudantia"][];
+                };
             };
         };
     };
@@ -1732,6 +1798,31 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PropuestaDeDesignacion"];
+                };
+            };
+        };
+    };
+    reporteDeHoras: {
+        parameters: {
+            query: {
+                desde: string;
+                hasta: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
                 };
             };
         };

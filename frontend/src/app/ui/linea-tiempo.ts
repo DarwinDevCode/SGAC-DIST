@@ -11,7 +11,7 @@ import type { EntradaHistorial } from '../api/tipos';
       <ol class="linea">
         @for (h of entradas(); track $index) {
           <li>
-            <time [attr.datetime]="h.fecha">{{ h.fecha | date: 'dd/MM/yyyy, HH:mm' : '-0500' }}</time>
+            <time [attr.datetime]="h.fecha">{{ conHora() ? (h.fecha | date: 'dd/MM/yyyy, HH:mm' : '-0500') : (h.fecha | date: 'dd/MM/yyyy') }}</time>
             <p class="fuerte">{{ h.operacion }}</p>
             @if (h.detalle) { <p>{{ h.detalle }}</p> }
             @if (h.autor) { <p class="texto-sec pequeno">{{ h.autor }}</p> }
@@ -32,4 +32,6 @@ import type { EntradaHistorial } from '../api/tipos';
 })
 export class LineaTiempo {
   readonly entradas = input.required<EntradaHistorial[]>();
+  /** Si la fecha llega sin hora, no se muestra ninguna. */
+  readonly conHora = input(true);
 }

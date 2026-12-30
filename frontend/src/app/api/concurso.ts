@@ -228,6 +228,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/convocatorias/{id}/resultados/reporte": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reporteDeResultados"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/convocatorias/{id}/retiro": {
         parameters: {
             query?: never;
@@ -238,6 +254,150 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["retirar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/historial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["estudiantes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/historial/{idEstudiante}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["historialDe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/normativa/dias-no-laborables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["dias"];
+        put?: never;
+        post: operations["registrarDia"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/normativa/dias-no-laborables/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["corregirDia"];
+        post?: never;
+        delete: operations["eliminarDia"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/normativa/reglamentos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reglamentos"];
+        put?: never;
+        post: operations["crearReglamento"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/normativa/reglamentos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reglamento"];
+        put: operations["guardarReglamento"];
+        post?: never;
+        delete: operations["eliminarReglamento"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/normativa/reglamentos/{id}/activacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["activarReglamento"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/normativa/reglamentos/{id}/copias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["copiarReglamento"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/normativa/reglamentos/{id}/derogacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["derogarReglamento"];
         delete?: never;
         options?: never;
         head?: never;
@@ -716,6 +876,11 @@ export interface components {
             /** Format: int32 */
             cantidad: number;
         };
+        ActivacionDeReglamento: {
+            resolucion: components["schemas"]["Resolucion"];
+            /** Format: date */
+            vigenteDesde: string;
+        };
         ActividadCalendario: {
             /** Format: date */
             fecha: string;
@@ -794,10 +959,21 @@ export interface components {
             id: number;
             nombre: string;
         };
+        CargoDelReglamento: {
+            /** Format: int32 */
+            cantidad: number;
+            descripcion: string;
+            nombre: string;
+        };
         CarreraActiva: {
             /** Format: int32 */
             id: number;
             nombre: string;
+        };
+        CausalDelReglamento: {
+            articulo: string | null;
+            descripcion: string;
+            tipo: components["schemas"]["TipoDeCausal"];
         };
         CierreDeAsignatura: {
             desempates: components["schemas"]["Desempate"][];
@@ -842,6 +1018,12 @@ export interface components {
             puntajeMaximo: number;
             rubros: components["schemas"]["RubroDeEvaluacion"][];
         };
+        ComponenteDelReglamento: {
+            modo: components["schemas"]["ModoDelComponente"];
+            nombre: string;
+            puntajeMaximo: number;
+            rubros: components["schemas"]["RubroDelReglamento"][];
+        };
         ConcursoDeAsignatura: {
             asignatura: string;
             componentes: components["schemas"]["ComponenteDeEvaluacion"][];
@@ -870,6 +1052,36 @@ export interface components {
             /** Format: int32 */
             idPostulacion: number | null;
             motivo: string | null;
+        };
+        ContenidoDelReglamento: {
+            cargos: components["schemas"]["CargoDelReglamento"][];
+            causales: components["schemas"]["CausalDelReglamento"][];
+            componentes: components["schemas"]["ComponenteDelReglamento"][];
+            desempate: components["schemas"]["CriterioDelReglamento"][];
+            /** Format: int32 */
+            diasCitacion: number;
+            /** Format: int32 */
+            diasInscripcion: number;
+            documentos: components["schemas"]["DocumentoDelReglamento"][];
+            /** Format: int32 */
+            maxAyudantias: number;
+            /** Format: int32 */
+            maxPostulaciones: number;
+            /** Format: int32 */
+            mesesInhabilitacion: number | null;
+            /** Format: int32 */
+            minutosExposicion: number;
+            /** Format: int32 */
+            minutosPreguntas: number;
+            modalidades: components["schemas"]["ModalidadDelReglamento"][];
+            nombre: string;
+            periodicidad: components["schemas"]["PeriodicidadDeInforme"];
+            puntajeMinimo: number;
+            /** Format: int32 */
+            quorum: number;
+            requisitos: components["schemas"]["RequisitoDelReglamento"][];
+            /** Format: int32 */
+            umbral: number;
         };
         Convocatoria: {
             bases: components["schemas"]["Bases"];
@@ -911,6 +1123,9 @@ export interface components {
             asignaturas: components["schemas"]["AsignaturaPorRevisar"][];
             /** Format: int32 */
             id: number;
+            nombre: string;
+        };
+        CopiaDeReglamento: {
             nombre: string;
         };
         CorreccionDeAdmision: {
@@ -962,6 +1177,10 @@ export interface components {
             /** Format: int32 */
             id: number;
         };
+        CriterioDelReglamento: {
+            componente: string | null;
+            descripcion: string;
+        };
         CuposDeOferta: {
             /** Format: int32 */
             cupos: number;
@@ -1009,6 +1228,10 @@ export interface components {
             favorable: boolean;
             observacion: string | null;
         };
+        DerogacionDeReglamento: {
+            /** Format: date */
+            vigenteHasta: string;
+        };
         Desempate: {
             /** Format: int32 */
             idCriterio: number;
@@ -1031,6 +1254,16 @@ export interface components {
             /** Format: date */
             hasta: string;
         };
+        DiaRegistrado: {
+            descripcion: string;
+            /** Format: date */
+            desde: string;
+            /** Format: date */
+            hasta: string;
+            /** Format: int32 */
+            id: number;
+            tipo: components["schemas"]["TipoDeDiaNoLaborable"];
+        };
         DocumentoDelPostulante: {
             /** Format: int32 */
             id: number;
@@ -1038,6 +1271,14 @@ export interface components {
             /** Format: int64 */
             tamano: number;
             tipo: string;
+        };
+        DocumentoDelReglamento: {
+            formatos: ("PDF" | "JPG" | "PNG")[];
+            nombre: string;
+            obligatorio: boolean;
+            respalda: string[];
+            /** Format: int32 */
+            tamanoMaximoKb: number;
         };
         DocumentoExigido: {
             formatos: string[];
@@ -1098,6 +1339,18 @@ export interface components {
             revision: number;
             tipo: components["schemas"]["TipoConvocatoria"];
         };
+        EdicionDeDiaNoLaborable: {
+            descripcion: string;
+            /** Format: date */
+            desde: string;
+            /** Format: date */
+            hasta: string | null;
+            tipo: components["schemas"]["TipoDeDiaNoLaborable"];
+        };
+        EdicionDeReglamento: {
+            contenido: components["schemas"]["ContenidoDelReglamento"];
+            huella: string;
+        };
         EdicionOferta: {
             /** Format: int32 */
             cupos: number | null;
@@ -1113,8 +1366,18 @@ export interface components {
         EstadoOferta: "ACTIVA" | "RETIRADA" | "CONSOLIDADA" | "DESIERTA";
         /** @enum {string} */
         EstadoPostulacion: "ENVIADA" | "ADMITIDA" | "NO_ADMITIDA" | "DESISTIDA" | "ANULADA" | "CALIFICADA" | "NO_SE_PRESENTO" | "GANADORA" | "NO_GANADORA" | "DESIERTA";
+        EstudianteConHistorial: {
+            correo: string;
+            /** Format: int32 */
+            id: number;
+            nombre: string;
+            /** Format: int32 */
+            postulaciones: number;
+        };
         /** @enum {string} */
         EtapaConvocatoria: "BORRADOR" | "PUBLICADA" | "INSCRIPCION_ABIERTA" | "INSCRIPCION_CERRADA" | "RESULTADOS_PUBLICADOS" | "ANULADA";
+        /** @enum {string} */
+        EtapaDelReglamento: "BORRADOR" | "PROXIMA" | "VIGENTE" | "DEROGADA";
         EvaluacionDeComponente: {
             calificaciones: components["schemas"]["CalificacionRegistrada"][];
             componente: components["schemas"]["ComponenteDeEvaluacion"];
@@ -1139,6 +1402,22 @@ export interface components {
             impideInasistencia: string | null;
             resultadosPublicados: boolean;
         };
+        HechoDeConcurso: {
+            asignatura: string;
+            detalle: string | null;
+            estado: components["schemas"]["EstadoPostulacion"];
+            /** Format: date */
+            fecha: string;
+            /** Format: int32 */
+            idPostulacion: number;
+            periodo: string;
+            tipo: components["schemas"]["TipoDeHechoDeConcurso"];
+        };
+        HistorialDeConcursos: {
+            correo: string;
+            hechos: components["schemas"]["HechoDeConcurso"][];
+            nombre: string;
+        };
         IntegranteDeComision: {
             /** Format: date-time */
             desde: string;
@@ -1162,6 +1441,12 @@ export interface components {
             nombre: string;
             practicaLaboral: boolean;
         };
+        ModalidadDelReglamento: {
+            horasMax: number;
+            horasMin: number;
+            nombre: string;
+            practicaLaboral: boolean;
+        };
         ModificacionDeConvocatoria: {
             anterior: string | null;
             /** Format: int32 */
@@ -1174,6 +1459,8 @@ export interface components {
         };
         /** @enum {string} */
         ModoDeCalificacion: "UNICA" | "PROMEDIO";
+        /** @enum {string} */
+        ModoDelComponente: "UNICA" | "PROMEDIO";
         Oferta: {
             asignatura: string;
             codigo: string;
@@ -1202,6 +1489,15 @@ export interface components {
             impedimentos: string[];
             puestos: components["schemas"]["PuestoDeMerito"][];
         };
+        PaginaEstudianteConHistorial: {
+            contenido: components["schemas"]["EstudianteConHistorial"][];
+            /** Format: int32 */
+            pagina: number;
+            /** Format: int32 */
+            tamano: number;
+            /** Format: int64 */
+            total: number;
+        };
         PaginaPostulacionPorCalificar: {
             contenido: components["schemas"]["PostulacionPorCalificar"][];
             /** Format: int32 */
@@ -1229,6 +1525,8 @@ export interface components {
             /** Format: int64 */
             total: number;
         };
+        /** @enum {string} */
+        PeriodicidadDeInforme: "SEMANAL" | "QUINCENAL" | "MENSUAL" | "SEMESTRAL";
         PeriodoDisponible: {
             /** Format: int32 */
             id: number;
@@ -1326,6 +1624,11 @@ export interface components {
             idRubro: number;
             puntos: number;
         };
+        RangoDeNotas: {
+            desde: number;
+            hasta: number;
+            puntos: number;
+        };
         RangoDeRubro: {
             desde: number;
             hasta: number;
@@ -1343,6 +1646,22 @@ export interface components {
             integrantes: components["schemas"]["DesignadoDeComision"][];
             resolucion: components["schemas"]["Resolucion"];
         };
+        Reglamento: {
+            contenido: components["schemas"]["ContenidoDelReglamento"];
+            /** Format: int32 */
+            convocatorias: number;
+            etapa: components["schemas"]["EtapaDelReglamento"];
+            huella: string;
+            /** Format: int32 */
+            id: number;
+            origen: string | null;
+            pendientes: string[];
+            resolucion: components["schemas"]["Resolucion"];
+            /** Format: date */
+            vigenteDesde: string | null;
+            /** Format: date */
+            vigenteHasta: string | null;
+        };
         RepublicacionDeResultados: {
             /** Format: int32 */
             eventos: number;
@@ -1353,6 +1672,14 @@ export interface components {
             id: number;
             literal: string;
             obligatorio: boolean;
+            soloPracticaLaboral: boolean;
+        };
+        RequisitoDelReglamento: {
+            articulo: string;
+            descripcion: string;
+            literal: string;
+            obligatorio: boolean;
+            responsable: components["schemas"]["ResponsableDeRequisito"];
             soloPracticaLaboral: boolean;
         };
         RequisitoPorVerificar: {
@@ -1386,6 +1713,8 @@ export interface components {
             numero: string;
             organo: string;
         };
+        /** @enum {string} */
+        ResponsableDeRequisito: "COORDINADOR" | "DOCENTE";
         ResponsableDisponible: {
             docente: string;
             /** Format: int32 */
@@ -1416,6 +1745,18 @@ export interface components {
             nombre: string;
             periodo: string;
             tipo: components["schemas"]["TipoConvocatoria"];
+        };
+        ResumenDeReglamento: {
+            /** Format: int32 */
+            convocatorias: number;
+            etapa: components["schemas"]["EtapaDelReglamento"];
+            /** Format: int32 */
+            id: number;
+            nombre: string;
+            /** Format: date */
+            vigenteDesde: string | null;
+            /** Format: date */
+            vigenteHasta: string | null;
         };
         ResumenPostulacion: {
             asignatura: string;
@@ -1465,10 +1806,28 @@ export interface components {
             /** Format: int32 */
             ventanaMeses: number | null;
         };
+        RubroDelReglamento: {
+            calculo: components["schemas"]["TipoDeCalculo"];
+            literal: string;
+            nombre: string;
+            puntajeMaximo: number;
+            puntosPorUnidad: number | null;
+            rangos: components["schemas"]["RangoDeNotas"][];
+            /** Format: int32 */
+            ventanaMeses: number | null;
+        };
         /** @enum {string} */
         TareaDeRevision: "DOCUMENTOS" | "AVAL" | "ADMISION";
         /** @enum {string} */
         TipoConvocatoria: "ORDINARIA" | "EXTRAORDINARIA";
+        /** @enum {string} */
+        TipoDeCalculo: "RANGO" | "RANGO_ACUMULADO" | "POR_UNIDAD" | "DIRECTO";
+        /** @enum {string} */
+        TipoDeCausal: "PERDIDA" | "FINALIZACION";
+        /** @enum {string} */
+        TipoDeDiaNoLaborable: "FERIADO" | "SUSPENSION";
+        /** @enum {string} */
+        TipoDeHechoDeConcurso: "POSTULACION" | "RESULTADO";
         /** @enum {string} */
         TipoModificacion: "PRORROGA" | "CORRECCION" | "RETIRO" | "ANULACION";
         VersionNormativa: {
@@ -1943,6 +2302,28 @@ export interface operations {
             };
         };
     };
+    reporteDeResultados: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+        };
+    };
     retirar: {
         parameters: {
             query?: never;
@@ -1965,6 +2346,334 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Convocatoria"];
+                };
+            };
+        };
+    };
+    estudiantes: {
+        parameters: {
+            query?: {
+                texto?: string;
+                pagina?: number;
+                tamano?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaginaEstudianteConHistorial"];
+                };
+            };
+        };
+    };
+    historialDe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                idEstudiante: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HistorialDeConcursos"];
+                };
+            };
+        };
+    };
+    dias: {
+        parameters: {
+            query: {
+                anio: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DiaRegistrado"][];
+                };
+            };
+        };
+    };
+    registrarDia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EdicionDeDiaNoLaborable"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DiaRegistrado"];
+                };
+            };
+        };
+    };
+    corregirDia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EdicionDeDiaNoLaborable"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DiaRegistrado"];
+                };
+            };
+        };
+    };
+    eliminarDia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reglamentos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResumenDeReglamento"][];
+                };
+            };
+        };
+    };
+    crearReglamento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContenidoDelReglamento"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Reglamento"];
+                };
+            };
+        };
+    };
+    reglamento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Reglamento"];
+                };
+            };
+        };
+    };
+    guardarReglamento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EdicionDeReglamento"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Reglamento"];
+                };
+            };
+        };
+    };
+    eliminarReglamento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    activarReglamento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivacionDeReglamento"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Reglamento"];
+                };
+            };
+        };
+    };
+    copiarReglamento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CopiaDeReglamento"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Reglamento"];
+                };
+            };
+        };
+    };
+    derogarReglamento: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DerogacionDeReglamento"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Reglamento"];
                 };
             };
         };

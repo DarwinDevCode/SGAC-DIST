@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Consulta } from '../../api/consulta';
 import { ApiConvocatorias } from '../../api/convocatorias';
 import type { EtapaConvocatoria, ResumenConvocatoria } from '../../api/tipos';
@@ -12,14 +12,14 @@ import { Insignia } from '../../ui/insignia';
 
 const ETAPAS: EtapaConvocatoria[] = ['BORRADOR', 'PUBLICADA', 'INSCRIPCION_ABIERTA', 'INSCRIPCION_CERRADA', 'RESULTADOS_PUBLICADOS'];
 
-/** Convocatorias de la carrera del coordinador (CU-13; RF-009). */
+/** Convocatorias de la carrera del coordinador (CU-13; RF-009). El Decano consulta las de su facultad. */
 @Component({
   selector: 'app-convocatorias',
   imports: [FormsModule, RouterLink, DatePipe, Insignia, Icono, Espera],
   template: `
     <div class="encabezado-vista">
       <div><h1>Convocatorias</h1></div>
-      <a class="btn btn-primario" routerLink="/coordinador/convocatorias/nueva"><app-icono nombre="plus" />Nueva convocatoria</a>
+      @if (coordina) { <a class="btn btn-primario" [routerLink]="[lista, 'nueva']"><app-icono nombre="plus" />Nueva convocatoria</a> }
     </div>
     @if (consulta.datos(); as todas) {
       @if (todas.length) {
@@ -37,12 +37,12 @@ const ETAPAS: EtapaConvocatoria[] = ['BORRADOR', 'PUBLICADA', 'INSCRIPCION_ABIER
           @if (filtradas().length) {
             <div class="tabla-contenedor">
               <table class="tabla tabla-tarjetas">
-                <caption class="sr-only">Convocatorias de la carrera</caption>
+                <caption class="sr-only">Convocatorias</caption>
                 <thead><tr><th scope="col">Convocatoria</th><th scope="col">Estado</th><th scope="col">Inscripción</th><th scope="col" class="num">Asignaturas</th><th scope="col" class="acciones"><span class="sr-only">Acciones</span></th></tr></thead>
                 <tbody>
                   @for (c of filtradas(); track c.id) {
                     <tr>
-                      <td><div><a [routerLink]="ruta(c)">{{ c.nombre }}</a><span class="sub">{{ c.tipo === 'ORDINARIA' ? 'Ordinaria' : 'Extraordinaria' }} · {{ c.periodo }}</span></div></td>
+                      <td><div><a [routerLink]="ruta(c)">{{ c.nombre }}</a><span class="sub">{{ coordina ? '' : c.carrera + ' · ' }}{{ c.tipo === 'ORDINARIA' ? 'Ordinaria' : 'Extraordinaria' }} · {{ c.periodo }}</span></div></td>
                       <td data-etiqueta="Estado"><app-insignia [clave]="'convocatoria.' + c.etapa" /></td>
                       <td data-etiqueta="Inscripción">@if (c.inscripcionDesde && c.inscripcionHasta) { <div>{{ c.inscripcionDesde | date: 'dd/MM/yyyy' }}<span class="sub">al {{ c.inscripcionHasta | date: 'dd/MM/yyyy' }}</span></div> } @else { <span class="texto-sec">Sin fechas</span> }</td>
                       <td data-etiqueta="Asignaturas" class="num">{{ c.asignaturas.length }}</td>
@@ -68,6 +68,8 @@ const ETAPAS: EtapaConvocatoria[] = ['BORRADOR', 'PUBLICADA', 'INSCRIPCION_ABIER
 })
 export class Convocatorias {
   private readonly api = inject(ApiConvocatorias);
+  protected readonly lista = `/${inject(Router).url.split('/')[1]}/convocatorias`;
+  protected readonly coordina = this.lista.startsWith('/coordinador/');
   protected readonly consulta = new Consulta(() => this.api.listar());
   protected readonly etapa = signal<EtapaConvocatoria | ''>('');
   protected readonly periodo = signal(0);
@@ -81,6 +83,6 @@ export class Convocatorias {
   constructor() { this.consulta.cargar(); }
 
   protected ruta(c: ResumenConvocatoria): (string | number)[] {
-    return ['/coordinador/convocatorias', c.id, ...(c.etapa === 'BORRADOR' ? ['editar'] : [])];
+    return [this.lista, c.id, ...(c.etapa === 'BORRADOR' ? ['editar'] : [])];
   }
 }

@@ -18,9 +18,9 @@ export const MENUS: Record<CodigoRol, GrupoMenu[]> = {
     { titulo: 'Catálogos', items: [i('Períodos académicos', '/administrador/periodos', 'calendar-range'), i('Estructura académica', '/administrador/estructura', 'landmark')] },
     MI_CUENTA,
   ],
-  GESTOR_NORMATIVO: [MI_CUENTA],
-  COORDINADOR: [{ items: [i('Convocatorias', '/coordinador/convocatorias', 'megaphone'), i('Postulaciones', '/coordinador/postulaciones', 'file-text'), SELECCION, i('Ayudantías', '/coordinador/ayudantias', 'graduation-cap')] }, MI_CUENTA],
-  DECANO: [{ items: [SELECCION, i('Ayudantías', '/decano/ayudantias', 'graduation-cap'), i('Certificados', '/decano/certificados', 'badge-check')] }, MI_CUENTA],
+  GESTOR_NORMATIVO: [{ items: [i('Reglamentos', '/gestor/reglamentos', 'book-open'), i('Días no laborables', '/gestor/dias-no-laborables', 'calendar-off')] }, MI_CUENTA],
+  COORDINADOR: [{ items: [i('Convocatorias', '/coordinador/convocatorias', 'megaphone'), i('Postulaciones', '/coordinador/postulaciones', 'file-text'), SELECCION, i('Ayudantías', '/coordinador/ayudantias', 'graduation-cap'), i('Historial', '/coordinador/historial', 'history')] }, MI_CUENTA],
+  DECANO: [{ items: [i('Convocatorias', '/decano/convocatorias', 'megaphone'), SELECCION, i('Ayudantías', '/decano/ayudantias', 'graduation-cap'), i('Certificados', '/decano/certificados', 'badge-check'), i('Historial', '/decano/historial', 'history')] }, MI_CUENTA],
   DOCENTE: [
     { items: [i('Postulaciones', '/docente/postulaciones', 'file-text'), SELECCION] },
     { titulo: 'Ayudantías', items: [i('Mis ayudantes', '/docente/ayudantias', 'graduation-cap'), i('Actividades por validar', '/docente/actividades', 'list-checks'), i('Informes', '/docente/informes', 'clipboard-list')] },

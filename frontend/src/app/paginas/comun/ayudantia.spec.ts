@@ -28,7 +28,7 @@ describe('PaginaAyudantia', () => {
 
   it('el coordinador cambia al docente desde la primera fecha posible y ve hasta cuándo estuvo el anterior', async () => {
     const { html, servidor, turno } = await abrir('coordinador', AYUDANTIA);
-    const dialogo = html.querySelector('dialog')!;
+    const dialogo = [...html.querySelectorAll('dialog')].find((d) => d.querySelector('h2')!.textContent!.includes('docente'))!;
     dialogo.showModal = () => dialogo.setAttribute('open', '');
     dialogo.close = () => dialogo.removeAttribute('open');
     html.querySelector<HTMLButtonElement>('.hoja-cab .btn')!.click();

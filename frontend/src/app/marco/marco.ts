@@ -27,9 +27,9 @@ const PREFERENCIA = 'sgac:panel-contraido';
               [attr.aria-label]="movil() ? (abierto() ? 'Cerrar menú' : 'Menú') : contraido() ? 'Expandir el panel' : 'Contraer el panel'">
         <app-icono [nombre]="movil() ? (abierto() ? 'x' : 'menu') : 'panel-left'" [tamano]="20" />
       </button>
-      <a class="marca" [routerLink]="inicio()" aria-label="SGAC, ir al inicio">
+      <a class="marca" [routerLink]="inicio()">
         <app-marca-sgac [tamano]="24" />
-        <span class="nombre"><span>Ayudantías de Cátedra</span><span class="facultad">Facultad de Ciencias de la Computación · UTEQ</span></span>
+        <span class="nombre"><span>Ayudantías de Cátedra</span><span class="facultad">Facultad de Ciencias de la Computación · UTEQ</span></span><span class="sr-only">, ir al inicio</span>
       </a>
       <span class="espacio"></span>
       @if (periodo(); as p) { <span class="periodo"><span class="rotulo">Período</span> {{ p }}</span> }
