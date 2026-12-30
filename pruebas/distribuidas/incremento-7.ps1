@@ -82,8 +82,8 @@ INSERT INTO ayudantia.asignacion_docente (id_ayudantia, id_docente, desde) SELEC
   Write-Host 'Avisos vuelve'
   Invoke-Compose start avisos
   $script:token = $maria
-  $llego = Wait-Hasta { @((Invoke-Api GET '/api/v1/avisos').Cuerpo.contenido | Where-Object { $_.titulo -match 'informe' }).Count -gt 0 } 60
-  $avisos = @((Invoke-Api GET '/api/v1/avisos').Cuerpo.contenido | Where-Object { $_.titulo -match 'informe' })
+  # Se comprueba la misma lectura que lo encontró: al volver un servicio, el gateway puede tardar unos segundos más en dejar pasar todas las solicitudes
+  $llego = Wait-Hasta { $script:avisos = @((Invoke-Api GET '/api/v1/avisos').Cuerpo.contenido | Where-Object { $_.titulo -match 'informe' }); $avisos.Count -gt 0 } 60
   Assert-Que 'La ayudante recibe un solo aviso, con su informe' ($llego -and $avisos.Count -eq 1 -and $avisos[0].enlace -eq "/estudiante/ayudantias/$id/informes/$($informe.Cuerpo.id)") ($avisos | ForEach-Object { $_.enlace })
 
   Write-Host 'El servicio se vuelve a crear'
