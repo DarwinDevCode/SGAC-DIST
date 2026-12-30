@@ -1,19 +1,16 @@
-package ec.edu.uteq.sgac.concurso.archivos;
+package ec.edu.uteq.sgac.comun.archivos;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
 
 /** Volumen propio del servicio. Las claves las genera el sistema: nunca salen del nombre que envía la persona. */
-@Component
 class AlmacenEnDisco implements Almacen {
   private final Path raiz;
 
-  AlmacenEnDisco(@Value("${sgac.concurso.archivos}") Path raiz) {
+  AlmacenEnDisco(Path raiz) {
     this.raiz = raiz;
   }
 

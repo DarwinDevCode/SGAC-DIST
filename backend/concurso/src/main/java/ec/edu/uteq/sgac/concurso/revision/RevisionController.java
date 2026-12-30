@@ -1,7 +1,7 @@
 package ec.edu.uteq.sgac.concurso.revision;
 
 import ec.edu.uteq.sgac.comun.datos.Pagina;
-import ec.edu.uteq.sgac.concurso.archivos.Descarga;
+import ec.edu.uteq.sgac.comun.archivos.Descarga;
 import ec.edu.uteq.sgac.concurso.postulaciones.ConsultaPostulaciones.Estado;
 import ec.edu.uteq.sgac.concurso.seleccion.Correcciones;
 import io.swagger.v3.oas.annotations.media.Content;

@@ -26,6 +26,7 @@ management.endpoint.health.group.readiness.include: readinessState,db
 sgac:
   seguridad.clave-publica: ${SGAC_JWT_CLAVE_PUBLICA}
   eventos.publica: true
+  archivos: ${SGAC_ARCHIVOS:/archivos}
   acceso:
     url: ${SGAC_ACCESO_URL:http://acceso:8080}
     espera: 2s
@@ -36,5 +37,4 @@ sgac:
     vigilancia: ${SGAC_VIGILANCIA:60s}
     # Con el perfil «replica» de Compose también se vigila la réplica
     perfiles: ${SGAC_PERFILES_DE_COMPOSE:}
-    archivos: ${SGAC_ARCHIVOS:/archivos}
     tamano-bases: 5MB

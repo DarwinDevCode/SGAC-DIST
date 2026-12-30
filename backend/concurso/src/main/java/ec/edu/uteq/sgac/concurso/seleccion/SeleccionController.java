@@ -3,7 +3,7 @@ package ec.edu.uteq.sgac.concurso.seleccion;
 import ec.edu.uteq.sgac.comun.datos.Pagina;
 import ec.edu.uteq.sgac.comun.errores.ReglaException;
 import ec.edu.uteq.sgac.concurso.actas.Actas;
-import ec.edu.uteq.sgac.concurso.archivos.Descarga;
+import ec.edu.uteq.sgac.comun.archivos.Descarga;
 import ec.edu.uteq.sgac.concurso.convocatorias.ConsultaConvocatorias.EstadoOferta;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;

@@ -5,7 +5,7 @@ import ec.edu.uteq.sgac.comun.errores.ReglaException;
 import ec.edu.uteq.sgac.comun.eventos.BandejaSalida;
 import ec.edu.uteq.sgac.comun.eventos.Topologia;
 import ec.edu.uteq.sgac.comun.seguridad.UsuarioActual;
-import ec.edu.uteq.sgac.concurso.archivos.Archivos;
+import ec.edu.uteq.sgac.comun.archivos.Archivos;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.ResultSet;

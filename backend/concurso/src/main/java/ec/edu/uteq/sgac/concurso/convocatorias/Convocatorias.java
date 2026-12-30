@@ -2,7 +2,7 @@ package ec.edu.uteq.sgac.concurso.convocatorias;
 
 import ec.edu.uteq.sgac.comun.errores.ReglaException;
 import ec.edu.uteq.sgac.comun.seguridad.UsuarioActual;
-import ec.edu.uteq.sgac.concurso.archivos.Archivos;
+import ec.edu.uteq.sgac.comun.archivos.Archivos;
 import ec.edu.uteq.sgac.concurso.normativa.Versiones;
 import ec.edu.uteq.sgac.concurso.normativa.Versiones.Version;
 import java.util.HashSet;

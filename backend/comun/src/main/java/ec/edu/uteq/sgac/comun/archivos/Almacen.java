@@ -1,4 +1,4 @@
-package ec.edu.uteq.sgac.concurso.archivos;
+package ec.edu.uteq.sgac.comun.archivos;
 
 import java.io.InputStream;
 

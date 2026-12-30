@@ -1,4 +1,4 @@
-package ec.edu.uteq.sgac.concurso.archivos;
+package ec.edu.uteq.sgac.comun.archivos;
 
 import ec.edu.uteq.sgac.comun.errores.ReglaException;
 import ec.edu.uteq.sgac.comun.seguridad.UsuarioActual;
@@ -6,6 +6,7 @@ import java.io.InputStream;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
@@ -16,16 +17,19 @@ import java.util.Map;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.unit.DataSize;
 
-/** Registro y contenido de los archivos. Se admite un archivo por lo que contiene, no por su extensión (RNF-006). */
-@Service
+/**
+ * Registro y contenido de los archivos de un servicio, en su base y su volumen. Se admite un archivo por lo que contiene, no por su extensión (RNF-006).
+ */
 public class Archivos {
   private static final Logger REGISTRO = LoggerFactory.getLogger(Archivos.class);
   private static final int NOMBRE_MAXIMO = 200;
@@ -54,6 +58,15 @@ public class Archivos {
 
     boolean reconoce(byte[] contenido) {
       return contenido.length > firma.length && Arrays.equals(contenido, 0, firma.length, firma, 0, firma.length);
+    }
+  }
+
+  /** Cada servicio que guarde archivos la importa. */
+  @Configuration
+  public static class Configuracion {
+    @Bean
+    Archivos archivos(JdbcClient jdbc, @Value("${sgac.archivos}") Path raiz) {
+      return new Archivos(jdbc, new AlmacenEnDisco(raiz));
     }
   }
 

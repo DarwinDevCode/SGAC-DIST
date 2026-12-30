@@ -4,7 +4,7 @@ import ec.edu.uteq.sgac.comun.datos.Pagina;
 import ec.edu.uteq.sgac.comun.errores.ReglaException;
 import ec.edu.uteq.sgac.comun.seguridad.Roles;
 import ec.edu.uteq.sgac.comun.seguridad.UsuarioActual;
-import ec.edu.uteq.sgac.concurso.archivos.Archivos;
+import ec.edu.uteq.sgac.comun.archivos.Archivos;
 import ec.edu.uteq.sgac.concurso.postulaciones.ConsultaPostulaciones.Declarados;
 import ec.edu.uteq.sgac.concurso.postulaciones.ConsultaPostulaciones.Estado;
 import ec.edu.uteq.sgac.concurso.postulaciones.ConsultaPostulaciones.EstadoDocumento;

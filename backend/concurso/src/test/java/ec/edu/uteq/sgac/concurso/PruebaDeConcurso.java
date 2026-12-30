@@ -64,7 +64,7 @@ public abstract class PruebaDeConcurso {
     r.add("sgac.avisos.url", AVISOS::url);
     r.add("sgac.ayudantias.url", ACCESO::url);
     r.add("sgac.acceso.espera", () -> "500ms");
-    r.add("sgac.concurso.archivos", () -> Path.of("target", "archivos-de-prueba").toAbsolutePath().toString());
+    r.add("sgac.archivos", () -> Path.of("target", "archivos-de-prueba").toAbsolutePath().toString());
   }
 
   /** El reglamento se instala en borrador. Las pruebas lo activan con una resolución ficticia. */

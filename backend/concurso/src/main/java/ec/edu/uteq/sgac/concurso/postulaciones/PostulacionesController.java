@@ -2,7 +2,7 @@ package ec.edu.uteq.sgac.concurso.postulaciones;
 
 import ec.edu.uteq.sgac.comun.datos.Pagina;
 import ec.edu.uteq.sgac.comun.seguridad.UsuarioActual;
-import ec.edu.uteq.sgac.concurso.archivos.Descarga;
+import ec.edu.uteq.sgac.comun.archivos.Descarga;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;

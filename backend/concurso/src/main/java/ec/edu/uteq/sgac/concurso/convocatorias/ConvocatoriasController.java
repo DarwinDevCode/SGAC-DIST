@@ -1,7 +1,7 @@
 package ec.edu.uteq.sgac.concurso.convocatorias;
 
 import ec.edu.uteq.sgac.comun.seguridad.UsuarioActual;
-import ec.edu.uteq.sgac.concurso.archivos.Descarga;
+import ec.edu.uteq.sgac.comun.archivos.Descarga;
 import ec.edu.uteq.sgac.concurso.normativa.DiasLaborables;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
