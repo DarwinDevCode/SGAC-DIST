@@ -43,6 +43,8 @@ class EventosRecibidos {
       case Topologia.RESULTADOS_PUBLICADOS -> avisos.resultados(e.idEvento(), json.treeToValue(e.datos(), RegistroDeAvisos.Resultados.class));
       case Topologia.RESULTADOS_CORREGIDOS -> avisos.resultadosCorregidos(e.idEvento(), json.treeToValue(e.datos(), RegistroDeAvisos.ResultadosCorregidos.class));
       case Topologia.INFORME_REVISADO -> avisos.informeRevisado(e.idEvento(), json.treeToValue(e.datos(), RegistroDeAvisos.InformeRevisado.class));
+      case Topologia.INCUMPLIMIENTO_REGISTRADO -> avisos.incumplimiento(e.idEvento(), json.treeToValue(e.datos(), RegistroDeAvisos.Incumplimiento.class));
+      case Topologia.AYUDANTIA_TERMINADA -> avisos.ayudantiaTerminada(e.idEvento(), json.treeToValue(e.datos(), RegistroDeAvisos.AyudantiaTerminada.class));
       case Topologia.ALERTA_OPERACION -> avisos.alerta(e.idEvento(), json.treeToValue(e.datos(), RegistroDeAvisos.Alerta.class));
       default -> throw new IllegalArgumentException("Tipo de evento no esperado: " + e.tipo());
     }

@@ -1,6 +1,41 @@
 {
   "components" : {
     "schemas" : {
+      "AccionesDeCierre" : {
+        "properties" : {
+          "causales" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CausalDeTerminacion"
+            },
+            "type" : "array"
+          },
+          "certificado" : {
+            "type" : "boolean"
+          },
+          "desde" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "hasta" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "incumplimiento" : {
+            "type" : "boolean"
+          },
+          "informeFinal" : {
+            "type" : "boolean"
+          },
+          "reemplazo" : {
+            "type" : "boolean"
+          },
+          "terminacion" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "causales", "certificado", "desde", "hasta", "incumplimiento", "informeFinal", "reemplazo", "terminacion" ],
+        "type" : "object"
+      },
       "Actividad" : {
         "properties" : {
           "asignatura" : {
@@ -98,6 +133,23 @@
         "required" : [ "id", "revision" ],
         "type" : "object"
       },
+      "AutorizacionDeCertificados" : {
+        "properties" : {
+          "ayudantias" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array"
+          },
+          "resolucion" : {
+            "$ref" : "#/components/schemas/Resolucion",
+            "type" : "null"
+          }
+        },
+        "required" : [ "ayudantias", "resolucion" ],
+        "type" : "object"
+      },
       "Avance" : {
         "properties" : {
           "aprobadas" : {
@@ -187,6 +239,19 @@
         "required" : [ "asignatura", "cambio", "carrera", "convocatoria", "correo", "designadaEn", "designadaPor", "docente", "docentes", "estado", "estudiante", "fechaInicio", "horasSemanales", "id", "modalidad", "periodo", "periodoHasta", "resultadoCorregido" ],
         "type" : "object"
       },
+      "AyudantiaRelacionada" : {
+        "properties" : {
+          "estudiante" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "estudiante", "id" ],
+        "type" : "object"
+      },
       "CambioDeDocente" : {
         "properties" : {
           "desde" : {
@@ -222,6 +287,166 @@
           }
         },
         "required" : [ "desde", "docentes", "hasta" ],
+        "type" : "object"
+      },
+      "CandidatoDeReemplazo" : {
+        "properties" : {
+          "estudiante" : {
+            "type" : "string"
+          },
+          "idPostulacion" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "impedimento" : {
+            "type" : [ "string", "null" ]
+          },
+          "posicion" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "puntaje" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "estudiante", "idPostulacion", "impedimento", "posicion", "puntaje" ],
+        "type" : "object"
+      },
+      "CausalDeTerminacion" : {
+        "properties" : {
+          "descripcion" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "tipo" : {
+            "$ref" : "#/components/schemas/TipoDeCausal"
+          }
+        },
+        "required" : [ "descripcion", "id", "tipo" ],
+        "type" : "object"
+      },
+      "Certificado" : {
+        "properties" : {
+          "autorizadoEn" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "autorizadoPor" : {
+            "type" : "string"
+          },
+          "codigo" : {
+            "type" : [ "string", "null" ]
+          },
+          "emitidoEn" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "horas" : {
+            "type" : [ "number", "null" ]
+          },
+          "resolucion" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "autorizadoEn", "autorizadoPor", "codigo", "emitidoEn", "horas", "resolucion" ],
+        "type" : "object"
+      },
+      "CertificadoDeAyudantia" : {
+        "properties" : {
+          "actividadesSinAprobar" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "asignatura" : {
+            "type" : "string"
+          },
+          "autorizadoEn" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "carrera" : {
+            "type" : "string"
+          },
+          "comentario" : {
+            "type" : [ "string", "null" ]
+          },
+          "docente" : {
+            "type" : "string"
+          },
+          "emitidoEn" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "estudiante" : {
+            "type" : "string"
+          },
+          "horas" : {
+            "type" : "number"
+          },
+          "idAyudantia" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "periodo" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "actividadesSinAprobar", "asignatura", "autorizadoEn", "carrera", "comentario", "docente", "emitidoEn", "estudiante", "horas", "idAyudantia", "periodo" ],
+        "type" : "object"
+      },
+      "Cierre" : {
+        "properties" : {
+          "acciones" : {
+            "$ref" : "#/components/schemas/AccionesDeCierre"
+          },
+          "actividadesSinAprobar" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "causalDePerdida" : {
+            "type" : "boolean"
+          },
+          "certificado" : {
+            "$ref" : "#/components/schemas/Certificado",
+            "type" : "null"
+          },
+          "faltante" : {
+            "type" : [ "string", "null" ]
+          },
+          "horas" : {
+            "type" : "number"
+          },
+          "incumplimientos" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Incumplimiento"
+            },
+            "type" : "array"
+          },
+          "informeFinal" : {
+            "$ref" : "#/components/schemas/InformeFinal",
+            "type" : "null"
+          },
+          "reemplaza" : {
+            "$ref" : "#/components/schemas/AyudantiaRelacionada",
+            "type" : "null"
+          },
+          "reemplazadaPor" : {
+            "$ref" : "#/components/schemas/AyudantiaRelacionada",
+            "type" : "null"
+          },
+          "terminacion" : {
+            "$ref" : "#/components/schemas/Terminacion",
+            "type" : "null"
+          },
+          "umbral" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "acciones", "actividadesSinAprobar", "causalDePerdida", "certificado", "faltante", "horas", "incumplimientos", "informeFinal", "reemplaza", "reemplazadaPor", "terminacion", "umbral" ],
         "type" : "object"
       },
       "CorreccionDeInforme" : {
@@ -306,9 +531,13 @@
           "idPostulacion" : {
             "format" : "int32",
             "type" : "integer"
+          },
+          "idReemplazaA" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
           }
         },
-        "required" : [ "fechaInicio", "horasSemanales", "idDocente", "idModalidad", "idPostulacion" ],
+        "required" : [ "fechaInicio", "horasSemanales", "idDocente", "idModalidad", "idPostulacion", "idReemplazaA" ],
         "type" : "object"
       },
       "DocenteDeAyudantia" : {
@@ -386,6 +615,30 @@
         "required" : [ "asignatura", "convocatoria", "estudiante", "idPostulacion", "puntaje" ],
         "type" : "object"
       },
+      "Incumplimiento" : {
+        "properties" : {
+          "descripcion" : {
+            "type" : "string"
+          },
+          "docente" : {
+            "type" : "string"
+          },
+          "fecha" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "registradoEn" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "descripcion", "docente", "fecha", "id", "registradoEn" ],
+        "type" : "object"
+      },
       "Informe" : {
         "properties" : {
           "actividades" : {
@@ -454,6 +707,25 @@
         "required" : [ "actividades", "asignatura", "desde", "editable", "enviadoEn", "estado", "estudiante", "hasta", "horas", "id", "idAyudantia", "observacion", "resumen", "revisadoEn", "revision", "revisor", "sinAprobar" ],
         "type" : "object"
       },
+      "InformeFinal" : {
+        "properties" : {
+          "comentario" : {
+            "type" : [ "string", "null" ]
+          },
+          "docente" : {
+            "type" : "string"
+          },
+          "favorable" : {
+            "type" : "boolean"
+          },
+          "registradoEn" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "comentario", "docente", "favorable", "registradoEn" ],
+        "type" : "object"
+      },
       "ModalidadDeActividad" : {
         "enum" : [ "PRESENCIAL", "VIRTUAL" ],
         "type" : "string"
@@ -499,6 +771,40 @@
         "required" : [ "actividadPrevista", "fecha", "horaFin", "horaInicio", "lugar" ],
         "type" : "object"
       },
+      "NuevaTerminacion" : {
+        "properties" : {
+          "detalle" : {
+            "type" : [ "string", "null" ]
+          },
+          "fecha" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "idCausal" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "resolucion" : {
+            "$ref" : "#/components/schemas/Resolucion",
+            "type" : "null"
+          }
+        },
+        "required" : [ "detalle", "fecha", "idCausal", "resolucion" ],
+        "type" : "object"
+      },
+      "NuevoIncumplimiento" : {
+        "properties" : {
+          "descripcion" : {
+            "type" : "string"
+          },
+          "fecha" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "descripcion", "fecha" ],
+        "type" : "object"
+      },
       "NuevoInforme" : {
         "properties" : {
           "desde" : {
@@ -510,6 +816,18 @@
           }
         },
         "required" : [ "desde", "resumen" ],
+        "type" : "object"
+      },
+      "NuevoInformeFinal" : {
+        "properties" : {
+          "comentario" : {
+            "type" : [ "string", "null" ]
+          },
+          "favorable" : {
+            "type" : [ "boolean", "null" ]
+          }
+        },
+        "required" : [ "comentario", "favorable" ],
         "type" : "object"
       },
       "OpcionesDeActividad" : {
@@ -536,6 +854,30 @@
           }
         },
         "required" : [ "formatos", "maximoEvidencias", "maximoMb", "tipos" ],
+        "type" : "object"
+      },
+      "PaginaCertificadoDeAyudantia" : {
+        "properties" : {
+          "contenido" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CertificadoDeAyudantia"
+            },
+            "type" : "array"
+          },
+          "pagina" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "tamano" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "contenido", "pagina", "tamano", "total" ],
         "type" : "object"
       },
       "PaginaGanadorPorDesignar" : {
@@ -756,9 +1098,49 @@
           },
           "puntaje" : {
             "type" : "number"
+          },
+          "reemplazaA" : {
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "asignatura", "convocatoria", "docentes", "estudiante", "fechaInicio", "horasSemanales", "idDocente", "idModalidad", "idPostulacion", "impedimento", "modalidades", "periodo", "periodoDesde", "periodoHasta", "puntaje" ],
+        "required" : [ "asignatura", "convocatoria", "docentes", "estudiante", "fechaInicio", "horasSemanales", "idDocente", "idModalidad", "idPostulacion", "impedimento", "modalidades", "periodo", "periodoDesde", "periodoHasta", "puntaje", "reemplazaA" ],
+        "type" : "object"
+      },
+      "Reemplazos" : {
+        "properties" : {
+          "asignatura" : {
+            "type" : "string"
+          },
+          "candidatos" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CandidatoDeReemplazo"
+            },
+            "type" : "array"
+          },
+          "convocatoria" : {
+            "type" : "string"
+          },
+          "estudiante" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "asignatura", "candidatos", "convocatoria", "estudiante" ],
+        "type" : "object"
+      },
+      "Resolucion" : {
+        "properties" : {
+          "fecha" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "numero" : {
+            "type" : "string"
+          },
+          "organo" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "fecha", "numero", "organo" ],
         "type" : "object"
       },
       "ResumenActividad" : {
@@ -823,6 +1205,9 @@
           "asignatura" : {
             "type" : "string"
           },
+          "carrera" : {
+            "type" : "string"
+          },
           "docente" : {
             "type" : "string"
           },
@@ -847,7 +1232,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "actividadesPorRevisar", "asignatura", "docente", "estado", "estudiante", "horasSemanales", "id", "informesPorRevisar", "periodo" ],
+        "required" : [ "actividadesPorRevisar", "asignatura", "carrera", "docente", "estado", "estudiante", "horasSemanales", "id", "informesPorRevisar", "periodo" ],
         "type" : "object"
       },
       "ResumenInforme" : {
@@ -1012,6 +1397,42 @@
         "required" : [ "actividadPrevista", "fecha", "horaFin", "horaInicio", "id", "lugar", "registrada" ],
         "type" : "object"
       },
+      "SituacionDeCertificado" : {
+        "enum" : [ "POR_AUTORIZAR", "AUTORIZADO", "EMITIDO" ],
+        "type" : "string"
+      },
+      "Terminacion" : {
+        "properties" : {
+          "causal" : {
+            "type" : "string"
+          },
+          "detalle" : {
+            "type" : [ "string", "null" ]
+          },
+          "fecha" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "registradaEn" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "registradaPor" : {
+            "type" : "string"
+          },
+          "resolucion" : {
+            "type" : [ "string", "null" ]
+          },
+          "respaldo" : {
+            "type" : [ "string", "null" ]
+          },
+          "tipo" : {
+            "$ref" : "#/components/schemas/TipoDeCausal"
+          }
+        },
+        "required" : [ "causal", "detalle", "fecha", "registradaEn", "registradaPor", "resolucion", "respaldo", "tipo" ],
+        "type" : "object"
+      },
       "TipoDeActividad" : {
         "properties" : {
           "id" : {
@@ -1024,6 +1445,10 @@
         },
         "required" : [ "id", "nombre" ],
         "type" : "object"
+      },
+      "TipoDeCausal" : {
+        "enum" : [ "PERDIDA", "FINALIZACION" ],
+        "type" : "string"
       }
     },
     "securitySchemes" : {
@@ -1324,6 +1749,70 @@
           }
         },
         "tags" : [ "Seguimiento" ]
+      }
+    },
+    "/api/v1/ayudantias/certificados" : {
+      "get" : {
+        "operationId" : "certificados",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "situacion",
+          "required" : false,
+          "schema" : {
+            "$ref" : "#/components/schemas/SituacionDeCertificado",
+            "default" : "POR_AUTORIZAR"
+          }
+        }, {
+          "in" : "query",
+          "name" : "pagina",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "tamano",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaginaCertificadoDeAyudantia"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Cierre" ]
+      },
+      "post" : {
+        "operationId" : "autorizar",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AutorizacionDeCertificados"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "Cierre" ]
       }
     },
     "/api/v1/ayudantias/informes" : {
@@ -1643,6 +2132,86 @@
         "tags" : [ "Seguimiento" ]
       }
     },
+    "/api/v1/ayudantias/{id}/certificado" : {
+      "get" : {
+        "operationId" : "certificado",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/octet-stream" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Cierre" ]
+      },
+      "post" : {
+        "operationId" : "emitir",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Cierre"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Cierre" ]
+      }
+    },
+    "/api/v1/ayudantias/{id}/cierre" : {
+      "get" : {
+        "operationId" : "obtener_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Cierre"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Cierre" ]
+      }
+    },
     "/api/v1/ayudantias/{id}/docentes" : {
       "post" : {
         "operationId" : "cambiarDocente",
@@ -1678,6 +2247,80 @@
           }
         },
         "tags" : [ "Ayudantías" ]
+      }
+    },
+    "/api/v1/ayudantias/{id}/incumplimientos" : {
+      "post" : {
+        "operationId" : "incumplio",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NuevoIncumplimiento"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Cierre"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "Cierre" ]
+      }
+    },
+    "/api/v1/ayudantias/{id}/informe-final" : {
+      "put" : {
+        "operationId" : "informar",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NuevoInformeFinal"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Cierre"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Cierre" ]
       }
     },
     "/api/v1/ayudantias/{id}/informes" : {
@@ -1823,6 +2466,142 @@
           }
         },
         "tags" : [ "Seguimiento" ]
+      }
+    },
+    "/api/v1/ayudantias/{id}/reemplazos" : {
+      "get" : {
+        "operationId" : "reemplazos",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Reemplazos"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Ayudantías" ]
+      }
+    },
+    "/api/v1/ayudantias/{id}/reemplazos/{idPostulacion}" : {
+      "get" : {
+        "operationId" : "propuestaDeReemplazo",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "idPostulacion",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PropuestaDeDesignacion"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Ayudantías" ]
+      }
+    },
+    "/api/v1/ayudantias/{id}/terminacion" : {
+      "post" : {
+        "operationId" : "terminar",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "archivo" : {
+                    "format" : "binary",
+                    "type" : "string"
+                  },
+                  "datos" : {
+                    "$ref" : "#/components/schemas/NuevaTerminacion"
+                  }
+                },
+                "required" : [ "datos" ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Cierre"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "Cierre" ]
+      }
+    },
+    "/api/v1/ayudantias/{id}/terminacion/respaldo" : {
+      "get" : {
+        "operationId" : "respaldo",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/octet-stream" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Cierre" ]
       }
     }
   },

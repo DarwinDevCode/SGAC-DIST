@@ -171,6 +171,14 @@ abstract class PruebaDeAyudantias {
     return ejecutar(s, token);
   }
 
+  /** Un solo archivo, o ninguno si es nulo. */
+  protected Respuesta conArchivo(String ruta, String token, Object datos, Archivo archivo) {
+    var s = MockMvcRequestBuilders.multipart(HttpMethod.POST, ruta);
+    s.file(new MockMultipartFile("datos", "", "application/json", json.writeValueAsBytes(datos)));
+    if (archivo != null) s.file(new MockMultipartFile("archivo", archivo.nombre(), "application/octet-stream", archivo.contenido()));
+    return ejecutar(s, token);
+  }
+
   private Respuesta pedir(HttpMethod metodo, String ruta, String token, Object cuerpo) {
     var s = MockMvcRequestBuilders.request(metodo, ruta).characterEncoding("UTF-8");
     if (cuerpo != null) s.contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(cuerpo));

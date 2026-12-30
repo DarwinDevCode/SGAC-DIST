@@ -198,6 +198,32 @@ class EventosRecibidosTest {
     assertThat(aviso.get("enlace")).isEqualTo("/estudiante/ayudantias/4/informes/12");
   }
 
+  @Test
+  @DisplayName("RF-034: el incumplimiento avisa al coordinador y al Decano, cada uno con el enlace a su pantalla; quien es ambos recibe uno")
+  void incumplimiento() {
+    for (int id : new int[] {83, 84, 85}) publicar(evento(id, 1, "Autoridad"));
+    ObjectNode e = (ObjectNode) json.readTree(Contratos.leer("eventos/incumplimiento.registrado.v1.json"));
+    e.put("idEvento", UUID.randomUUID().toString());
+    ((ObjectNode) e.get("datos")).putArray("coordinadores").add(83).add(85);
+    ((ObjectNode) e.get("datos")).putArray("decanos").add(84).add(85);
+    publicar(Topologia.INCUMPLIMIENTO_REGISTRADO, e);
+    var avisos = await().atMost(Duration.ofSeconds(10)).until(() -> jdbc.sql("SELECT id_usuario || ' ' || enlace FROM soporte.aviso WHERE id_evento = :id ORDER BY id_usuario")
+        .param("id", UUID.fromString(e.get("idEvento").asString())).query(String.class).list(), l -> !l.isEmpty());
+    assertThat(avisos).containsExactly("83 /coordinador/ayudantias/4?ver=cierre", "84 /decano/ayudantias/4?ver=cierre", "85 /coordinador/ayudantias/4?ver=cierre");
+    assertThat(jdbc.sql("SELECT titulo || '. ' || mensaje FROM soporte.aviso WHERE id_usuario = 83").query(String.class).single())
+        .isEqualTo("Incumplimiento de Rosa Mora. Estructuras de Datos, el 19/01/2027. Tiene 3 registrados. Supera los 2 que tolera el reglamento: es causal de pérdida.");
+  }
+
+  @Test
+  @DisplayName("RF-035: el ayudante recibe la causa de la terminación")
+  void ayudantiaTerminada() {
+    publicar(evento(86, 1, "Ayudante"));
+    var aviso = avisar(Topologia.AYUDANTIA_TERMINADA, 86);
+    assertThat(aviso.get("titulo")).isEqualTo("Tu ayudantía de Estructuras de Datos terminó");
+    assertThat(aviso.get("mensaje")).isEqualTo("Incumplimiento reiterado de las actividades, el 21/01/2027. Por ser una pérdida, no puedes postular mientras dure la inhabilitación.");
+    assertThat(aviso.get("enlace")).isEqualTo("/estudiante/ayudantias/4?ver=cierre");
+  }
+
   /** Publica el ejemplo del contrato para esa persona y devuelve su aviso. */
   private Map<String, Object> avisar(String tipo, int destinatario) {
     ObjectNode e = (ObjectNode) json.readTree(Contratos.leer("eventos/" + tipo + ".v1.json"));

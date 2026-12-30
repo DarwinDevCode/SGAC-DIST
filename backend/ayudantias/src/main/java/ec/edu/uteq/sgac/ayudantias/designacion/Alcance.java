@@ -6,7 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Ayudantías que ve cada rol (RNF-019): el coordinador, las de su carrera; el docente, las que tiene a su cargo; el estudiante, las suyas.
+ * Ayudantías que ve cada rol (RNF-019): el coordinador, las de su carrera; el Decano, las de su facultad; el docente, las que tiene a su cargo; el estudiante, las suyas.
  * Las consultas nombran «a» a la ayudantía, «p» a la postulación y «c» a la convocatoria.
  */
 public final class Alcance {
@@ -20,6 +20,7 @@ public final class Alcance {
   public static String condicion() {
     return switch (rol()) {
       case Roles.COORDINADOR -> "c.id_carrera = :ambito";
+      case Roles.DECANO -> ":ambito = (SELECT id_unidad FROM academico.carrera WHERE id_carrera = c.id_carrera)";
       case Roles.DOCENTE -> ":ambito = (SELECT x.id_docente" + DOCENTE_ACTUAL;
       default -> "p.id_estudiante = :ambito";
     };
@@ -28,13 +29,22 @@ public final class Alcance {
   /** Valores con los que se completa la condición. Admite otros. */
   public static Map<String, Object> valores() {
     UsuarioActual u = UsuarioActual.obligatorio();
-    // Sin carrera asignada no ve ninguna
-    int ambito = coordina() ? u.idCarrera() == null ? -1 : u.idCarrera() : u.id();
-    return new LinkedHashMap<>(Map.of("ambito", ambito));
+    Integer ambito = switch (u.rol()) {
+      case Roles.COORDINADOR -> u.idCarrera();
+      case Roles.DECANO -> u.idUnidad();
+      default -> Integer.valueOf(u.id());
+    };
+    // Sin carrera o facultad asignada no ve ninguna
+    return new LinkedHashMap<>(Map.of("ambito", ambito == null ? -1 : ambito));
   }
 
   static boolean coordina() {
     return rol().equals(Roles.COORDINADOR);
+  }
+
+  /** El coordinador y el Decano ven además lo que se decidió sobre la ayudantía. */
+  static boolean supervisa() {
+    return coordina() || rol().equals(Roles.DECANO);
   }
 
   private static String rol() {

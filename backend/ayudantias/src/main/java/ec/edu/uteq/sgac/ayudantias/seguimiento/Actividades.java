@@ -136,6 +136,7 @@ public class Actividades {
       Guardada g = guardada(x.id());
       boolean permitido = g.estado() == Estado.PENDIENTE || observa && g.estado() == Estado.APROBADA;
       if (!permitido || g.revision() != x.revision()) throw ReglaException.conflicto("La actividad del " + Horario.fecha(g.fecha()) + " cambió mientras la revisabas. Vuelve a abrirla.");
+      if (!observa) exigirContable(g);
       // Un informe lista exactamente las actividades aprobadas de su período (RF-032): aprobado, ya no cambia
       record Informe(int id, boolean aprobado) {}
       Optional<Informe> informe = jdbc.sql("SELECT id_informe AS id, estado = 'APROBADO' AS aprobado FROM ayudantia.informe_labores WHERE id_ayudantia = :ayudantia AND :fecha BETWEEN desde AND hasta")
@@ -148,6 +149,13 @@ public class Actividades {
            WHERE id_actividad = :id""").param("estado", r.decision().name()).param("observacion", observa ? r.observacion().strip() : null).param("docente", UsuarioActual.obligatorio().id())
           .param("informe", observa ? null : informe.map(Informe::id).orElse(null)).param("id", g.id()).update();
     }
+  }
+
+  /** Con el certificado emitido las horas ya no cambian, y después de una terminación no hubo ayudantía. */
+  private void exigirContable(Guardada g) {
+    var a = ayudantias.obtener(g.idAyudantia());
+    if (a.certificada()) throw ReglaException.conflicto("El certificado ya se emitió con las horas aprobadas.");
+    if (g.fecha().isAfter(a.fin())) throw ReglaException.conflicto("La ayudantía terminó el " + Horario.fecha(a.fin()) + ": la actividad del " + Horario.fecha(g.fecha()) + " no puede aprobarse.");
   }
 
   private void validar(AyudantiaPropia.Datos a, DatosActividad d, int id, int evidencias) {

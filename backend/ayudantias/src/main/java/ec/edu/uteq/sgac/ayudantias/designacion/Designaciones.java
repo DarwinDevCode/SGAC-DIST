@@ -13,14 +13,15 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Designación del ganador de un cupo y cambio de su docente responsable (CU-31 y CU-33; RF-027, RF-062). Trabaja con las copias: no necesita a Concurso. */
+/** Designación del ganador de un cupo y cambio de su docente responsable (CU-31 a CU-33; RF-027, RF-036, RF-062). Trabaja con las copias: no necesita a Concurso. */
 @Service
 public class Designaciones {
   private static final int MOTIVO_MAXIMO = 300;
   private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
+  /** @param idReemplazaA ayudantía cuyo cupo ocupa; nulo si es un ganador */
   @Schema(name = "Designacion")
-  public record Designacion(int idPostulacion, Integer idModalidad, BigDecimal horasSemanales, Integer idDocente, LocalDate fechaInicio) {}
+  public record Designacion(int idPostulacion, Integer idModalidad, BigDecimal horasSemanales, Integer idDocente, LocalDate fechaInicio, @Schema(nullable = true) Integer idReemplazaA) {}
 
   /** @param desde primer día del nuevo responsable */
   @Schema(name = "CambioDeDocente")
@@ -42,7 +43,7 @@ public class Designaciones {
     // Y las de una misma persona en dos asignaturas
     jdbc.sql("SELECT 1 FROM academico.estudiante WHERE id_estudiante = (SELECT id_estudiante FROM seleccion.postulacion WHERE id_postulacion = :id) FOR UPDATE")
         .param("id", d.idPostulacion()).query(Integer.class).optional();
-    var p = consulta.propuesta(d.idPostulacion());
+    var p = d.idReemplazaA() == null ? consulta.propuesta(d.idPostulacion()) : consulta.propuestaDeReemplazo(d.idReemplazaA(), d.idPostulacion());
     Optional<Modalidad> modalidad = p.modalidades().stream().filter(m -> d.idModalidad() != null && m.id() == d.idModalidad()).findFirst();
     BigDecimal horas = d.horasSemanales();
     var errores = new Errores().si(modalidad.isEmpty(), "idModalidad", "Elige una modalidad.")
@@ -51,16 +52,16 @@ public class Designaciones {
         .si(d.idDocente() == null || p.docentes().stream().noneMatch(x -> x.id() == d.idDocente()), "idDocente", "Elige a un docente activo de la facultad.")
         .si(d.fechaInicio() == null, "fechaInicio", "Indica la fecha de inicio.")
         .si(d.fechaInicio() != null && (d.fechaInicio().isBefore(p.periodoDesde()) || d.fechaInicio().isAfter(p.periodoHasta())), "fechaInicio",
-            "Debe estar dentro del período: del " + FECHA.format(p.periodoDesde()) + " al " + FECHA.format(p.periodoHasta()) + ".");
+            "Debe estar entre el " + FECHA.format(p.periodoDesde()) + " y el " + FECHA.format(p.periodoHasta()) + ".");
     modalidad.ifPresent(m -> errores.si(horas != null && (horas.compareTo(m.horasMin()) < 0 || horas.compareTo(m.horasMax()) > 0), "horasSemanales",
         "Para " + m.nombre().toLowerCase() + " deben ser entre " + numero(m.horasMin()) + " y " + numero(m.horasMax()) + "."));
     errores.lanzar();
     if (p.impedimento() != null) throw ReglaException.conflicto(p.impedimento());
 
     int id = jdbc.sql("""
-        INSERT INTO ayudantia.ayudantia (id_postulacion, id_modalidad, horas_semanales, fecha_inicio, id_designada_por)
-        VALUES (:postulacion, :modalidad, :horas, :inicio, :quien) RETURNING id_ayudantia""")
-        .param("postulacion", d.idPostulacion()).param("modalidad", d.idModalidad()).param("horas", horas).param("inicio", d.fechaInicio()).param("quien", UsuarioActual.obligatorio().id())
+        INSERT INTO ayudantia.ayudantia (id_postulacion, id_modalidad, horas_semanales, fecha_inicio, id_reemplaza_a, id_designada_por)
+        VALUES (:postulacion, :modalidad, :horas, :inicio, :reemplaza, :quien) RETURNING id_ayudantia""")
+        .param("postulacion", d.idPostulacion()).param("modalidad", d.idModalidad()).param("horas", horas).param("inicio", d.fechaInicio()).param("reemplaza", d.idReemplazaA()).param("quien", UsuarioActual.obligatorio().id())
         .query(Integer.class).single();
     asignar(id, d.idDocente(), d.fechaInicio());
     return id;

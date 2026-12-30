@@ -40,6 +40,11 @@ public class RegistroDeAvisos {
 
   public record InformeRevisado(int idInforme, int idAyudantia, String asignatura, LocalDate desde, LocalDate hasta, String decision, List<Integer> destinatarios) {}
 
+  /** @param total incumplimientos registrados hasta ahora; umbral, los que se toleran */
+  public record Incumplimiento(int idAyudantia, String estudiante, String asignatura, LocalDate fecha, int total, int umbral, List<Integer> coordinadores, List<Integer> decanos) {}
+
+  public record AyudantiaTerminada(int idAyudantia, String estado, String causal, LocalDate fecha, String asignatura, List<Integer> destinatarios) {}
+
   public record Alerta(String titulo, String mensaje, List<Integer> destinatarios) {}
 
   private static final String POSTULACION = "/estudiante/postulaciones/";
@@ -148,6 +153,23 @@ public class RegistroDeAvisos {
     registrar(evento, d.destinatarios(), aprobado ? "Tu informe de labores fue aprobado" : "Tu informe de labores tiene una observación", "%s, del %s al %s.%s"
         .formatted(d.asignatura(), FECHA.format(d.desde()), FECHA.format(d.hasta()), aprobado ? "" : " Corrígelo y envíalo otra vez."),
         "/estudiante/ayudantias/" + d.idAyudantia() + "/informes/" + d.idInforme());
+  }
+
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void incumplimiento(UUID evento, Incumplimiento d) {
+    String mensaje = "%s, el %s. %s%s".formatted(d.asignatura(), FECHA.format(d.fecha()), d.total() == 1 ? "Es el primero." : "Tiene " + d.total() + " registrados.",
+        d.total() > d.umbral() ? " Supera los " + d.umbral() + " que tolera el reglamento: es causal de pérdida." : "");
+    String titulo = "Incumplimiento de " + d.estudiante();
+    // Quien es coordinador y Decano recibe uno solo
+    registrar(evento, d.coordinadores(), titulo, mensaje, "/coordinador/ayudantias/" + d.idAyudantia() + "?ver=cierre");
+    registrar(evento, d.decanos(), titulo, mensaje, "/decano/ayudantias/" + d.idAyudantia() + "?ver=cierre");
+  }
+
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void ayudantiaTerminada(UUID evento, AyudantiaTerminada d) {
+    boolean perdida = d.estado().equals("TERMINADA_PERDIDA");
+    registrar(evento, d.destinatarios(), "Tu ayudantía de " + d.asignatura() + " terminó", "%s, el %s.%s".formatted(d.causal(), FECHA.format(d.fecha()),
+        perdida ? " Por ser una pérdida, no puedes postular mientras dure la inhabilitación." : " Conservas las horas validadas."), "/estudiante/ayudantias/" + d.idAyudantia() + "?ver=cierre");
   }
 
   private static String puntos(BigDecimal n) {

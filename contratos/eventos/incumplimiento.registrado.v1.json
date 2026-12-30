@@ -1,0 +1,19 @@
+{
+  "idEvento": "b81d4f07-2c6a-47e5-8f93-1e5a9c70d2b6",
+  "tipo": "incumplimiento.registrado",
+  "version": 1,
+  "fechaHora": "2027-01-20T16:42:08-05:00",
+  "productor": "ayudantias",
+  "secuencia": 44,
+  "datos": {
+    "idIncumplimiento": 9,
+    "idAyudantia": 4,
+    "estudiante": "Rosa Mora",
+    "asignatura": "Estructuras de Datos",
+    "fecha": "2027-01-19",
+    "total": 3,
+    "umbral": 2,
+    "coordinadores": [7],
+    "decanos": [8]
+  }
+}

@@ -27,14 +27,14 @@ class AyudantiasController {
   }
 
   @GetMapping
-  @PreAuthorize("hasAnyRole('COORDINADOR', 'DOCENTE', 'ESTUDIANTE')")
+  @PreAuthorize("hasAnyRole('COORDINADOR', 'DECANO', 'DOCENTE', 'ESTUDIANTE')")
   Pagina<ConsultaAyudantias.Resumen> listar(@RequestParam(required = false) Integer idPeriodo, @RequestParam(required = false) ConsultaAyudantias.Estado estado,
       @RequestParam(required = false) String buscar, @RequestParam(defaultValue = "0") int pagina, @RequestParam(defaultValue = "20") int tamano) {
     return consulta.listar(idPeriodo, estado, buscar, pagina, tamano);
   }
 
   @GetMapping("/{id}")
-  @PreAuthorize("hasAnyRole('COORDINADOR', 'DOCENTE', 'ESTUDIANTE')")
+  @PreAuthorize("hasAnyRole('COORDINADOR', 'DECANO', 'DOCENTE', 'ESTUDIANTE')")
   ConsultaAyudantias.Detalle obtener(@PathVariable int id) {
     return consulta.obtener(id);
   }
@@ -47,6 +47,16 @@ class AyudantiasController {
   @GetMapping("/por-designar/{idPostulacion}")
   ConsultaAyudantias.Propuesta propuesta(@PathVariable int idPostulacion) {
     return consulta.propuesta(idPostulacion);
+  }
+
+  @GetMapping("/{id}/reemplazos")
+  ConsultaAyudantias.Reemplazos reemplazos(@PathVariable int id) {
+    return consulta.reemplazos(id);
+  }
+
+  @GetMapping("/{id}/reemplazos/{idPostulacion}")
+  ConsultaAyudantias.Propuesta propuestaDeReemplazo(@PathVariable int id, @PathVariable int idPostulacion) {
+    return consulta.propuestaDeReemplazo(id, idPostulacion);
   }
 
   @PostMapping

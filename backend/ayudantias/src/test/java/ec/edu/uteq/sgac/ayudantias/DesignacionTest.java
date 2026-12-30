@@ -85,7 +85,7 @@ class DesignacionTest extends PruebaDeAyudantias {
     assertThat(r.estado()).isEqualTo(400);
     assertThat(r.error("horasSemanales")).isEqualTo("Para docencia deben ser entre 5 y 10.");
     assertThat(r.error("idDocente")).isNotEmpty();
-    assertThat(r.error("fechaInicio")).startsWith("Debe estar dentro del período");
+    assertThat(r.error("fechaInicio")).startsWith("Debe estar entre el ");
     d.put("horasSemanales", 5.25);
     assertThat(enviar(RUTA, coordinador, d).error("horasSemanales")).isEqualTo("Usa como máximo un decimal.");
     d.put("idModalidad", version + 1);

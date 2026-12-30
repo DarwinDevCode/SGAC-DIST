@@ -100,6 +100,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ayudantias/certificados": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["certificados"];
+        put?: never;
+        post: operations["autorizar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ayudantias/informes": {
         parameters: {
             query?: never;
@@ -228,6 +244,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ayudantias/{id}/certificado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["certificado"];
+        put?: never;
+        post: operations["emitir"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ayudantias/{id}/cierre": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["obtener_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ayudantias/{id}/docentes": {
         parameters: {
             query?: never;
@@ -238,6 +286,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["cambiarDocente"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ayudantias/{id}/incumplimientos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["incumplio"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ayudantias/{id}/informe-final": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["informar"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -292,10 +372,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ayudantias/{id}/reemplazos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reemplazos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ayudantias/{id}/reemplazos/{idPostulacion}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["propuestaDeReemplazo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ayudantias/{id}/terminacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["terminar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ayudantias/{id}/terminacion/respaldo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["respaldo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AccionesDeCierre: {
+            causales: components["schemas"]["CausalDeTerminacion"][];
+            certificado: boolean;
+            /** Format: date */
+            desde: string;
+            /** Format: date */
+            hasta: string;
+            incumplimiento: boolean;
+            informeFinal: boolean;
+            reemplazo: boolean;
+            terminacion: boolean;
+        };
         Actividad: {
             asignatura: string;
             descripcion: string | null;
@@ -334,6 +490,10 @@ export interface components {
             /** Format: int32 */
             revision: number;
         };
+        AutorizacionDeCertificados: {
+            ayudantias: number[];
+            resolucion: components["schemas"]["Resolucion"];
+        };
         Avance: {
             aprobadas: number;
             planificadas: number;
@@ -364,6 +524,11 @@ export interface components {
             periodoHasta: string;
             resultadoCorregido: boolean;
         };
+        AyudantiaRelacionada: {
+            estudiante: string;
+            /** Format: int32 */
+            id: number;
+        };
         CambioDeDocente: {
             /** Format: date */
             desde: string;
@@ -377,6 +542,64 @@ export interface components {
             docentes: components["schemas"]["PersonaDeAyudantia"][];
             /** Format: date */
             hasta: string;
+        };
+        CandidatoDeReemplazo: {
+            estudiante: string;
+            /** Format: int32 */
+            idPostulacion: number;
+            impedimento: string | null;
+            /** Format: int32 */
+            posicion: number;
+            puntaje: number;
+        };
+        CausalDeTerminacion: {
+            descripcion: string;
+            /** Format: int32 */
+            id: number;
+            tipo: components["schemas"]["TipoDeCausal"];
+        };
+        Certificado: {
+            /** Format: date-time */
+            autorizadoEn: string;
+            autorizadoPor: string;
+            codigo: string | null;
+            /** Format: date-time */
+            emitidoEn: string | null;
+            horas: number | null;
+            resolucion: string | null;
+        };
+        CertificadoDeAyudantia: {
+            /** Format: int32 */
+            actividadesSinAprobar: number;
+            asignatura: string;
+            /** Format: date-time */
+            autorizadoEn: string | null;
+            carrera: string;
+            comentario: string | null;
+            docente: string;
+            /** Format: date-time */
+            emitidoEn: string | null;
+            estudiante: string;
+            horas: number;
+            /** Format: int32 */
+            idAyudantia: number;
+            periodo: string;
+        };
+        Cierre: {
+            acciones: components["schemas"]["AccionesDeCierre"];
+            /** Format: int32 */
+            actividadesSinAprobar: number;
+            causalDePerdida: boolean;
+            certificado: components["schemas"]["Certificado"];
+            faltante: string | null;
+            horas: number;
+            incumplimientos: components["schemas"]["Incumplimiento"][];
+            informeFinal: components["schemas"]["InformeFinal"];
+            reemplaza: components["schemas"]["AyudantiaRelacionada"];
+            reemplazadaPor: components["schemas"]["AyudantiaRelacionada"];
+            terminacion: components["schemas"]["Terminacion"];
+            /** Format: int32 */
+            umbral: number;
         };
         CorreccionDeInforme: {
             resumen: string;
@@ -411,6 +634,8 @@ export interface components {
             idModalidad: number;
             /** Format: int32 */
             idPostulacion: number;
+            /** Format: int32 */
+            idReemplazaA: number | null;
         };
         DocenteDeAyudantia: {
             /** Format: date */
@@ -443,6 +668,16 @@ export interface components {
             idPostulacion: number;
             puntaje: number;
         };
+        Incumplimiento: {
+            descripcion: string;
+            docente: string;
+            /** Format: date */
+            fecha: string;
+            /** Format: int32 */
+            id: number;
+            /** Format: date-time */
+            registradoEn: string;
+        };
         Informe: {
             actividades: components["schemas"]["ResumenActividad"][];
             asignatura: string;
@@ -470,6 +705,13 @@ export interface components {
             /** Format: int32 */
             sinAprobar: number;
         };
+        InformeFinal: {
+            comentario: string | null;
+            docente: string;
+            favorable: boolean;
+            /** Format: date-time */
+            registradoEn: string;
+        };
         /** @enum {string} */
         ModalidadDeActividad: "PRESENCIAL" | "VIRTUAL";
         ModalidadDeAyudantia: {
@@ -487,10 +729,27 @@ export interface components {
             horaInicio: string | null;
             lugar: string | null;
         };
+        NuevaTerminacion: {
+            detalle: string | null;
+            /** Format: date */
+            fecha: string | null;
+            /** Format: int32 */
+            idCausal: number | null;
+            resolucion: components["schemas"]["Resolucion"];
+        };
+        NuevoIncumplimiento: {
+            descripcion: string;
+            /** Format: date */
+            fecha: string | null;
+        };
         NuevoInforme: {
             /** Format: date */
             desde: string;
             resumen: string;
+        };
+        NuevoInformeFinal: {
+            comentario: string | null;
+            favorable: boolean | null;
         };
         OpcionesDeActividad: {
             formatos: string[];
@@ -499,6 +758,15 @@ export interface components {
             /** Format: double */
             maximoMb: number;
             tipos: components["schemas"]["TipoDeActividad"][];
+        };
+        PaginaCertificadoDeAyudantia: {
+            contenido: components["schemas"]["CertificadoDeAyudantia"][];
+            /** Format: int32 */
+            pagina: number;
+            /** Format: int32 */
+            tamano: number;
+            /** Format: int64 */
+            total: number;
         };
         PaginaGanadorPorDesignar: {
             contenido: components["schemas"]["GanadorPorDesignar"][];
@@ -582,6 +850,19 @@ export interface components {
             /** Format: date */
             periodoHasta: string;
             puntaje: number;
+            reemplazaA: string | null;
+        };
+        Reemplazos: {
+            asignatura: string;
+            candidatos: components["schemas"]["CandidatoDeReemplazo"][];
+            convocatoria: string;
+            estudiante: string;
+        };
+        Resolucion: {
+            /** Format: date */
+            fecha: string;
+            numero: string;
+            organo: string;
         };
         ResumenActividad: {
             asignatura: string;
@@ -608,6 +889,7 @@ export interface components {
             /** Format: int32 */
             actividadesPorRevisar: number;
             asignatura: string;
+            carrera: string;
             docente: string;
             estado: components["schemas"]["EstadoAyudantia"];
             estudiante: string;
@@ -682,11 +964,27 @@ export interface components {
             lugar: string | null;
             registrada: boolean;
         };
+        /** @enum {string} */
+        SituacionDeCertificado: "POR_AUTORIZAR" | "AUTORIZADO" | "EMITIDO";
+        Terminacion: {
+            causal: string;
+            detalle: string | null;
+            /** Format: date */
+            fecha: string;
+            /** Format: date-time */
+            registradaEn: string;
+            registradaPor: string;
+            resolucion: string | null;
+            respaldo: string | null;
+            tipo: components["schemas"]["TipoDeCausal"];
+        };
         TipoDeActividad: {
             /** Format: int32 */
             id: number;
             nombre: string;
         };
+        /** @enum {string} */
+        TipoDeCausal: "PERDIDA" | "FINALIZACION";
     };
     responses: never;
     parameters: never;
@@ -884,6 +1182,52 @@ export interface operations {
                 content: {
                     "application/octet-stream": string;
                 };
+            };
+        };
+    };
+    certificados: {
+        parameters: {
+            query?: {
+                situacion?: components["schemas"]["SituacionDeCertificado"];
+                pagina?: number;
+                tamano?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaginaCertificadoDeAyudantia"];
+                };
+            };
+        };
+    };
+    autorizar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutorizacionDeCertificados"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -1104,6 +1448,72 @@ export interface operations {
             };
         };
     };
+    certificado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+        };
+    };
+    emitir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Cierre"];
+                };
+            };
+        };
+    };
+    obtener_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Cierre"];
+                };
+            };
+        };
+    };
     cambiarDocente: {
         parameters: {
             query?: never;
@@ -1126,6 +1536,58 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Ayudantia"];
+                };
+            };
+        };
+    };
+    incumplio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NuevoIncumplimiento"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Cierre"];
+                };
+            };
+        };
+    };
+    informar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NuevoInformeFinal"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Cierre"];
                 };
             };
         };
@@ -1225,6 +1687,103 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SemanaPlanificada"];
+                };
+            };
+        };
+    };
+    reemplazos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Reemplazos"];
+                };
+            };
+        };
+    };
+    propuestaDeReemplazo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                idPostulacion: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PropuestaDeDesignacion"];
+                };
+            };
+        };
+    };
+    terminar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    archivo?: string;
+                    datos: components["schemas"]["NuevaTerminacion"];
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Cierre"];
+                };
+            };
+        };
+    };
+    respaldo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
                 };
             };
         };
