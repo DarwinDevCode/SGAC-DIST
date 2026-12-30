@@ -1,0 +1,598 @@
+{
+  "components" : {
+    "schemas" : {
+      "Ayudantia" : {
+        "properties" : {
+          "asignatura" : {
+            "type" : "string"
+          },
+          "cambio" : {
+            "$ref" : "#/components/schemas/CambioDeDocentePosible",
+            "type" : "null"
+          },
+          "carrera" : {
+            "type" : "string"
+          },
+          "convocatoria" : {
+            "type" : "string"
+          },
+          "correo" : {
+            "type" : "string"
+          },
+          "designadaEn" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "designadaPor" : {
+            "type" : "string"
+          },
+          "docente" : {
+            "type" : "string"
+          },
+          "docentes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DocenteDeAyudantia"
+            },
+            "type" : "array"
+          },
+          "estado" : {
+            "$ref" : "#/components/schemas/EstadoAyudantia"
+          },
+          "estudiante" : {
+            "type" : "string"
+          },
+          "fechaInicio" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "horasSemanales" : {
+            "type" : "number"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "modalidad" : {
+            "type" : "string"
+          },
+          "periodo" : {
+            "type" : "string"
+          },
+          "periodoHasta" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "resultadoCorregido" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "asignatura", "cambio", "carrera", "convocatoria", "correo", "designadaEn", "designadaPor", "docente", "docentes", "estado", "estudiante", "fechaInicio", "horasSemanales", "id", "modalidad", "periodo", "periodoHasta", "resultadoCorregido" ],
+        "type" : "object"
+      },
+      "CambioDeDocente" : {
+        "properties" : {
+          "desde" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "idDocente" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "motivo" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "desde", "idDocente", "motivo" ],
+        "type" : "object"
+      },
+      "CambioDeDocentePosible" : {
+        "properties" : {
+          "desde" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "docentes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PersonaDeAyudantia"
+            },
+            "type" : "array"
+          },
+          "hasta" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "desde", "docentes", "hasta" ],
+        "type" : "object"
+      },
+      "Designacion" : {
+        "properties" : {
+          "fechaInicio" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "horasSemanales" : {
+            "type" : "number"
+          },
+          "idDocente" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "idModalidad" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "idPostulacion" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "fechaInicio", "horasSemanales", "idDocente", "idModalidad", "idPostulacion" ],
+        "type" : "object"
+      },
+      "DocenteDeAyudantia" : {
+        "properties" : {
+          "desde" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "hasta" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "idDocente" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "motivo" : {
+            "type" : [ "string", "null" ]
+          },
+          "nombre" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "desde", "hasta", "idDocente", "motivo", "nombre" ],
+        "type" : "object"
+      },
+      "EstadoAyudantia" : {
+        "enum" : [ "ACTIVA", "FINALIZADA", "FINALIZADA_ANTICIPADA", "TERMINADA_PERDIDA" ],
+        "type" : "string"
+      },
+      "GanadorPorDesignar" : {
+        "properties" : {
+          "asignatura" : {
+            "type" : "string"
+          },
+          "convocatoria" : {
+            "type" : "string"
+          },
+          "estudiante" : {
+            "type" : "string"
+          },
+          "idPostulacion" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "puntaje" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "asignatura", "convocatoria", "estudiante", "idPostulacion", "puntaje" ],
+        "type" : "object"
+      },
+      "ModalidadDeAyudantia" : {
+        "properties" : {
+          "horasMax" : {
+            "type" : "number"
+          },
+          "horasMin" : {
+            "type" : "number"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "nombre" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "horasMax", "horasMin", "id", "nombre" ],
+        "type" : "object"
+      },
+      "PaginaGanadorPorDesignar" : {
+        "properties" : {
+          "contenido" : {
+            "items" : {
+              "$ref" : "#/components/schemas/GanadorPorDesignar"
+            },
+            "type" : "array"
+          },
+          "pagina" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "tamano" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "contenido", "pagina", "tamano", "total" ],
+        "type" : "object"
+      },
+      "PaginaResumenAyudantia" : {
+        "properties" : {
+          "contenido" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ResumenAyudantia"
+            },
+            "type" : "array"
+          },
+          "pagina" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "tamano" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "contenido", "pagina", "tamano", "total" ],
+        "type" : "object"
+      },
+      "PersonaDeAyudantia" : {
+        "properties" : {
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "nombre" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "nombre" ],
+        "type" : "object"
+      },
+      "PropuestaDeDesignacion" : {
+        "properties" : {
+          "asignatura" : {
+            "type" : "string"
+          },
+          "convocatoria" : {
+            "type" : "string"
+          },
+          "docentes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PersonaDeAyudantia"
+            },
+            "type" : "array"
+          },
+          "estudiante" : {
+            "type" : "string"
+          },
+          "fechaInicio" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "horasSemanales" : {
+            "type" : "number"
+          },
+          "idDocente" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "idModalidad" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "idPostulacion" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "impedimento" : {
+            "type" : [ "string", "null" ]
+          },
+          "modalidades" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ModalidadDeAyudantia"
+            },
+            "type" : "array"
+          },
+          "periodo" : {
+            "type" : "string"
+          },
+          "periodoDesde" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "periodoHasta" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "puntaje" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "asignatura", "convocatoria", "docentes", "estudiante", "fechaInicio", "horasSemanales", "idDocente", "idModalidad", "idPostulacion", "impedimento", "modalidades", "periodo", "periodoDesde", "periodoHasta", "puntaje" ],
+        "type" : "object"
+      },
+      "ResumenAyudantia" : {
+        "properties" : {
+          "asignatura" : {
+            "type" : "string"
+          },
+          "docente" : {
+            "type" : "string"
+          },
+          "estado" : {
+            "$ref" : "#/components/schemas/EstadoAyudantia"
+          },
+          "estudiante" : {
+            "type" : "string"
+          },
+          "horasSemanales" : {
+            "type" : "number"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "periodo" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "asignatura", "docente", "estado", "estudiante", "horasSemanales", "id", "periodo" ],
+        "type" : "object"
+      }
+    },
+    "securitySchemes" : {
+      "token" : {
+        "bearerFormat" : "JWT",
+        "scheme" : "bearer",
+        "type" : "http"
+      }
+    }
+  },
+  "info" : {
+    "title" : "SGAC · ayudantias",
+    "version" : "v1"
+  },
+  "openapi" : "3.1.0",
+  "paths" : {
+    "/api/v1/ayudantias" : {
+      "get" : {
+        "operationId" : "listar",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "idPeriodo",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "estado",
+          "required" : false,
+          "schema" : {
+            "$ref" : "#/components/schemas/EstadoAyudantia"
+          }
+        }, {
+          "in" : "query",
+          "name" : "buscar",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "pagina",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "tamano",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaginaResumenAyudantia"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Ayudantías" ]
+      },
+      "post" : {
+        "operationId" : "designar",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Designacion"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Ayudantia"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "Ayudantías" ]
+      }
+    },
+    "/api/v1/ayudantias/por-designar" : {
+      "get" : {
+        "operationId" : "porDesignar",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "buscar",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "pagina",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "tamano",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaginaGanadorPorDesignar"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Ayudantías" ]
+      }
+    },
+    "/api/v1/ayudantias/por-designar/{idPostulacion}" : {
+      "get" : {
+        "operationId" : "propuesta",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "idPostulacion",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PropuestaDeDesignacion"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Ayudantías" ]
+      }
+    },
+    "/api/v1/ayudantias/{id}" : {
+      "get" : {
+        "operationId" : "obtener",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Ayudantia"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Ayudantías" ]
+      }
+    },
+    "/api/v1/ayudantias/{id}/docentes" : {
+      "post" : {
+        "operationId" : "cambiarDocente",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CambioDeDocente"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Ayudantia"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Ayudantías" ]
+      }
+    }
+  },
+  "security" : [ {
+    "token" : [ ]
+  } ],
+  "servers" : [ {
+    "description" : "Generated server url",
+    "url" : "http://localhost"
+  } ]
+}

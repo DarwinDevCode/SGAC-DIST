@@ -35,6 +35,9 @@ sgac:
       concurso:
         url: ${SGAC_CONCURSO_URL:http://concurso:8080}
         rutas: [convocatorias, postulaciones, revision, seleccion]
+      ayudantias:
+        url: ${SGAC_AYUDANTIAS_URL:http://ayudantias:8080}
+        rutas: [ayudantias]
       avisos:
         url: ${SGAC_AVISOS_URL:http://avisos:8080}
         rutas: [avisos]

@@ -104,3 +104,29 @@ DELETE FROM soporte.archivo WHERE id_archivo IN (SELECT id_archivo_bases FROM a)
   if ($claves.Count) { docker compose exec -T -w /archivos concurso rm -f @claves }
   $creadas.Clear()
 }
+
+# --- Concurso. Solo en un ambiente aparte: mueve fechas y estados que el sistema no deja cambiar ---
+
+function Set-Comision([int]$Convocatoria) {
+  $c = (Invoke-Api GET "/api/v1/convocatorias/$Convocatoria/comision").Cuerpo
+  $quienes = 'Murillo', 'Paredes', 'Salazar'
+  $i = 0
+  $integrantes = @($c.cargos | ForEach-Object { $q = $quienes[$i++]; @{ idCargo = $_.id; idUsuario = @($c.candidatos | Where-Object { $_.nombre -match $q })[0].id } })
+  Invoke-Api PUT "/api/v1/convocatorias/$Convocatoria/comision" @{ resolucion = @{ organo = 'Consejo Directivo'; numero = "PRUEBA-$Convocatoria"; fecha = (Get-Date).ToString('yyyy-MM-dd') }; integrantes = $integrantes }
+}
+# El calendario real toma semanas: la prueba mueve las fechas y admite las postulaciones directamente en su propia base
+function Set-Forzado([string]$Sql) { $null = Get-Dato concurso "SET session_replication_role = replica; $Sql" }
+function Stop-Inscripcion([int]$Convocatoria) { Set-Forzado "UPDATE seleccion.convocatoria SET inscripcion_desde = current_date - 10, inscripcion_hasta = current_date - 1, oposicion_prevista = current_date WHERE id_convocatoria = $Convocatoria" }
+function Get-Rubro([string]$Modo, [string]$Literal) { [int](Get-Dato concurso "SELECT id_rubro FROM normativa.rubro JOIN normativa.componente_evaluacion USING (id_componente) WHERE modo_calificacion = '$Modo' AND literal = '$Literal'") }
+function Get-Componente([string]$Modo) { [int](Get-Dato concurso "SELECT id_componente FROM normativa.componente_evaluacion WHERE modo_calificacion = '$Modo'") }
+function New-Rubro([int]$Id, $Valor) { @{ idRubro = $Id; datos = @(@{ valor = $Valor }) } }
+# Envía lo mismo dos veces a la vez, con dos personas, y devuelve los dos estados
+function Send-ALaVez([string]$Metodo, [string]$Ruta, [string[]]$Personas, $Cuerpo) {
+  [IO.File]::WriteAllText("$temporal\igual.json", (ConvertTo-Json -InputObject $Cuerpo -Depth 6), (New-Object Text.UTF8Encoding($false)))
+  $p = @()
+  foreach ($quien in $Personas) {
+    if ($p.Count) { $p += '--next' }
+    $p += @('-k', '-s', '-m', '20', '-X', $Metodo, '-H', "Authorization: Bearer $quien", '-H', 'Content-Type: application/json', '--data-binary', "@$temporal\igual.json", '-w', '%{http_code}\n', '-o', "$temporal\r$($p.Count).json", "$base$Ruta")
+  }
+  (@(& curl.exe -Z --parallel-immediate @p) | Sort-Object) -join ' '
+}

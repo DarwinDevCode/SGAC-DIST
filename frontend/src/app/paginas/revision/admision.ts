@@ -137,6 +137,7 @@ const OPCIONES: { valor: ResultadoDeRequisito | null; texto: string }[] = [{ val
     .observacion, .error-campo { flex: 1 1 100%; padding-left: 24px; font-size: var(--t-dato); }
     .pie { padding: 14px var(--hoja); border-top: var(--borde); align-items: flex-start; }
     .efectos { border-block: var(--borde); }
+    form .opciones { align-self: flex-start; }
     .falta { list-style: none; margin: 6px 0 0; padding: 0; font-size: var(--t-dato); }
     .falta li { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
     .falta app-icono { color: var(--neutro-500); }

@@ -1,5 +1,6 @@
 import type { components } from './acceso';
 import type { components as avisos } from './avisos.esquema';
+import type { components as ayudantias } from './ayudantias.esquema';
 import type { components as concurso } from './concurso';
 
 type Esquemas = components['schemas'];
@@ -84,3 +85,15 @@ export type EstadoPostulacion = Concurso['EstadoPostulacion'];
 export type PaginaPostulaciones = Concurso['PaginaResumenPostulacion'];
 export type Postulacion = Omit<ConNulos<Concurso['Postulacion'], 'citacion' | 'resultado'>, 'documentos'> & { documentos: DocumentoPresentado[] };
 export type ResumenConvocatoria = Concurso['ResumenConvocatoria'];
+
+type Ayudantias = ayudantias['schemas'];
+export type Ayudantia = ConNulos<Ayudantias['Ayudantia'], 'cambio'>;
+export type CambioDeDocente = ConNulos<Ayudantias['CambioDeDocente'], 'idDocente' | 'desde'>;
+export type CambioDeDocentePosible = Ayudantias['CambioDeDocentePosible'];
+/** Mientras se llena puede faltar un dato: la API responde cuál. */
+export type Designacion = ConNulos<Ayudantias['Designacion'], 'idModalidad' | 'horasSemanales' | 'idDocente' | 'fechaInicio'>;
+export type EstadoAyudantia = Ayudantias['EstadoAyudantia'];
+export type PaginaAyudantias = Ayudantias['PaginaResumenAyudantia'];
+export type PaginaPorDesignar = Ayudantias['PaginaGanadorPorDesignar'];
+export type PropuestaDeDesignacion = Ayudantias['PropuestaDeDesignacion'];
+export type ResumenAyudantia = Ayudantias['ResumenAyudantia'];

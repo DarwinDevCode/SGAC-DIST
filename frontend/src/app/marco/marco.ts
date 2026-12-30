@@ -1,5 +1,6 @@
-import { Component, DestroyRef, ElementRef, HostListener, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, HostListener, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { ApiAyudantias } from '../api/ayudantias';
 import { Catalogos } from '../api/catalogos';
 import type { CodigoRol } from '../sesion/roles';
 import { Sesion } from '../sesion/sesion';
@@ -7,7 +8,7 @@ import { Icono } from '../ui/icono';
 import { MarcaSgac } from '../ui/marca-sgac';
 import { Campana } from './campana';
 import { MenuUsuario } from './menu-usuario';
-import { MENUS } from './menus';
+import { DE_AYUDANTE, MENUS } from './menus';
 
 const PREFERENCIA = 'sgac:panel-contraido';
 
@@ -111,6 +112,7 @@ const PREFERENCIA = 'sgac:panel-contraido';
 export class Marco {
   private readonly sesion = inject(Sesion);
   private readonly catalogos = inject(Catalogos);
+  private readonly ayudantias = inject(ApiAyudantias);
   private readonly principal = viewChild.required<ElementRef<HTMLElement>>('principal');
   private readonly boton = viewChild.required<ElementRef<HTMLElement>>('boton');
   private readonly menu = viewChild.required<ElementRef<HTMLElement>>('menu');
@@ -120,13 +122,24 @@ export class Marco {
   protected readonly movil = signal(this.esMovil.matches);
   protected readonly abierto = signal(false);
   protected readonly contraido = signal(this.preferencia() ?? this.esEstrecho.matches);
-  protected readonly grupos = computed(() => MENUS[this.sesion.rol()?.rol as CodigoRol] ?? []);
+  /** No cambia al renovar la sesión. */
+  private readonly rol = computed(() => this.sesion.rol()?.rol);
+  protected readonly grupos = computed(() => {
+    const rol = this.rol() as CodigoRol;
+    const grupos = MENUS[rol] ?? [];
+    return rol === 'ESTUDIANTE' && this.ayudantias.propias().length ? [...grupos.slice(0, -1), DE_AYUDANTE, ...grupos.slice(-1)] : grupos;
+  });
   protected readonly inicio = this.sesion.inicio;
   protected readonly periodo = computed(() => this.catalogos.vigente()?.nombre);
 
   constructor() {
     // El período es un dato de apoyo: si no se puede consultar, la cabecera se muestra sin él
     this.catalogos.periodos().subscribe({ error: () => undefined });
+    effect(() => {
+      const estudiante = this.rol() === 'ESTUDIANTE';
+      this.ayudantias.propias.set([]);
+      if (estudiante) untracked(() => this.ayudantias.cargarPropias());
+    });
     const alMovil = () => { this.movil.set(this.esMovil.matches); this.abierto.set(false); };
     const alEstrecho = () => { if (this.preferencia() === null) this.contraido.set(this.esEstrecho.matches); };
     this.esMovil.addEventListener('change', alMovil);

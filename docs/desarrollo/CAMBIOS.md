@@ -53,6 +53,11 @@ Los documentos de las fases A y B quedaron congelados el 28/12/2026. Cuando una 
 | 29/12/2026 | La inscripción no se prorroga cuando el concurso de alguna asignatura ya terminó ni cuando ya hay alguien citado | Se admitirían postulantes a una convocatoria que ya tiene ganadores, o se alteraría el orden de las citaciones (RF-023) | DIS-01 CU-14 |
 | 29/12/2026 | El nuevo cierre de la inscripción deja al menos los días de la citación antes de la oposición prevista (7 en la versión vigente) | La citación se hace al cerrar la inscripción y con esa anticipación (RF-023) | DIS-01 CU-14 |
 | 29/12/2026 | El historial del estudiante muestra el resultado con la fecha en que se publicó. Lo que la comisión cambió antes queda solo en la auditoría | RF-026: el resultado se conoce al publicarse | DIS-01 CU-29 |
+| 29/12/2026 | El período de la ayudantía es el de la convocatoria: se muestra, no se elige. La fecha de inicio está dentro de ese período y se propone la de hoy | RF-027 pide el período; elegir otro contradiría lo que se convocó | DIS-01 CU-31 |
+| 29/12/2026 | El docente responsable se elige entre los docentes activos de la Facultad y se propone el de la asignatura. Solo se ofrecen las modalidades cuyos requisitos se verificaron | La ERS no limita quién puede serlo; RN-03 exige requisitos distintos para la práctica laboral | DIS-01 CU-31 |
+| 29/12/2026 | El nuevo docente empieza después de la fecha en que empezó el actual, incluso en una fecha futura. El motivo del cambio lo ve solo el coordinador | El modelo de datos no admite dos responsables el mismo día; el motivo puede ser personal | DIS-01 CU-33 |
+| 29/12/2026 | La designación no genera un aviso | RF-018 y RF-026 no lo piden (OM-7); el estudiante la ve en «Mis ayudantías» | DIS-01 CU-31 |
+| 29/12/2026 | Si el resultado se corrige después de designar, la ayudantía no se termina sola: se indica al coordinador. El nuevo ganador puede designarse cuando haya un cupo libre. Pendiente de confirmar con el tutor | La ERS no dice qué pasa en ese caso y terminarla quitaría horas ya cumplidas | DIS-01 CU-30 y CU-31 |
 
 ## Piezas distribuidas: qué necesita el SGAC en producción
 
@@ -81,5 +86,6 @@ No detienen el desarrollo. Mientras no haya respuesta, se aplica lo indicado.
 | ¿Qué formato debe tener el acta de calificación? | Se usa un formato propio |
 | ¿Quién corrige las notas de oposición de un integrante de la comisión que fue reemplazado? | Quien ocupa ahora su cargo, con motivo |
 | Si la comisión ya cerró una asignatura, ¿se puede admitir a alguien que no había sido admitido? No tiene méritos ni oposición calificados | No se puede. Sí se puede corregir su verificación |
+| Si después de designar a un ayudante se corrige el resultado y deja de ser ganador, ¿qué pasa con su ayudantía? | Sigue activa y se le indica al coordinador |
 | ¿Se aprueban los colores del sitio web de la UTEQ y Open Sans para la interfaz? | Se usan |
 | ¿Cuáles son el número, la fecha y la vigencia de la resolución que aprueba el reglamento? Sin ellos no puede activarse (RN-26) ni publicarse una convocatoria | Queda en borrador. Con datos ficticios se activa con una resolución de demostración |

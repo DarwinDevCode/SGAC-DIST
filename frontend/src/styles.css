@@ -334,7 +334,7 @@ dl.datos.apilado dt { font-size: var(--t-nota); }
 dl.datos.apilado dd { margin-bottom: 10px; }
 dl.datos.apilado dd:last-child { margin-bottom: 0; }
 /* Etiqueta a la izquierda y valor a la derecha, para columnas estrechas */
-dl.datos.renglones { grid-template-columns: minmax(0, 1fr) auto; gap: 0; }
+dl.datos.renglones { grid-template-columns: fit-content(60%) minmax(min-content, 1fr); gap: 0; }
 dl.datos.renglones > * { padding: 8px 0; border-top: 1px solid var(--neutro-100); }
 dl.datos.renglones > :nth-child(-n+2) { border-top: none; padding-top: 0; }
 dl.datos.renglones dt { padding-right: 16px; }

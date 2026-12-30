@@ -7,7 +7,7 @@
     "start": "ng serve",
     "build": "ng build",
     "test": "ng test --watch=false",
-    "tipos": "openapi-typescript ../contratos/acceso.openapi.json -o src/app/api/acceso.ts && openapi-typescript ../contratos/concurso.openapi.json -o src/app/api/concurso.ts && openapi-typescript ../contratos/avisos.openapi.json -o src/app/api/avisos.esquema.ts"
+    "tipos": "openapi-typescript ../contratos/acceso.openapi.json -o src/app/api/acceso.ts && openapi-typescript ../contratos/concurso.openapi.json -o src/app/api/concurso.ts && openapi-typescript ../contratos/avisos.openapi.json -o src/app/api/avisos.esquema.ts && openapi-typescript ../contratos/ayudantias.openapi.json -o src/app/api/ayudantias.esquema.ts"
   },
   "dependencies": {
     "@angular/common": "21.2.28",

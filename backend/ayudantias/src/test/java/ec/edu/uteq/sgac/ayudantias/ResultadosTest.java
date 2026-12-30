@@ -37,7 +37,7 @@ class ResultadosTest {
     esperar(100, 95);
     assertThat(jdbc.sql("SELECT string_agg(postulacion.estado || ' ' || puntaje_total || ' ' || posicion, ', ' ORDER BY id_postulacion) FROM seleccion.postulacion JOIN seleccion.resultado USING (id_postulacion) JOIN seleccion.oferta USING (id_oferta) WHERE id_convocatoria = 100")
         .query(String.class).single()).isEqualTo("GANADORA 33.60 1, NO_GANADORA 28.50 2, DESIERTA 19.25 1");
-    assertThat(jdbc.sql("SELECT puntaje_minimo::text || ' ' || max_ayudantias || ' ' || horas_max FROM normativa.version_normativa JOIN normativa.modalidad USING (id_version)").query(String.class).single()).isEqualTo("25.00 1 10.5");
+    assertThat(jdbc.sql("SELECT puntaje_minimo::text || ' ' || max_ayudantias || ' ' || horas_max FROM normativa.version_normativa JOIN normativa.modalidad USING (id_version) JOIN seleccion.convocatoria USING (id_version) WHERE id_convocatoria = 100").query(String.class).single()).isEqualTo("25.00 1 10.5");
 
     publicar(Topologia.RESULTADOS_PUBLICADOS, resultados(100, 90));
     publicar(Topologia.RESULTADOS_PUBLICADOS, e);

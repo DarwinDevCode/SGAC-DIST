@@ -111,6 +111,7 @@ pruebas\distribuidas\incremento-2.ps1
 pruebas\distribuidas\incremento-3.ps1
 pruebas\distribuidas\incremento-4.ps1
 pruebas\distribuidas\incremento-5.ps1
+pruebas\distribuidas\incremento-6.ps1       # en un ambiente aparte: designaciones a la vez y con Concurso detenido
 pruebas\distribuidas\respaldo.ps1            # en un ambiente aparte: copia, borra y restaura
 pruebas\distribuidas\replica.ps1             # en un ambiente aparte: detiene la base del concurso y promueve la réplica
 ```

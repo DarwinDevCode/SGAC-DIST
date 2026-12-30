@@ -8,6 +8,9 @@ const i = (texto: string, ruta: string, icono: string): ItemMenu => ({ texto, ru
 const SELECCION = i('Selección', '/seleccion', 'clipboard-check');
 const MI_CUENTA: GrupoMenu = { items: [i('Mi cuenta', '/inicio', 'circle-user')] };
 
+/** Para el estudiante que ya fue designado (RF-027). */
+export const DE_AYUDANTE: GrupoMenu = { titulo: 'Ayudante de cátedra', items: [i('Mis ayudantías', '/estudiante/ayudantias', 'graduation-cap')] };
+
 /** Navegación por rol. Cada incremento agrega aquí los módulos que ya funcionan. */
 export const MENUS: Record<CodigoRol, GrupoMenu[]> = {
   ADMINISTRADOR: [
@@ -16,7 +19,7 @@ export const MENUS: Record<CodigoRol, GrupoMenu[]> = {
     MI_CUENTA,
   ],
   GESTOR_NORMATIVO: [MI_CUENTA],
-  COORDINADOR: [{ items: [i('Convocatorias', '/coordinador/convocatorias', 'megaphone'), i('Postulaciones', '/coordinador/postulaciones', 'file-text'), SELECCION] }, MI_CUENTA],
+  COORDINADOR: [{ items: [i('Convocatorias', '/coordinador/convocatorias', 'megaphone'), i('Postulaciones', '/coordinador/postulaciones', 'file-text'), SELECCION, i('Ayudantías', '/coordinador/ayudantias', 'graduation-cap')] }, MI_CUENTA],
   DECANO: [{ items: [SELECCION] }, MI_CUENTA],
   DOCENTE: [{ items: [i('Postulaciones', '/docente/postulaciones', 'file-text'), SELECCION] }, MI_CUENTA],
   ESTUDIANTE: [{ items: [i('Convocatorias', '/estudiante/convocatorias', 'megaphone'), i('Mis postulaciones', '/estudiante/postulaciones', 'file-text')] }, MI_CUENTA],
