@@ -1,0 +1,18 @@
+{
+  "idEvento": "e2947ab1-60d3-4c1f-b7a8-953c0f6d18e4",
+  "tipo": "ayudantia.terminada",
+  "version": 1,
+  "fechaHora": "2027-01-22T11:30:55-05:00",
+  "productor": "ayudantias",
+  "secuencia": 47,
+  "datos": {
+    "idAyudantia": 4,
+    "idPostulacion": 90,
+    "estado": "TERMINADA_PERDIDA",
+    "idCausal": 2,
+    "causal": "Incumplimiento reiterado de las actividades",
+    "fecha": "2027-01-21",
+    "asignatura": "Estructuras de Datos",
+    "destinatarios": [7]
+  }
+}

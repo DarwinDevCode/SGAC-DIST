@@ -3,16 +3,19 @@ package ec.edu.uteq.sgac.concurso;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ec.edu.uteq.sgac.comun.eventos.Topologia;
+import ec.edu.uteq.sgac.comun.pruebas.Contratos;
 import ec.edu.uteq.sgac.comun.pruebas.LlavesDePrueba;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.node.ObjectNode;
 
 /** CU-16 y CU-17: postular y consultar el estado (RF-011 a RF-013, RF-017). */
 class PostulacionesTest extends PruebaDePostulaciones {
@@ -81,9 +84,13 @@ class PostulacionesTest extends PruebaDePostulaciones {
     int anterior = postular(token, datos(), documentos()).cuerpo().get("id").asInt();
     forzar("UPDATE seleccion.postulacion SET estado = 'GANADORA' WHERE id_postulacion = " + anterior);
     int ayudantia = numero();
-    PROPIETARIO.sql("INSERT INTO ayudantia.ayudantia VALUES (:id, :postulacion, 'TERMINADA_PERDIDA', 1)").param("id", ayudantia).param("postulacion", anterior).update();
-    PROPIETARIO.sql("INSERT INTO ayudantia.terminacion VALUES (:id, (SELECT min(id_causal) FROM normativa.causal_terminacion WHERE tipo = 'PERDIDA'), :fecha, 1)")
-        .param("id", ayudantia).param("fecha", HOY).update();
+    int causal = PROPIETARIO.sql("SELECT min(id_causal) FROM normativa.causal_terminacion WHERE tipo = 'PERDIDA'").query(Integer.class).single();
+    ObjectNode perdida = (ObjectNode) json.readTree(Contratos.leer("eventos/ayudantia.terminada.v1.json")).get("datos");
+    perdida.put("idAyudantia", ayudantia).put("idPostulacion", anterior).put("idCausal", causal).put("fecha", HOY.toString());
+    enviarEvento(UUID.randomUUID(), Topologia.AYUDANTIA_TERMINADA, 5, perdida);
+    // Uno más antiguo que llega tarde no cambia lo registrado
+    enviarEvento(UUID.randomUUID(), Topologia.AYUDANTIA_TERMINADA, 4, perdida.deepCopy().put("estado", "FINALIZADA_ANTICIPADA"));
+    testigo();
     int periodo = periodo();
     int asignatura = asignatura(carrera);
     responsable(asignatura, periodo, docente());

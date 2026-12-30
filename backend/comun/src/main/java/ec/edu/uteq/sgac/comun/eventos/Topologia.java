@@ -43,14 +43,23 @@ public final class Topologia {
   /** El docente aprobó u observó un informe de labores (RF-033). */
   public static final String INFORME_REVISADO = "informe.revisado";
 
+  /** Cambió una plantilla de documento, que se administra en Concurso (RNF-027). */
+  public static final String PLANTILLA_ACTUALIZADA = "plantilla.actualizada";
+
+  /** El docente registró un incumplimiento de su ayudante (RF-034). */
+  public static final String INCUMPLIMIENTO_REGISTRADO = "incumplimiento.registrado";
+
+  /** Una ayudantía terminó antes de tiempo. Si fue por pérdida, el estudiante no puede volver a postular (RN-05). */
+  public static final String AYUDANTIA_TERMINADA = "ayudantia.terminada";
+
   public static final String ACTA_PEDIDA = "acta.pedida";
 
   /** Cola de cada consumidor y tipos de evento que recibe. */
   private static final Map<String, List<String>> SUSCRIPCIONES = Map.of(
       COLA_AVISOS, List.of(CUENTA_ACTUALIZADA, OFERTA_CARRERA_ANTERIOR, DOCUMENTO_OBSERVADO, POSTULACION_ESTADO_CAMBIADO, OPOSICION_CITADA, CONVOCATORIA_MODIFICADA,
-          RESULTADOS_PUBLICADOS, RESULTADOS_CORREGIDOS, INFORME_REVISADO, ALERTA_OPERACION),
-      COLA_CONCURSO, List.of(CUENTA_ACTUALIZADA, CATALOGO_ACTUALIZADO),
-      COLA_AYUDANTIAS, List.of(CUENTA_ACTUALIZADA, CATALOGO_ACTUALIZADO, RESULTADOS_PUBLICADOS, RESULTADOS_CORREGIDOS),
+          RESULTADOS_PUBLICADOS, RESULTADOS_CORREGIDOS, INFORME_REVISADO, INCUMPLIMIENTO_REGISTRADO, AYUDANTIA_TERMINADA, ALERTA_OPERACION),
+      COLA_CONCURSO, List.of(CUENTA_ACTUALIZADA, CATALOGO_ACTUALIZADO, AYUDANTIA_TERMINADA),
+      COLA_AYUDANTIAS, List.of(CUENTA_ACTUALIZADA, CATALOGO_ACTUALIZADO, RESULTADOS_PUBLICADOS, RESULTADOS_CORREGIDOS, PLANTILLA_ACTUALIZADA),
       COLA_DOCUMENTOS, List.of(ACTA_PEDIDA));
 
   private Topologia() {}

@@ -1,4 +1,4 @@
-package ec.edu.uteq.sgac.concurso.resoluciones;
+package ec.edu.uteq.sgac.comun.resoluciones;
 
 import ec.edu.uteq.sgac.comun.errores.Errores;
 import io.swagger.v3.oas.annotations.media.Schema;
