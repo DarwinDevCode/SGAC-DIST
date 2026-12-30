@@ -41,14 +41,17 @@ Los documentos de las fases A y B quedaron congelados el 28/12/2026. Cuando una 
 | 29/12/2026 | El acta se pide sola al cerrar cada asignatura. Volver a generarla reemplaza a la anterior y muestra a los integrantes vigentes. El formato de la plantilla es propio y está pendiente de confirmar con la Facultad | RF-025. La cola se llama `sgac.concurso.documentos` | B1 §6, DIS-01 CU-28 |
 | 29/12/2026 | `openhtmltopdf` 1.5.8 en lugar de 1.4.1 | Es la versión que se comprobó con Java 21 | ADR-010 |
 | 29/12/2026 | Los resultados publicados no se deshacen. El aviso de resultados llega a quien terminó el concurso; quien no se presentó ya fue avisado. El estudiante ve su puntaje por componente | RF-026 y RNF-004: solo ve los suyos | DIS-01 CU-29 |
-| 29/12/2026 | La comprobación de los demás servicios está en Concurso y no en Avisos. Un mismo problema se alerta una vez cada 24 horas | Concurso tiene dos instancias: puede avisar aunque Avisos esté caído. Pendiente de aprobación del responsable | B1 §9 |
+| 29/12/2026 | La comprobación de los demás servicios está en Concurso y no en Avisos. Un mismo problema se alerta una vez cada 24 horas | Concurso tiene dos instancias: puede avisar aunque Avisos esté caído. Aprobada por el responsable del proyecto el 29/12/2026 | B1 §9 |
 | 29/12/2026 | Las copias de cuentas y catálogos pasan al módulo común | Concurso y Ayudantías necesitan las mismas. Avisos conserva la suya, más pequeña | B1_diseno_datos §4 |
 | 29/12/2026 | Los resultados viajan completos en un evento, con las condiciones de la versión normativa | Ayudantías puede designar aunque Concurso no responda (ADR-005) | B1_diseno_datos |
 | 29/12/2026 | Un evento espera mientras la base de quien lo recibe no admita cambios, en lugar de pasar a los descartes | Una base detenida unos minutos dejaba cambios por recuperar a mano | ADR-004 |
 | 29/12/2026 | Con la base del concurso caída se consulta en la réplica. Al promoverla, sus datos pasan al lugar de la base principal y los anteriores se conservan aparte | Las direcciones no cambian y la base anterior no puede volver a escribir: habría dos versiones de los datos | ADR-008, B1 §8 |
 | 29/12/2026 | Una calificación ya cerrada la corrige la comisión: los méritos cualquier integrante y la oposición solo quien la puso. Antes de confirmar se revisa el nuevo orden de mérito. Si los resultados ya se publicaron hace falta la resolución, y el aviso llega solo a quienes les cambió el puesto, el puntaje o el resultado | RF-061 y RN-27 | DIS-01 CU-30 |
-| 29/12/2026 | La corrección de una admisión ya cerrada y de las calificaciones de un integrante reemplazado no está incluida. Pendiente de confirmar quién las corrige | La ERS no lo define | DIS-01 CU-30 |
-| 29/12/2026 | La inscripción no se prorroga cuando el concurso de alguna asignatura ya terminó | Se admitirían postulantes a una convocatoria que ya tiene ganadores | DIS-01 CU-14 |
+| 29/12/2026 | La verificación de los requisitos y la admisión ya cerradas las corrige el coordinador, con motivo y, si los resultados se publicaron, con la resolución. Se conserva el valor anterior y se avisa al estudiante si cambia su estado. Quien deja de estar admitido sale del orden de mérito y los demás suben | RF-061 incluye «una verificación» y DIS-01 (OM-6) asigna CU-30 al coordinador y a la comisión. Reemplaza lo anotado antes, que decía que la ERS no lo definía | DIS-01 CU-30 |
+| 29/12/2026 | Una postulación con el concurso cerrado puede pasar a «No admitida» (migración V4: solo cambia los pasos permitidos entre estados, no las tablas) | Sin ese paso la corrección anterior no puede guardarse | BD-07 |
+| 29/12/2026 | Las notas de oposición de un integrante reemplazado las corrige quien ocupa ahora su cargo, con motivo. Se conserva quién las puso. Pendiente de confirmar con el tutor | Si no, nadie podría corregirlas | DIS-01 CU-30 |
+| 29/12/2026 | La inscripción no se prorroga cuando el concurso de alguna asignatura ya terminó ni cuando ya hay alguien citado | Se admitirían postulantes a una convocatoria que ya tiene ganadores, o se alteraría el orden de las citaciones (RF-023) | DIS-01 CU-14 |
+| 29/12/2026 | El nuevo cierre de la inscripción deja al menos los días de la citación antes de la oposición prevista (7 en la versión vigente) | La citación se hace al cerrar la inscripción y con esa anticipación (RF-023) | DIS-01 CU-14 |
 | 29/12/2026 | El historial del estudiante muestra el resultado con la fecha en que se publicó. Lo que la comisión cambió antes queda solo en la auditoría | RF-026: el resultado se conoce al publicarse | DIS-01 CU-29 |
 
 ## Piezas distribuidas: qué necesita el SGAC en producción
@@ -74,5 +77,9 @@ No detienen el desarrollo. Mientras no haya respuesta, se aplica lo indicado.
 |---|---|
 | ¿Debe comprobarse el correo de quien se registra? Haría falta un servicio de envío autorizado (S10) | No se comprueba |
 | ¿Dos períodos académicos pueden cruzarse en sus fechas? | No se permite |
+| ¿Quien tiene un promedio menor que 7,10 recibe 0 puntos en ese rubro de méritos? La tabla del reglamento empieza en 7,10 | Recibe 0 puntos |
+| ¿Qué formato debe tener el acta de calificación? | Se usa un formato propio |
+| ¿Quién corrige las notas de oposición de un integrante de la comisión que fue reemplazado? | Quien ocupa ahora su cargo, con motivo |
+| Si la comisión ya cerró una asignatura, ¿se puede admitir a alguien que no había sido admitido? No tiene méritos ni oposición calificados | No se puede. Sí se puede corregir su verificación |
 | ¿Se aprueban los colores del sitio web de la UTEQ y Open Sans para la interfaz? | Se usan |
 | ¿Cuáles son el número, la fecha y la vigencia de la resolución que aprueba el reglamento? Sin ellos no puede activarse (RN-26) ni publicarse una convocatoria | Queda en borrador. Con datos ficticios se activa con una resolución de demostración |

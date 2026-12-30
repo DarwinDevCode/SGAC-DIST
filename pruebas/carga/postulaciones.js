@@ -7,7 +7,7 @@ import exec from 'k6/execution';
 import { check, sleep } from 'k6';
 import { Counter, Rate, Trend } from 'k6/metrics';
 
-const API = 'https://web:8443/api/v1';
+const API = `${__ENV.URL || 'https://web:8443'}/api/v1`;
 const PERSONAS = 350;
 const DOCUMENTO = '%PDF-1.4\n' + 'x'.repeat(300 * 1024);
 const segundos = Number(__ENV.SEGUNDOS || 30);

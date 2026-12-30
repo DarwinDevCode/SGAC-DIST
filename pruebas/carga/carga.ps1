@@ -3,7 +3,9 @@
 # Conviene detener antes el sistema para que no compita por el procesador. Tarda cerca de cinco minutos.
 # Uso: pruebas\carga\carga.ps1
 #      pruebas\carga\carga.ps1 -Conservar    no elimina el ambiente, para investigar un resultado
-param([switch]$Conservar)
+#      pruebas\carga\carga.ps1 -Preparar     solo prepara el ambiente, para medir RNF-020 desde otro equipo con capacidad.ps1
+#      pruebas\carga\carga.ps1 -Eliminar     elimina el ambiente que se conservó
+param([switch]$Conservar, [switch]$Preparar, [switch]$Eliminar)
 $env:COMPOSE_PROJECT_NAME = 'sgac-carga'
 $env:COMPOSE_FILE = 'compose.yml;pruebas/carga/compose.carga.yml'
 $env:PUERTO_HTTPS = '8643'
@@ -37,7 +39,9 @@ function Get-Huerfanos {
   @(Compare-Object $enBase $enDisco)
 }
 
+if ($Preparar) { $Conservar = $true }
 try {
+  if ($Eliminar) { return }
   Write-Host 'Preparación del ambiente'
   Invoke-Compose up -d --wait
   $script:token = Get-Token 'marco.cedeno@uteq.edu.ec'
@@ -53,6 +57,14 @@ INSERT INTO academico.estudiante (id_estudiante) SELECT id_usuario FROM n
   Assert-Que 'Concurso recibe las 350 cuentas' (Wait-Hasta { [int](Get-Dato concurso 'SELECT count(*) FROM academico.estudiante') -ge 350 } 90)
   $script:token = Get-Token 'jorge.salazar@uteq.edu.ec'
   $primera = (New-Convocatoria).id
+  if ($Preparar) {
+    $instancias = @(docker compose ps -q concurso)
+    $null = docker update --cpus 1 @instancias
+    Write-Host "Ambiente listo, con $($instancias.Count) instancias de un procesador."
+    Write-Host "En el otro equipo: pruebas\carga\capacidad.ps1 -Url https://SERVIDOR:8643 -Convocatoria $primera"
+    Write-Host "Para dejar una sola instancia: docker stop $($instancias[0].Substring(0, 12))"
+    return
+  }
   $segunda = (New-Convocatoria 2 2).id
   $instancias = @(docker compose ps -q concurso)
 

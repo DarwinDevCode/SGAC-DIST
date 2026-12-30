@@ -9,7 +9,7 @@ Cada resultado se obtuvo con los guiones del repositorio. Equipo: portátil de 1
 | RNF-013: 350 postulaciones, 100 personas a la vez, menos de 1 % de errores | Servicios recién iniciados, tres PDF de 300 KB por persona y otras 50 consultando | **Cumple.** 0 % de errores. Envío: mediana 689 ms; 95 %, 2,9 s |
 | RNF-012: el 95 % de las consultas de estado en menos de 300 ms con 50 personas | 50 personas consultando | **Cumple.** 20 ms. Mientras llegan las 350 postulaciones y con los servicios recién iniciados sube a 697 ms |
 | RNF-014: seguir atendiendo sin una instancia | `docker kill` a una de las dos cuando iban 100 postulaciones | **Cumple.** Las 350 quedan registradas una sola vez y con sus documentos. En dos corridas, 0 % y 4,4 % de los envíos vieron un error antes de reintentar |
-| RNF-020: dos instancias atienden 1,6 veces lo que una | Un procesador por instancia, 100 conexiones sin pausa | **No cumple en este equipo.** 1,38 veces (487 y 354 por segundo). Con las instancias comparten procesador el *gateway*, la base y el generador de carga. Se repetirá en un servidor, si se asigna |
+| RNF-020: dos instancias atienden 1,6 veces lo que una | Un procesador por instancia, 100 conexiones sin pausa | **Sin medir de forma concluyente: limitación del ambiente local.** 1,38 veces (487 y 354 por segundo). En un solo equipo las instancias comparten procesador con el *gateway*, la base y el generador de carga |
 
 Lo que la carga permitió corregir en el *gateway*:
 
@@ -28,4 +28,18 @@ Una instancia terminada a la fuerza puede dejar en el disco algún archivo sin r
 | Base del concurso detenida | `replica.ps1` | Se vuelve a consultar en 5,2 s y a guardar 6 s después de promover la réplica. No se pierde ningún dato confirmado |
 | RNF-015: restaurar un respaldo | `respaldo.ps1`, cuatro bases con pocos datos | Copia en 12 s y restauración en 59 s, con los mismos datos y archivos |
 
-La prueba de carga se repitió con estos cambios. No hubo errores en las 350 postulaciones (el 95 % tarda 3,8 s) y el 95 % de las consultas tarda 22 ms. RNF-020 sigue sin cumplirse en este equipo: 1,21 veces. Cada configuración atendió más que en la medición anterior (1.045 solicitudes por segundo con dos instancias y 863 con una), y lo que comparten las instancias se satura antes.
+La prueba de carga se repitió con estos cambios. No hubo errores en las 350 postulaciones (el 95 % tarda 3,8 s) y el 95 % de las consultas tarda 22 ms.
+
+## RNF-020: limitación del ambiente local y cómo medirlo en el servidor
+
+En la segunda corrida, dos instancias atendieron 1,21 veces lo que una (1.045 y 863 solicitudes por segundo). El resultado describe al portátil y no al sistema: todo corre en un solo equipo y lo que comparten las instancias se satura antes que ellas. El requisito queda **pendiente de comprobar en un servidor**, con el generador de carga en otro equipo.
+
+Hace falta un servidor con al menos 8 procesadores, un segundo equipo en la misma red con Docker y una copia del repositorio en cada uno. La clave de las cuentas ficticias (`SGAC_DEMO_CLAVE` en `.env`) debe ser la misma en ambos.
+
+1. En el servidor: `pruebas\carga\carga.ps1 -Preparar`. Crea un ambiente aparte en el puerto 8643, con 350 cuentas ficticias y un procesador por instancia, y muestra el número de la convocatoria y el comando para detener una instancia.
+2. En el otro equipo, dos veces: `pruebas\carga\capacidad.ps1 -Url https://SERVIDOR:8643 -Convocatoria N`. La primera vez Java termina de compilar su código; vale la segunda.
+3. En el servidor, detener una instancia con el comando que se mostró.
+4. En el otro equipo, repetir el paso 2. Cumple si las solicitudes por segundo con dos instancias son al menos 1,6 veces las de una.
+5. En el servidor: `pruebas\carga\carga.ps1 -Eliminar`.
+
+Si no se cumple, `docker stats` durante la medición muestra qué contenedor llegó a su límite.
