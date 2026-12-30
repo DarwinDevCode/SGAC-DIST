@@ -15,17 +15,17 @@ import { textoDeRuta } from '../../ui/parametro';
 const ESTADOS: EstadoAyudantia[] = ['ACTIVA', 'FINALIZADA', 'FINALIZADA_ANTICIPADA', 'TERMINADA_PERDIDA'];
 const VACIO = { periodo: null, estado: null, buscar: null, pagina: null };
 
-/** Ayudantías de la carrera y ganadores que faltan por designar (CU-31). Los filtros van en la dirección, igual que en las postulaciones. */
+/** Ayudantías de la carrera, o de la facultad para el Decano, y ganadores que faltan por designar (CU-31). Los filtros van en la dirección, igual que en las postulaciones. */
 @Component({
   selector: 'app-ayudantias',
   imports: [FormsModule, RouterLink, DecimalPipe, Insignia, Espera, Paginacion],
   template: `
     <div class="encabezado-vista"><div><h1>Ayudantías</h1></div></div>
     <div class="hoja">
-      <div class="segmentos" role="group" aria-label="Ayudantías">
+      @if (coordina) { <div class="segmentos" role="group" aria-label="Ayudantías">
         <button type="button" [attr.aria-pressed]="!pendientes()" (click)="filtrar({ vista: null, periodo: null, estado: null })">Designadas</button>
         <button type="button" [attr.aria-pressed]="pendientes()" (click)="filtrar({ vista: 'por-designar', periodo: null, estado: null })">Por designar@if (faltan()) { ({{ faltan() }}) }</button>
-      </div>
+      </div> }
       <div class="filtros" role="group" aria-label="Filtros">
         <div class="campo busqueda"><label for="f-b">Estudiante</label><input id="f-b" type="search" [ngModel]="texto()" (ngModelChange)="escribir($event)" /></div>
         @if (!pendientes()) {
@@ -67,8 +67,8 @@ const VACIO = { periodo: null, estado: null, buscar: null, pagina: null };
               <tbody>
                 @for (a of d.contenido; track a.id) {
                   <tr class="clicable" (click)="abrir(a.id)">
-                    <td><a [routerLink]="['/coordinador/ayudantias', a.id]" (click)="$event.stopPropagation()">{{ a.estudiante }}</a></td>
-                    <td data-etiqueta="Asignatura"><div>{{ a.asignatura }}<span class="sub">{{ a.periodo }}</span></div></td>
+                    <td><a [routerLink]="[ruta, a.id]" (click)="$event.stopPropagation()">{{ a.estudiante }}</a></td>
+                    <td data-etiqueta="Asignatura"><div>{{ a.asignatura }}<span class="sub">{{ coordina ? a.periodo : a.carrera + ', ' + a.periodo }}</span></div></td>
                     <td data-etiqueta="Docente">{{ a.docente }}</td>
                     <td data-etiqueta="Horas/semana" class="num">{{ a.horasSemanales | number: '1.0-1' }}</td>
                     <td data-etiqueta="Estado"><app-insignia [clave]="'ayudantia.' + a.estado" /></td>
@@ -94,10 +94,12 @@ export class PaginaAyudantias {
   private readonly api = inject(ApiAyudantias);
   private readonly catalogos = inject(Catalogos);
   private readonly router = inject(Router);
+  protected readonly coordina = this.router.url.startsWith('/coordinador');
+  protected readonly ruta = this.coordina ? '/coordinador/ayudantias' : '/decano/ayudantias';
   protected readonly estados = ESTADOS;
   protected readonly texto = signal('');
   protected readonly faltan = signal(0);
-  protected readonly pendientes = () => this.vista() === 'por-designar';
+  protected readonly pendientes = () => this.coordina && this.vista() === 'por-designar';
   protected readonly periodos = new Consulta(() => this.catalogos.periodos());
   protected readonly consulta = new Consulta(() => this.api.listar({ idPeriodo: this.periodo(), estado: this.estado(), buscar: this.buscar(), pagina: this.pagina() }));
   protected readonly porDesignar = new Consulta(() => this.api.porDesignar({ buscar: this.buscar(), pagina: this.pagina() }));
@@ -106,7 +108,7 @@ export class PaginaAyudantias {
   constructor() {
     this.periodos.cargar();
     // Si falla, la pestaña se muestra sin el número
-    this.api.porDesignar({ tamano: 1 }).subscribe({ next: (p) => this.faltan.set(p.total), error: () => undefined });
+    if (this.coordina) this.api.porDesignar({ tamano: 1 }).subscribe({ next: (p) => this.faltan.set(p.total), error: () => undefined });
     effect(() => {
       const consulta = this.pendientes() ? this.porDesignar : this.consulta;
       this.periodo(); this.estado(); this.pagina();
@@ -128,5 +130,5 @@ export class PaginaAyudantias {
     void this.router.navigate([], { queryParams, queryParamsHandling: 'merge', replaceUrl: true });
   }
   protected limpiar(): void { this.filtrar(VACIO); }
-  protected abrir(id: number): void { void this.router.navigate(['/coordinador/ayudantias', id]); }
+  protected abrir(id: number): void { void this.router.navigate([this.ruta, id]); }
 }

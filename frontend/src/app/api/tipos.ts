@@ -109,6 +109,14 @@ export type CambioDeDocente = ConNulos<Ayudantias['CambioDeDocente'], 'idDocente
 export type CambioDeDocentePosible = Ayudantias['CambioDeDocentePosible'];
 /** Mientras se llena puede faltar un dato: la API responde cuál. */
 export type Designacion = ConNulos<Ayudantias['Designacion'], 'idModalidad' | 'horasSemanales' | 'idDocente' | 'fechaInicio'>;
+export type Cierre = ConNulos<Ayudantias['Cierre'], 'terminacion' | 'informeFinal' | 'certificado' | 'reemplaza' | 'reemplazadaPor'>;
+export type NuevaTerminacion = Omit<Ayudantias['NuevaTerminacion'], 'resolucion'> & { resolucion: ResolucionPorRegistrar | null };
+export type AutorizacionDeCertificados = Omit<Ayudantias['AutorizacionDeCertificados'], 'resolucion'> & { resolucion: ResolucionPorRegistrar | null };
+export type NuevoIncumplimiento = Ayudantias['NuevoIncumplimiento'];
+export type NuevoInformeFinal = Ayudantias['NuevoInformeFinal'];
+export type PaginaCertificados = Ayudantias['PaginaCertificadoDeAyudantia'];
+export type Reemplazos = Ayudantias['Reemplazos'];
+export type SituacionDeCertificado = Ayudantias['SituacionDeCertificado'];
 export type EstadoAyudantia = Ayudantias['EstadoAyudantia'];
 export type PaginaAyudantias = Ayudantias['PaginaResumenAyudantia'];
 export type PaginaPorDesignar = Ayudantias['PaginaGanadorPorDesignar'];

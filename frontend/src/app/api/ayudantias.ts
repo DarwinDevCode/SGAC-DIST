@@ -3,13 +3,13 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { pedirArchivo } from './archivo';
 import type {
-  Actividad, Avance, Ayudantia, CambioDeDocente, DatosActividad, Designacion, Informe, NuevaSesion, OpcionesDeActividad, PaginaActividades, PaginaAyudantias, PaginaInformes, PaginaPorDesignar,
-  PeriodosDeInforme, PropuestaDeDesignacion, ResumenAyudantia, RevisionDeActividades, RevisionDeInforme, SemanaPlanificada,
+  Actividad, AutorizacionDeCertificados, Avance, Ayudantia, CambioDeDocente, Cierre, DatosActividad, Designacion, Informe, NuevaSesion, NuevaTerminacion, NuevoIncumplimiento, NuevoInformeFinal,
+  OpcionesDeActividad, PaginaActividades, PaginaAyudantias, PaginaCertificados, PaginaInformes, PaginaPorDesignar, PeriodosDeInforme, PropuestaDeDesignacion, Reemplazos, ResumenAyudantia, RevisionDeActividades, RevisionDeInforme, SemanaPlanificada,
 } from './tipos';
 
 const API = '/api/v1/ayudantias';
 
-/** Designación de ayudantes y seguimiento de sus ayudantías (CU-31 y CU-33 a CU-39). */
+/** Ayudantías, desde la designación hasta el certificado (CU-31 a CU-44). */
 @Injectable({ providedIn: 'root' })
 export class ApiAyudantias {
   private readonly http = inject(HttpClient);
@@ -43,13 +43,34 @@ export class ApiAyudantias {
   corregirInforme(id: number, resumen: string, revision: number): Observable<Informe> { return this.http.put<Informe>(`${API}/informes/${id}`, { resumen, revision }); }
   revisarInforme(id: number, r: RevisionDeInforme): Observable<Informe> { return this.http.post<Informe>(`${API}/informes/${id}/revision`, r); }
 
+  cierre(id: number): Observable<Cierre> { return this.http.get<Cierre>(`${API}/${id}/cierre`); }
+  incumplio(id: number, n: NuevoIncumplimiento): Observable<Cierre> { return this.http.post<Cierre>(`${API}/${id}/incumplimientos`, n); }
+  terminar(id: number, datos: NuevaTerminacion, archivo: File | null): Observable<Cierre> {
+    const cuerpo = conDatos(datos);
+    if (archivo) cuerpo.append('archivo', archivo, archivo.name);
+    return this.http.post<Cierre>(`${API}/${id}/terminacion`, cuerpo);
+  }
+  respaldo(id: number): Observable<Blob> { return pedirArchivo(this.http, `${API}/${id}/terminacion/respaldo`); }
+  reemplazos(id: string | number): Observable<Reemplazos> { return this.http.get<Reemplazos>(`${API}/${id}/reemplazos`); }
+  propuestaDeReemplazo(id: string | number, idPostulacion: string | number): Observable<PropuestaDeDesignacion> { return this.http.get<PropuestaDeDesignacion>(`${API}/${id}/reemplazos/${idPostulacion}`); }
+  informeFinal(id: number, n: NuevoInformeFinal): Observable<Cierre> { return this.http.put<Cierre>(`${API}/${id}/informe-final`, n); }
+  certificados(filtros: Record<string, string | number>): Observable<PaginaCertificados> { return this.http.get<PaginaCertificados>(`${API}/certificados`, { params: conValor(filtros) }); }
+  autorizar(a: AutorizacionDeCertificados): Observable<void> { return this.http.post<void>(`${API}/certificados`, a); }
+  emitir(id: number): Observable<Cierre> { return this.http.post<Cierre>(`${API}/${id}/certificado`, null); }
+  certificado(id: number): Observable<Blob> { return pedirArchivo(this.http, `${API}/${id}/certificado`); }
+
   /** Si el servicio no responde, el menú se muestra sin ellas. */
   cargarPropias(): void { this.listar({}).subscribe({ next: (p) => this.propias.set(p.contenido), error: () => undefined }); }
 }
 
-const conArchivos = (datos: DatosActividad, archivos: File[]): FormData => {
+const conDatos = (datos: object): FormData => {
   const cuerpo = new FormData();
   cuerpo.append('datos', new Blob([JSON.stringify(datos)], { type: 'application/json' }));
+  return cuerpo;
+};
+
+const conArchivos = (datos: DatosActividad, archivos: File[]): FormData => {
+  const cuerpo = conDatos(datos);
   archivos.forEach((a) => cuerpo.append('archivos', a, a.name));
   return cuerpo;
 };

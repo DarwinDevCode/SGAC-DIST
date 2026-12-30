@@ -51,6 +51,8 @@ export const routes: Routes = [
           { path: 'ayudantias', title: 'Ayudantías · SGAC', loadComponent: () => import('./paginas/coordinador/ayudantias').then((m) => m.PaginaAyudantias) },
           { path: 'ayudantias/designar/:id', title: 'Designar ayudante · SGAC', loadComponent: () => import('./paginas/coordinador/designar').then((m) => m.Designar) },
           { path: 'ayudantias/:id', title: 'Ayudantía · SGAC', loadComponent: () => import('./paginas/comun/ayudantia').then((m) => m.PaginaAyudantia) },
+          { path: 'ayudantias/:id/reemplazo', title: 'Elegir reemplazo · SGAC', loadComponent: () => import('./paginas/cierre/reemplazo').then((m) => m.Reemplazo) },
+          { path: 'ayudantias/:idReemplazada/reemplazo/:id', title: 'Designar reemplazo · SGAC', loadComponent: () => import('./paginas/coordinador/designar').then((m) => m.Designar) },
           { path: '', pathMatch: 'full', redirectTo: 'convocatorias' },
         ],
       },
@@ -67,6 +69,16 @@ export const routes: Routes = [
           { path: 'informes', title: 'Informes · SGAC', loadComponent: () => import('./paginas/seguimiento/informes').then((m) => m.InformesDeAyudantes) },
           { path: 'ayudantias/:idAyudantia/informes/:id', title: 'Informe de labores · SGAC', loadComponent: () => import('./paginas/seguimiento/informe').then((m) => m.PaginaInforme) },
           { path: '', pathMatch: 'full', redirectTo: 'postulaciones' },
+        ],
+      },
+      {
+        path: 'decano',
+        canActivateChild: [guardaRol('DECANO')],
+        children: [
+          { path: 'ayudantias', title: 'Ayudantías · SGAC', loadComponent: () => import('./paginas/coordinador/ayudantias').then((m) => m.PaginaAyudantias) },
+          { path: 'ayudantias/:id', title: 'Ayudantía · SGAC', loadComponent: () => import('./paginas/comun/ayudantia').then((m) => m.PaginaAyudantia) },
+          { path: 'certificados', title: 'Certificados · SGAC', loadComponent: () => import('./paginas/cierre/certificados').then((m) => m.Certificados) },
+          { path: '', pathMatch: 'full', redirectTo: 'ayudantias' },
         ],
       },
       {

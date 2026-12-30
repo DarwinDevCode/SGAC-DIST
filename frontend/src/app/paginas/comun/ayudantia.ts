@@ -12,17 +12,20 @@ import { Icono } from '../../ui/icono';
 import { Insignia } from '../../ui/insignia';
 import { Mensajes } from '../../ui/mensajes';
 import { textoDeRuta } from '../../ui/parametro';
+import { CierreDeAyudantia } from '../cierre/cierre';
 import { ActividadesDeAyudantia } from '../seguimiento/actividades';
 import { Horas } from '../seguimiento/horas';
 import { PeriodosDeInformes } from '../seguimiento/periodos';
 import { PlanificacionSemanal } from '../seguimiento/planificacion';
 
-const VISTAS = [{ clave: '', texto: 'Actividades' }, { clave: 'planificacion', texto: 'Planificación' }, { clave: 'informes', texto: 'Informes' }, { clave: 'horas', texto: 'Horas' }, { clave: 'datos', texto: 'Datos' }];
+/** La primera se abre sin indicarla en la dirección. */
+const SEGUIMIENTO = [{ clave: 'actividades', texto: 'Actividades' }, { clave: 'planificacion', texto: 'Planificación' }, { clave: 'informes', texto: 'Informes' }, { clave: 'horas', texto: 'Horas' }, { clave: 'datos', texto: 'Datos' }, { clave: 'cierre', texto: 'Cierre' }];
+const SUPERVISION = [{ clave: 'datos', texto: 'Datos' }, { clave: 'cierre', texto: 'Cierre' }];
 
-/** Una ayudantía. El coordinador ve sus datos y puede cambiar al docente (CU-33; RF-062); el ayudante y su docente llevan además el seguimiento. */
+/** Una ayudantía. El coordinador y el Decano ven sus datos y su cierre, y el coordinador puede cambiar al docente (CU-33; RF-062); el ayudante y su docente llevan además el seguimiento. */
 @Component({
   selector: 'app-ayudantia',
-  imports: [FormsModule, RouterLink, DatePipe, DecimalPipe, Campo, Dialogo, ErrorEnvio, Espera, Icono, Insignia, ActividadesDeAyudantia, Horas, PeriodosDeInformes, PlanificacionSemanal],
+  imports: [FormsModule, RouterLink, DatePipe, DecimalPipe, Campo, Dialogo, ErrorEnvio, Espera, Icono, Insignia, ActividadesDeAyudantia, CierreDeAyudantia, Horas, PeriodosDeInformes, PlanificacionSemanal],
   template: `
     @if (consulta.datos(); as a) {
       <nav class="migas" aria-label="Ubicación"><a [routerLink]="lista">{{ propia ? 'Mis ayudantías' : seguimiento ? 'Mis ayudantes' : 'Ayudantías' }}</a> / <span aria-current="page">{{ propia ? a.asignatura : a.estudiante }}</span></nav>
@@ -33,12 +36,11 @@ const VISTAS = [{ clave: '', texto: 'Actividades' }, { clave: 'planificacion', t
         </div>
       </div>
       @if (a.resultadoCorregido) { <div class="franja tono-aviso"><app-icono nombre="triangle-alert" /><p>El resultado del concurso se corrigió después de la designación y {{ a.estudiante }} ya no es ganador.</p></div> }
-      @if (seguimiento) {
-        <nav class="pestanas" aria-label="Secciones de la ayudantía">
-          @for (v of vistas; track v.clave) { <a routerLink="." [queryParams]="{ ver: v.clave || null }" [class.activa]="ver() === v.clave" [attr.aria-current]="ver() === v.clave ? 'page' : null">{{ v.texto }}</a> }
-        </nav>
-      }
-      @switch (seguimiento ? ver() : 'datos') {
+      <nav class="pestanas" aria-label="Secciones de la ayudantía">
+        @for (v of vistas; track v.clave) { <a routerLink="." [queryParams]="{ ver: $first ? null : v.clave }" [class.activa]="vista() === v.clave" [attr.aria-current]="vista() === v.clave ? 'page' : null">{{ v.texto }}</a> }
+      </nav>
+      @switch (vista()) {
+        @case ('cierre') { <app-cierre [ayudantia]="a.id" [enlaza]="!seguimiento" (cambio)="consulta.cargar()" /> }
         @case ('planificacion') { <app-planificacion [ayudantia]="a.id" /> }
         @case ('informes') { <app-periodos-de-informe [ayudantia]="a.id" [ruta]="lista" [propia]="propia" /> }
         @case ('horas') { <app-horas [ayudantia]="a.id" /> }
@@ -99,8 +101,9 @@ export class PaginaAyudantia {
   private readonly mensajes = inject(Mensajes);
   private readonly seccion = inject(Router).url.split('/')[1];
   protected readonly propia = this.seccion === 'estudiante';
-  protected readonly seguimiento = this.seccion !== 'coordinador';
-  protected readonly vistas = VISTAS;
+  protected readonly seguimiento = this.propia || this.seccion === 'docente';
+  protected readonly vistas = this.seguimiento ? SEGUIMIENTO : SUPERVISION;
+  protected readonly vista = computed(() => (this.vistas.find((v) => v.clave === this.ver()) ?? this.vistas[0]).clave);
   protected readonly lista = `/${this.seccion}/ayudantias`;
   protected readonly consulta = new Consulta(() => this.api.obtener(this.id()));
   protected readonly cambio = signal<CambioDeDocentePosible | null>(null);

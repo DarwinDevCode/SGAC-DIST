@@ -42,6 +42,13 @@ describe('PaginaAyudantia', () => {
     expect(html.querySelector('.lista li')!.textContent).toContain('hasta el 10/01/2027');
   });
 
+  it('el Decano ve los datos y el cierre, sin el seguimiento ni el cambio de docente', async () => {
+    const { html } = await abrir('decano', { ...AYUDANTIA, cambio: null });
+    expect([...html.querySelectorAll('.pestanas a')].map((x) => x.textContent)).toEqual(['Datos', 'Cierre']);
+    expect(html.querySelector('#t-des')).not.toBeNull();
+    expect(html.querySelector('.hoja-cab .btn')).toBeNull();
+  });
+
   it('el ayudante ve sus datos sin acciones', async () => {
     const { html } = await abrir('estudiante', { ...AYUDANTIA, cambio: null });
     expect(html.querySelector('h1')!.textContent).toBe('Base de Datos I');

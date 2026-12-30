@@ -7,7 +7,7 @@ import { Designar } from './designar';
 
 const PROPUESTA: PropuestaDeDesignacion = {
   idPostulacion: 90, estudiante: 'María Ríos', asignatura: 'Base de Datos I', convocatoria: 'Convocatoria ordinaria', periodo: '2026-2027 (II)', periodoDesde: '2026-11-03', periodoHasta: '2027-03-19',
-  puntaje: 33.6, idModalidad: 1, horasSemanales: 6.5, idDocente: 7, fechaInicio: '2026-12-29', impedimento: null,
+  puntaje: 33.6, idModalidad: 1, horasSemanales: 6.5, idDocente: 7, fechaInicio: '2026-12-29', reemplazaA: null, impedimento: null,
   modalidades: [{ id: 1, nombre: 'Docencia', horasMin: 5, horasMax: 10 }, { id: 2, nombre: 'Práctica laboral', horasMin: 5, horasMax: 20 }], docentes: [{ id: 7, nombre: 'Paredes Laura' }],
 };
 
@@ -39,7 +39,7 @@ describe('Designar', () => {
     const boton = html().querySelector<HTMLButtonElement>('.btn-primario')!;
     boton.click();
     const envio = servidor.expectOne('/api/v1/ayudantias');
-    expect(envio.request.body).toEqual({ idPostulacion: 90, idModalidad: 2, horasSemanales: 6.5, idDocente: 7, fechaInicio: '2026-12-29' });
+    expect(envio.request.body).toEqual({ idPostulacion: 90, idModalidad: 2, horasSemanales: 6.5, idDocente: 7, fechaInicio: '2026-12-29', idReemplazaA: null });
     envio.flush({ detail: 'Revisa los campos marcados.', errores: { horasSemanales: 'Escribe las horas semanales.' } }, { status: 400, statusText: '' });
     await turno();
     expect(html().querySelector('.error-campo')!.textContent).toContain('Escribe las horas semanales.');
@@ -47,6 +47,20 @@ describe('Designar', () => {
     servidor.expectOne('/api/v1/ayudantias').flush({ id: 4, estudiante: 'María Ríos', asignatura: 'Base de Datos I' });
     await turno();
     expect(ir).toHaveBeenCalledWith(['/coordinador/ayudantias', 4], { replaceUrl: true });
+  });
+
+  it('el reemplazo indica a quién sustituye y desde cuándo', async () => {
+    pantalla = TestBed.createComponent(Designar);
+    pantalla.componentRef.setInput('id', '91');
+    pantalla.componentRef.setInput('idReemplazada', '4');
+    pantalla.detectChanges();
+    servidor = TestBed.inject(HttpTestingController);
+    servidor.expectOne('/api/v1/ayudantias/4/reemplazos/91').flush({ ...PROPUESTA, idPostulacion: 91, estudiante: 'Carlos Andrade', reemplazaA: 'María Ríos', periodoDesde: '2027-01-06', fechaInicio: '2027-01-06' });
+    await turno();
+    expect(html().querySelector('h1')!.textContent).toBe('Designar reemplazo');
+    expect(html().textContent).toContain('María Ríos, desde el 06/01/2027');
+    html().querySelector<HTMLButtonElement>('.btn-primario')!.click();
+    expect(servidor.expectOne('/api/v1/ayudantias').request.body).toMatchObject({ idPostulacion: 91, idReemplazaA: 4, fechaInicio: '2027-01-06' });
   });
 
   it('no permite designar cuando hay un impedimento y dice cuál', async () => {
