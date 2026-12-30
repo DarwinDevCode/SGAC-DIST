@@ -11,7 +11,7 @@ infra\preparar.ps1 -Demo
 docker compose up -d --build --wait
 ```
 
-Abre <https://localhost:8443>. El navegador avisa que el certificado no es de confianza porque se genera en tu equipo; en un servidor se usa uno válido.
+Abre <https://localhost:8443>. El navegador avisa que el certificado no es de confianza porque se genera en tu equipo; en un servidor se instala uno válido con `infra\certificado.ps1`. La instalación y la operación en un servidor están en el [manual de despliegue](docs/MANUAL_DESPLIEGUE.md), y el uso, en el [manual de usuario](docs/MANUAL_USUARIO.md).
 
 `preparar.ps1` crea `.env` con contraseñas aleatorias. Ahí están las del primer administrador (`SGAC_ADMIN_CORREO`, `SGAC_ADMIN_CLAVE`) y la de las cuentas ficticias (`SGAC_DEMO_CLAVE`). Sin `-Demo` el sistema empieza sin datos ficticios.
 
@@ -99,7 +99,7 @@ docker compose exec rabbitmq rabbitmqctl purge_queue sgac.avisos.descartes
 | `frontend` | Cliente web en Angular |
 | `contratos` | Descripción de la API y ejemplos de los eventos. Las pruebas comprueban que el código los cumple |
 | `infra` | Nginx, claves, usuarios de las bases y preparación del entorno |
-| `docs/desarrollo` | Análisis, arquitectura, decisiones y [cambios](docs/desarrollo/CAMBIOS.md) |
+| `docs` | [Arquitectura](docs/DIS-03_Arquitectura_v2.0.md), manuales y [guía de demostración](docs/DEMOSTRACION.md). En `docs/desarrollo`, el [informe final](docs/desarrollo/INFORME_FINAL.md), las decisiones y los [cambios](docs/desarrollo/CAMBIOS.md) |
 
 ## Pruebas
 
@@ -119,6 +119,8 @@ pruebas\distribuidas\respaldo.ps1            # en un ambiente aparte: copia, bor
 pruebas\distribuidas\replica.ps1             # en un ambiente aparte: detiene la base del concurso y promueve la réplica
 pruebas\distribuidas\migraciones.ps1         # en una base temporal: revierte cada migración y la vuelve a aplicar
 ```
+
+`pruebas\distribuidas\demostracion.ps1` recorre las situaciones principales paso a paso, con el sistema en marcha.
 
 `pruebas\carga\carga.ps1` mide las postulaciones con 350 cuentas ficticias en un ambiente aparte, que elimina al terminar. Detén antes el sistema con `docker compose stop`. `pruebas\carga\volumen.ps1` mide los listados con diez años de datos, también en un ambiente aparte. Los resultados están en [MEDICIONES](docs/desarrollo/MEDICIONES.md).
 
