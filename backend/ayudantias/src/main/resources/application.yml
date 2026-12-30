@@ -9,6 +9,11 @@ spring:
     url: ${spring.datasource.url}
     user: ${BD_AYUDANTIAS_PROPIETARIO:propietario}
     password: ${BD_AYUDANTIAS_PROPIETARIO_CLAVE}
+  servlet.multipart:
+    # Límite general; el de cada evidencia es menor y se comprueba al guardarla
+    max-file-size: 10MB
+    # Una actividad con todas sus evidencias
+    max-request-size: 26MB
   rabbitmq:
     host: ${RABBITMQ_HOST:rabbitmq}
     username: ${RABBITMQ_USUARIO}
@@ -20,6 +25,10 @@ management.endpoint.health.group.readiness.include: readinessState,db
 sgac:
   seguridad.clave-publica: ${SGAC_JWT_CLAVE_PUBLICA}
   eventos.publica: true
+  archivos: ${SGAC_ARCHIVOS:/archivos}
+  ayudantias.evidencias:
+    maximo: ${SGAC_EVIDENCIA_MAXIMO:5MB}
+    cantidad: ${SGAC_EVIDENCIAS_CANTIDAD:5}
   acceso:
     url: ${SGAC_ACCESO_URL:http://acceso:8080}
     espera: 2s

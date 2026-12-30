@@ -21,6 +21,10 @@ export const MENUS: Record<CodigoRol, GrupoMenu[]> = {
   GESTOR_NORMATIVO: [MI_CUENTA],
   COORDINADOR: [{ items: [i('Convocatorias', '/coordinador/convocatorias', 'megaphone'), i('Postulaciones', '/coordinador/postulaciones', 'file-text'), SELECCION, i('Ayudantías', '/coordinador/ayudantias', 'graduation-cap')] }, MI_CUENTA],
   DECANO: [{ items: [SELECCION] }, MI_CUENTA],
-  DOCENTE: [{ items: [i('Postulaciones', '/docente/postulaciones', 'file-text'), SELECCION] }, MI_CUENTA],
+  DOCENTE: [
+    { items: [i('Postulaciones', '/docente/postulaciones', 'file-text'), SELECCION] },
+    { titulo: 'Ayudantías', items: [i('Mis ayudantes', '/docente/ayudantias', 'graduation-cap'), i('Actividades por validar', '/docente/actividades', 'list-checks'), i('Informes', '/docente/informes', 'clipboard-list')] },
+    MI_CUENTA,
+  ],
   ESTUDIANTE: [{ items: [i('Convocatorias', '/estudiante/convocatorias', 'megaphone'), i('Mis postulaciones', '/estudiante/postulaciones', 'file-text')] }, MI_CUENTA],
 };

@@ -2,8 +2,13 @@ package ec.edu.uteq.sgac.ayudantias;
 
 import ec.edu.uteq.sgac.comun.pruebas.Infraestructura;
 import ec.edu.uteq.sgac.comun.pruebas.LlavesDePrueba;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -11,8 +16,12 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -25,7 +34,13 @@ abstract class PruebaDeAyudantias {
   protected static final JdbcClient PROPIETARIO = Infraestructura.propietario();
   protected static final LocalDate HOY = LocalDate.now();
   protected static final String RUTA = "/api/v1/ayudantias";
+  private static final Path ARCHIVOS = Path.of("target", "archivos-de-prueba");
   private static final AtomicInteger NUMERO = new AtomicInteger(500000);
+
+  @DynamicPropertySource
+  static void archivos(DynamicPropertyRegistry r) {
+    r.add("sgac.archivos", () -> ARCHIVOS.toAbsolutePath().toString());
+  }
 
   @Autowired protected MockMvc mvc;
   @Autowired protected JsonMapper json;
@@ -103,6 +118,24 @@ abstract class PruebaDeAyudantias {
     return id;
   }
 
+  /** Ayudantía activa de 6,5 horas semanales, con la planificación y las actividades por registrar. */
+  protected int ayudantia(int postulacion, int modalidad, int docente, LocalDate inicio) {
+    return PROPIETARIO.sql("""
+        WITH a AS (INSERT INTO ayudantia.ayudantia (id_postulacion, id_modalidad, horas_semanales, fecha_inicio, id_designada_por) VALUES (:p, :m, 6.5, :inicio, :docente) RETURNING id_ayudantia)
+        INSERT INTO ayudantia.asignacion_docente (id_ayudantia, id_docente, desde) SELECT id_ayudantia, :docente, :inicio FROM a RETURNING id_ayudantia""")
+        .param("p", postulacion).param("m", modalidad).param("inicio", inicio).param("docente", docente).query(Integer.class).single();
+  }
+
+  protected static long archivosEn(String carpeta) {
+    Path ruta = ARCHIVOS.resolve(carpeta);
+    if (!Files.exists(ruta)) return 0;
+    try (var s = Files.list(ruta)) {
+      return s.count();
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
+  }
+
   protected String coordinador(int carrera) {
     return LlavesDePrueba.token(persona(), "COORDINADOR", c -> c.claim("carrera", carrera));
   }
@@ -125,14 +158,31 @@ abstract class PruebaDeAyudantias {
     return pedir(HttpMethod.POST, ruta, token, cuerpo);
   }
 
+  protected Respuesta reemplazar(String ruta, String token, Object cuerpo) {
+    return pedir(HttpMethod.PUT, ruta, token, cuerpo);
+  }
+
+  record Archivo(String nombre, byte[] contenido) {}
+
+  protected Respuesta conArchivos(HttpMethod metodo, String ruta, String token, Object datos, List<Archivo> archivos) {
+    var s = MockMvcRequestBuilders.multipart(metodo, ruta);
+    s.file(new MockMultipartFile("datos", "", "application/json", json.writeValueAsBytes(datos)));
+    archivos.forEach(a -> s.file(new MockMultipartFile("archivos", a.nombre(), "application/octet-stream", a.contenido())));
+    return ejecutar(s, token);
+  }
+
   private Respuesta pedir(HttpMethod metodo, String ruta, String token, Object cuerpo) {
+    var s = MockMvcRequestBuilders.request(metodo, ruta).characterEncoding("UTF-8");
+    if (cuerpo != null) s.contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(cuerpo));
+    return ejecutar(s, token);
+  }
+
+  private Respuesta ejecutar(AbstractMockHttpServletRequestBuilder<?> s, String token) {
     try {
-      var s = MockMvcRequestBuilders.request(metodo, ruta).characterEncoding("UTF-8");
-      if (cuerpo != null) s.contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(cuerpo));
       if (token != null) s.header("Authorization", "Bearer " + token);
       var r = mvc.perform(s).andReturn().getResponse();
       byte[] b = r.getContentAsByteArray();
-      return new Respuesta(r.getStatus(), json.readTree(b.length > 0 ? b : "{}".getBytes(StandardCharsets.US_ASCII)));
+      return new Respuesta(r.getStatus(), json.readTree(b.length > 0 && String.valueOf(r.getContentType()).contains("json") ? b : "{}".getBytes(StandardCharsets.US_ASCII)));
     } catch (Exception e) {
       throw new IllegalStateException(e);
     }

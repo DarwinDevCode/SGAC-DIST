@@ -27,14 +27,14 @@ class AyudantiasController {
   }
 
   @GetMapping
-  @PreAuthorize("hasAnyRole('COORDINADOR', 'ESTUDIANTE')")
+  @PreAuthorize("hasAnyRole('COORDINADOR', 'DOCENTE', 'ESTUDIANTE')")
   Pagina<ConsultaAyudantias.Resumen> listar(@RequestParam(required = false) Integer idPeriodo, @RequestParam(required = false) ConsultaAyudantias.Estado estado,
       @RequestParam(required = false) String buscar, @RequestParam(defaultValue = "0") int pagina, @RequestParam(defaultValue = "20") int tamano) {
     return consulta.listar(idPeriodo, estado, buscar, pagina, tamano);
   }
 
   @GetMapping("/{id}")
-  @PreAuthorize("hasAnyRole('COORDINADOR', 'ESTUDIANTE')")
+  @PreAuthorize("hasAnyRole('COORDINADOR', 'DOCENTE', 'ESTUDIANTE')")
   ConsultaAyudantias.Detalle obtener(@PathVariable int id) {
     return consulta.obtener(id);
   }

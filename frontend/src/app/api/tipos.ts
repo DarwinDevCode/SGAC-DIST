@@ -88,6 +88,23 @@ export type ResumenConvocatoria = Concurso['ResumenConvocatoria'];
 
 type Ayudantias = ayudantias['schemas'];
 export type Ayudantia = ConNulos<Ayudantias['Ayudantia'], 'cambio'>;
+export type Actividad = Ayudantias['Actividad'];
+export type Avance = Ayudantias['Avance'];
+export type DatosActividad = ConNulos<Ayudantias['DatosActividad'], 'modalidad'>;
+export type EstadoActividad = Ayudantias['EstadoActividad'];
+export type EstadoInforme = Ayudantias['EstadoInforme'];
+export type Informe = Ayudantias['Informe'];
+export type NuevaSesion = Ayudantias['NuevaSesion'];
+export type OpcionesDeActividad = Ayudantias['OpcionesDeActividad'];
+export type PaginaActividades = Ayudantias['PaginaResumenActividad'];
+export type PaginaInformes = Ayudantias['PaginaResumenInforme'];
+export type PeriodoDeInforme = Ayudantias['PeriodoDeInforme'];
+export type PeriodosDeInforme = Ayudantias['PeriodosDeInforme'];
+export type ResumenActividad = Ayudantias['ResumenActividad'];
+export type RevisionDeActividades = Ayudantias['RevisionDeActividades'];
+export type RevisionDeInforme = Ayudantias['RevisionDeInforme'];
+export type SemanaPlanificada = Ayudantias['SemanaPlanificada'];
+export type SesionPlanificada = Ayudantias['SesionPlanificada'];
 export type CambioDeDocente = ConNulos<Ayudantias['CambioDeDocente'], 'idDocente' | 'desde'>;
 export type CambioDeDocentePosible = Ayudantias['CambioDeDocentePosible'];
 /** Mientras se llena puede faltar un dato: la API responde cuál. */

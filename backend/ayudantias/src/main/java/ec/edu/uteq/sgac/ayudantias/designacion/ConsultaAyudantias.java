@@ -2,20 +2,17 @@ package ec.edu.uteq.sgac.ayudantias.designacion;
 
 import ec.edu.uteq.sgac.comun.datos.Pagina;
 import ec.edu.uteq.sgac.comun.errores.ReglaException;
-import ec.edu.uteq.sgac.comun.seguridad.Roles;
-import ec.edu.uteq.sgac.comun.seguridad.UsuarioActual;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Ayudantías y ganadores por designar. El coordinador ve los de su carrera; el estudiante, solo las suyas (RNF-019). */
+/** Ayudantías y ganadores por designar. Qué ve cada rol está en {@link Alcance}. */
 @Service
 public class ConsultaAyudantias {
 
@@ -23,7 +20,8 @@ public class ConsultaAyudantias {
   public enum Estado { ACTIVA, FINALIZADA, FINALIZADA_ANTICIPADA, TERMINADA_PERDIDA }
 
   @Schema(name = "ResumenAyudantia")
-  public record Resumen(int id, String estudiante, String asignatura, String periodo, String docente, BigDecimal horasSemanales, Estado estado) {}
+  public record Resumen(int id, String estudiante, String asignatura, String periodo, String docente, BigDecimal horasSemanales, Estado estado, int actividadesPorRevisar,
+      int informesPorRevisar) {}
 
   @Schema(name = "GanadorPorDesignar")
   public record PorDesignar(int idPostulacion, String estudiante, String asignatura, String convocatoria, BigDecimal puntaje) {}
@@ -80,10 +78,11 @@ public class ConsultaAyudantias {
       p.estado = 'GANADORA' AND c.estado = 'RESULTADOS_PUBLICADOS' AND c.id_carrera = :ambito
        AND NOT EXISTS (SELECT 1 FROM ayudantia.ayudantia a WHERE a.id_postulacion = p.id_postulacion)
        AND t.fecha_fin >= soporte.fn_fecha_local()""";
-  /** El primero que no ha terminado: así también sirve para una ayudantía que empieza después o para un cambio programado. */
-  private static final String DOCENTE_ACTUAL = """
-      (SELECT concat_ws(' ', d.titulo, d.nombres, d.apellidos) FROM ayudantia.asignacion_docente x JOIN seguridad.usuario d ON d.id_usuario = x.id_docente
-        WHERE x.id_ayudantia = a.id_ayudantia AND (x.hasta IS NULL OR x.hasta > soporte.fn_fecha_local()) ORDER BY x.desde LIMIT 1)""";
+  private static final String DOCENTE_ACTUAL = "(SELECT concat_ws(' ', d.titulo, d.nombres, d.apellidos)" + Alcance.DOCENTE_ACTUAL;
+  /** Lo que el docente tiene por revisar (CU-36 y CU-39). */
+  private static final String POR_REVISAR = """
+      , (SELECT count(*) FROM ayudantia.actividad x WHERE x.id_ayudantia = a.id_ayudantia AND x.estado = 'PENDIENTE') AS actividades_por_revisar,
+        (SELECT count(*) FROM ayudantia.informe_labores x WHERE x.id_ayudantia = a.id_ayudantia AND x.estado = 'ENVIADO') AS informes_por_revisar""";
 
   private final JdbcClient jdbc;
 
@@ -93,12 +92,12 @@ public class ConsultaAyudantias {
 
   @Transactional(readOnly = true)
   public Pagina<Resumen> listar(Integer idPeriodo, Estado estado, String buscar, int pagina, int tamano) {
-    var filtro = new StringBuilder(AYUDANTIAS).append(alcance());
-    Map<String, Object> valores = ambito();
+    var filtro = new StringBuilder(AYUDANTIAS).append(Alcance.condicion());
+    Map<String, Object> valores = Alcance.valores();
     if (idPeriodo != null) agregar(filtro, valores, " AND c.id_periodo = :periodo", "periodo", idPeriodo);
     if (estado != null) agregar(filtro, valores, " AND a.estado = :estado", "estado", estado.name());
     buscarEstudiante(filtro, valores, buscar);
-    return pagina("a.id_ayudantia AS id, " + NOMBRE + ", s.nombre AS asignatura, t.nombre AS periodo, " + DOCENTE_ACTUAL + " AS docente, a.horas_semanales, a.estado",
+    return pagina("a.id_ayudantia AS id, " + NOMBRE + ", s.nombre AS asignatura, t.nombre AS periodo, " + DOCENTE_ACTUAL + " AS docente, a.horas_semanales, a.estado" + POR_REVISAR,
         filtro, "t.fecha_inicio DESC, s.nombre, u.apellidos, u.nombres, a.id_ayudantia", valores, pagina, tamano, Resumen.class);
   }
 
@@ -106,7 +105,7 @@ public class ConsultaAyudantias {
   @Transactional(readOnly = true)
   public Pagina<PorDesignar> porDesignar(String buscar, int pagina, int tamano) {
     var filtro = new StringBuilder(GANADORES);
-    Map<String, Object> valores = ambito();
+    Map<String, Object> valores = Alcance.valores();
     buscarEstudiante(filtro, valores, buscar);
     return pagina("p.id_postulacion, " + NOMBRE + ", s.nombre AS asignatura, c.nombre AS convocatoria, " + PUNTAJE,
         filtro, "t.fecha_inicio DESC, c.id_convocatoria DESC, s.nombre, u.apellidos, u.nombres", valores, pagina, tamano, PorDesignar.class);
@@ -118,7 +117,7 @@ public class ConsultaAyudantias {
         , t.nombre AS periodo, t.fecha_inicio AS periodo_desde, t.fecha_fin AS periodo_hasta, o.id_modalidad, o.horas_semanales, o.cupos, c.id_version, p.practica_laboral, c.id_periodo,
                (SELECT max_ayudantias FROM normativa.version_normativa n WHERE n.id_version = c.id_version) AS max_ayudantias, k.id_unidad, soporte.fn_fecha_local() AS hoy,
                (SELECT id_docente FROM academico.responsable_asignatura r WHERE r.id_asignatura = o.id_asignatura AND r.id_periodo = c.id_periodo LIMIT 1) AS id_responsable
-        """ + GANADORES + " AND p.id_postulacion = :id").params(ambito()).param("id", idPostulacion).query(Ganador.class).optional()
+        """ + GANADORES + " AND p.id_postulacion = :id").params(Alcance.valores()).param("id", idPostulacion).query(Ganador.class).optional()
         .orElseThrow(() -> ReglaException.noEncontrado("Este ganador ya fue designado o no está en tu carrera."));
     var modalidades = jdbc.sql("SELECT id_modalidad AS id, nombre, horas_min, horas_max FROM normativa.modalidad WHERE id_version = :version AND (:practica OR NOT practica_laboral) ORDER BY id_modalidad")
         .param("version", g.idVersion()).param("practica", g.practicaLaboral()).query(Modalidad.class).list();
@@ -136,9 +135,9 @@ public class ConsultaAyudantias {
                t.fecha_fin AS periodo_hasta, (SELECT nombre FROM normativa.modalidad m WHERE m.id_modalidad = a.id_modalidad) AS modalidad, a.horas_semanales, a.fecha_inicio,
                (SELECT concat_ws(' ', d.titulo, d.nombres, d.apellidos) FROM seguridad.usuario d WHERE d.id_usuario = a.id_designada_por) AS designada_por, a.designada_en,
                a.id_reemplaza_a IS NULL AND p.estado <> 'GANADORA' AS resultado_corregido, k.id_unidad
-        """ + AYUDANTIAS + alcance() + " AND a.id_ayudantia = :id").params(ambito()).param("id", id).query(Fila.class).optional()
+        """ + AYUDANTIAS + Alcance.condicion() + " AND a.id_ayudantia = :id").params(Alcance.valores()).param("id", id).query(Fila.class).optional()
         .orElseThrow(() -> ReglaException.noEncontrado("La ayudantía no existe."));
-    boolean coordina = coordina();
+    boolean coordina = Alcance.coordina();
     List<Docente> docentes = jdbc.sql("""
         SELECT x.id_docente, concat_ws(' ', d.titulo, d.nombres, d.apellidos) AS nombre, x.desde, x.hasta, CASE WHEN :coordina THEN x.motivo_cambio END AS motivo
           FROM ayudantia.asignacion_docente x JOIN seguridad.usuario d ON d.id_usuario = x.id_docente WHERE x.id_ayudantia = :id ORDER BY x.desde""")
@@ -194,20 +193,5 @@ public class ConsultaAyudantias {
   private static void agregar(StringBuilder filtro, Map<String, Object> valores, String condicion, String nombre, Object valor) {
     filtro.append(condicion);
     valores.put(nombre, valor);
-  }
-
-  private static boolean coordina() {
-    return UsuarioActual.obligatorio().rol().equals(Roles.COORDINADOR);
-  }
-
-  private static String alcance() {
-    return coordina() ? "c.id_carrera = :ambito" : "p.id_estudiante = :ambito";
-  }
-
-  private static Map<String, Object> ambito() {
-    UsuarioActual u = UsuarioActual.obligatorio();
-    // Sin carrera asignada no ve ninguna
-    int ambito = coordina() ? u.idCarrera() == null ? -1 : u.idCarrera() : u.id();
-    return new LinkedHashMap<>(Map.of("ambito", ambito));
   }
 }

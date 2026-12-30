@@ -308,7 +308,7 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: var(--t-dato); 
   .tabla-tarjetas tbody tr + tr, .tabla-tarjetas tbody + tbody > tr:first-child { border-top: var(--borde); }
   .tabla-tarjetas tbody tr > * { border: none !important; padding: 3px 0 !important; display: flex; gap: 12px; text-align: left !important; white-space: normal !important; }
   .tabla-tarjetas tbody tr.grupo { padding-block: 6px; background: var(--neutro-50); }
-  .tabla-tarjetas tbody th.mes { display: block; }
+  .tabla-tarjetas tbody th[scope='row'], .tabla-tarjetas tbody th.mes { display: block; }
   .tabla-tarjetas tbody td[data-etiqueta]::before { content: attr(data-etiqueta); text-align: left; flex: 0 0 104px; font-size: var(--t-nota); line-height: 21px; font-weight: 400; color: var(--neutro-600); }
   .tabla-tarjetas tbody td.acciones { padding-top: 10px !important; flex-wrap: wrap; }
   .tabla-tarjetas tbody td.acciones:empty, .tabla-tarjetas tbody td.acciones:not(:has(*)) { display: none; }
@@ -319,12 +319,12 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: var(--t-dato); 
 .hoja > .paginacion { padding: 12px var(--hoja); border-top: var(--borde); }
 
 /* ── Pestañas ── */
-.pestanas { display: flex; gap: var(--e6); border-bottom: var(--borde); overflow-x: auto; }
+.pestanas { display: flex; gap: var(--e6); border-bottom: var(--borde); overflow-x: auto; scrollbar-width: none; }
 .hoja > .pestanas { padding-inline: var(--hoja); }
-.pestanas button { font: inherit; font-size: var(--t-dato); font-weight: 600; background: none; border: none; padding: 13px 0 11px; cursor: pointer; color: var(--neutro-600); border-bottom: 3px solid transparent; white-space: nowrap; }
-.pestanas button:hover { color: var(--verde-800); }
-.pestanas button[aria-selected='true'], .pestanas button.activa { color: var(--verde-800); border-bottom-color: var(--verde-600); }
-.pestanas button:focus-visible { box-shadow: inset 0 0 0 2px var(--verde-600); }
+.pestanas button, .pestanas a { font: inherit; font-size: var(--t-dato); font-weight: 600; background: none; border: none; padding: 13px 0 11px; cursor: pointer; color: var(--neutro-600); border-bottom: 3px solid transparent; white-space: nowrap; text-decoration: none; }
+.pestanas button:hover, .pestanas a:hover { color: var(--verde-800); }
+.pestanas button[aria-selected='true'], .pestanas button.activa, .pestanas a.activa { color: var(--verde-800); border-bottom-color: var(--verde-600); }
+.pestanas button:focus-visible, .pestanas a:focus-visible { box-shadow: inset 0 0 0 2px var(--verde-600); }
 /* ── Datos ── */
 dl.datos { display: grid; grid-template-columns: minmax(150px, max-content) minmax(0, 1fr); gap: 8px var(--e6); margin: 0; font-size: var(--t-dato); }
 dl.datos dt { color: var(--neutro-600); }

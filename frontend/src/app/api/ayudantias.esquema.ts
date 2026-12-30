@@ -20,6 +20,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ayudantias/actividades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["actividades"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ayudantias/actividades/opciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["opciones"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ayudantias/actividades/revision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["revisar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ayudantias/actividades/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["actividad"];
+        put: operations["corregir"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ayudantias/actividades/{id}/evidencias/{idArchivo}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["evidencia"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ayudantias/informes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["informes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ayudantias/informes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["informe"];
+        put: operations["corregirInforme"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ayudantias/informes/{id}/revision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["revisarInforme"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ayudantias/por-designar": {
         parameters: {
             query?: never;
@@ -68,6 +196,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ayudantias/{id}/actividades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["registrar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ayudantias/{id}/avance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["avance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ayudantias/{id}/docentes": {
         parameters: {
             query?: never;
@@ -84,10 +244,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ayudantias/{id}/informes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["periodos"];
+        put?: never;
+        post: operations["enviar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ayudantias/{id}/planificacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["planificacion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ayudantias/{id}/planificacion/{semana}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["planificar"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Actividad: {
+            asignatura: string;
+            descripcion: string | null;
+            editable: boolean;
+            estado: components["schemas"]["EstadoActividad"];
+            estudiante: string;
+            evidencias: components["schemas"]["Evidencia"][];
+            /** Format: date */
+            fecha: string;
+            horaFin: string;
+            horaInicio: string;
+            horas: number;
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            idAyudantia: number;
+            /** Format: int32 */
+            idTipoActividad: number;
+            modalidad: components["schemas"]["ModalidadDeActividad"];
+            /** Format: int32 */
+            numAsistentes: number | null;
+            observacion: string | null;
+            /** Format: date-time */
+            registradaEn: string;
+            /** Format: date-time */
+            revisadaEn: string | null;
+            /** Format: int32 */
+            revision: number;
+            revisor: string | null;
+            tema: string;
+            tipo: string;
+        };
+        ActividadRevisada: {
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            revision: number;
+        };
+        Avance: {
+            aprobadas: number;
+            planificadas: number;
+            registradas: number;
+            semanas: components["schemas"]["SemanaDeAvance"][];
+        };
         Ayudantia: {
             asignatura: string;
             cambio: components["schemas"]["CambioDeDocentePosible"];
@@ -126,6 +378,29 @@ export interface components {
             /** Format: date */
             hasta: string;
         };
+        CorreccionDeInforme: {
+            resumen: string;
+            /** Format: int32 */
+            revision: number;
+        };
+        DatosActividad: {
+            conservar: number[] | null;
+            descripcion: string | null;
+            /** Format: date */
+            fecha: string | null;
+            horaFin: string | null;
+            horaInicio: string | null;
+            /** Format: int32 */
+            idSesion: number | null;
+            /** Format: int32 */
+            idTipoActividad: number | null;
+            modalidad: components["schemas"]["ModalidadDeActividad"];
+            /** Format: int32 */
+            numAsistentes: number | null;
+            /** Format: int32 */
+            revision: number | null;
+            tema: string;
+        };
         Designacion: {
             /** Format: date */
             fechaInicio: string;
@@ -148,7 +423,18 @@ export interface components {
             nombre: string;
         };
         /** @enum {string} */
+        EstadoActividad: "PENDIENTE" | "APROBADA" | "OBSERVADA";
+        /** @enum {string} */
         EstadoAyudantia: "ACTIVA" | "FINALIZADA" | "FINALIZADA_ANTICIPADA" | "TERMINADA_PERDIDA";
+        /** @enum {string} */
+        EstadoInforme: "ENVIADO" | "APROBADO" | "OBSERVADO";
+        Evidencia: {
+            /** Format: int32 */
+            id: number;
+            nombre: string;
+            /** Format: int64 */
+            tamano: number;
+        };
         GanadorPorDesignar: {
             asignatura: string;
             convocatoria: string;
@@ -157,6 +443,35 @@ export interface components {
             idPostulacion: number;
             puntaje: number;
         };
+        Informe: {
+            actividades: components["schemas"]["ResumenActividad"][];
+            asignatura: string;
+            /** Format: date */
+            desde: string;
+            editable: boolean;
+            /** Format: date-time */
+            enviadoEn: string;
+            estado: components["schemas"]["EstadoInforme"];
+            estudiante: string;
+            /** Format: date */
+            hasta: string;
+            horas: number;
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            idAyudantia: number;
+            observacion: string | null;
+            resumen: string;
+            /** Format: date-time */
+            revisadoEn: string | null;
+            /** Format: int32 */
+            revision: number;
+            revisor: string | null;
+            /** Format: int32 */
+            sinAprobar: number;
+        };
+        /** @enum {string} */
+        ModalidadDeActividad: "PRESENCIAL" | "VIRTUAL";
         ModalidadDeAyudantia: {
             horasMax: number;
             horasMin: number;
@@ -164,8 +479,38 @@ export interface components {
             id: number;
             nombre: string;
         };
+        NuevaSesion: {
+            actividadPrevista: string;
+            /** Format: date */
+            fecha: string | null;
+            horaFin: string | null;
+            horaInicio: string | null;
+            lugar: string | null;
+        };
+        NuevoInforme: {
+            /** Format: date */
+            desde: string;
+            resumen: string;
+        };
+        OpcionesDeActividad: {
+            formatos: string[];
+            /** Format: int32 */
+            maximoEvidencias: number;
+            /** Format: double */
+            maximoMb: number;
+            tipos: components["schemas"]["TipoDeActividad"][];
+        };
         PaginaGanadorPorDesignar: {
             contenido: components["schemas"]["GanadorPorDesignar"][];
+            /** Format: int32 */
+            pagina: number;
+            /** Format: int32 */
+            tamano: number;
+            /** Format: int64 */
+            total: number;
+        };
+        PaginaResumenActividad: {
+            contenido: components["schemas"]["ResumenActividad"][];
             /** Format: int32 */
             pagina: number;
             /** Format: int32 */
@@ -181,6 +526,34 @@ export interface components {
             tamano: number;
             /** Format: int64 */
             total: number;
+        };
+        PaginaResumenInforme: {
+            contenido: components["schemas"]["ResumenInforme"][];
+            /** Format: int32 */
+            pagina: number;
+            /** Format: int32 */
+            tamano: number;
+            /** Format: int64 */
+            total: number;
+        };
+        PeriodoDeInforme: {
+            /** Format: int32 */
+            aprobadas: number;
+            /** Format: date */
+            desde: string;
+            estado: components["schemas"]["EstadoInforme"];
+            /** Format: date */
+            hasta: string;
+            horas: number;
+            /** Format: int32 */
+            idInforme: number | null;
+            /** Format: int32 */
+            sinAprobar: number;
+            terminado: boolean;
+        };
+        PeriodosDeInforme: {
+            activa: boolean;
+            periodos: components["schemas"]["PeriodoDeInforme"][];
         };
         PersonaDeAyudantia: {
             /** Format: int32 */
@@ -210,7 +583,30 @@ export interface components {
             periodoHasta: string;
             puntaje: number;
         };
+        ResumenActividad: {
+            asignatura: string;
+            estado: components["schemas"]["EstadoActividad"];
+            estudiante: string;
+            /** Format: int32 */
+            evidencias: number;
+            /** Format: date */
+            fecha: string;
+            horaFin: string;
+            horaInicio: string;
+            horas: number;
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            idAyudantia: number;
+            modalidad: components["schemas"]["ModalidadDeActividad"];
+            /** Format: int32 */
+            revision: number;
+            tema: string;
+            tipo: string;
+        };
         ResumenAyudantia: {
+            /** Format: int32 */
+            actividadesPorRevisar: number;
             asignatura: string;
             docente: string;
             estado: components["schemas"]["EstadoAyudantia"];
@@ -218,7 +614,78 @@ export interface components {
             horasSemanales: number;
             /** Format: int32 */
             id: number;
+            /** Format: int32 */
+            informesPorRevisar: number;
             periodo: string;
+        };
+        ResumenInforme: {
+            asignatura: string;
+            /** Format: date */
+            desde: string;
+            /** Format: date-time */
+            enviadoEn: string;
+            estado: components["schemas"]["EstadoInforme"];
+            estudiante: string;
+            /** Format: date */
+            hasta: string;
+            horas: number;
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            idAyudantia: number;
+        };
+        RevisionDeActividades: {
+            actividades: components["schemas"]["ActividadRevisada"][];
+            /** @enum {unknown} */
+            decision: components["schemas"]["EstadoActividad"];
+            observacion: string | null;
+        };
+        RevisionDeInforme: {
+            /** @enum {unknown} */
+            decision: components["schemas"]["EstadoInforme"];
+            observacion: string | null;
+            /** Format: int32 */
+            revision: number;
+        };
+        SemanaDeAvance: {
+            aprobadas: number;
+            planificadas: number;
+            registradas: number;
+            /** Format: date */
+            semana: string;
+        };
+        SemanaPlanificada: {
+            /** Format: date */
+            desde: string;
+            editable: boolean;
+            /** Format: date */
+            hasta: string;
+            horasSemanales: number;
+            /** Format: date */
+            primera: string;
+            /** Format: date */
+            semana: string;
+            sesiones: components["schemas"]["SesionPlanificada"][];
+            /** Format: date */
+            ultima: string;
+        };
+        SesionPlanificada: {
+            actividadPrevista: string;
+            /** Format: date */
+            fecha: string;
+            /** @example 10:00 */
+            horaFin: string;
+            /** @example 08:00 */
+            horaInicio: string;
+            /** Format: int32 */
+            id: number;
+            lugar: string | null;
+            registrada: boolean;
+        };
+        TipoDeActividad: {
+            /** Format: int32 */
+            id: number;
+            nombre: string;
         };
     };
     responses: never;
@@ -275,6 +742,245 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Ayudantia"];
+                };
+            };
+        };
+    };
+    actividades: {
+        parameters: {
+            query?: {
+                idAyudantia?: number;
+                estado?: components["schemas"]["EstadoActividad"];
+                pagina?: number;
+                tamano?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaginaResumenActividad"];
+                };
+            };
+        };
+    };
+    opciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OpcionesDeActividad"];
+                };
+            };
+        };
+    };
+    revisar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevisionDeActividades"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    actividad: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Actividad"];
+                };
+            };
+        };
+    };
+    corregir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    archivos?: string[];
+                    datos: components["schemas"]["DatosActividad"];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Actividad"];
+                };
+            };
+        };
+    };
+    evidencia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                idArchivo: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+        };
+    };
+    informes: {
+        parameters: {
+            query?: {
+                estado?: components["schemas"]["EstadoInforme"];
+                pagina?: number;
+                tamano?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaginaResumenInforme"];
+                };
+            };
+        };
+    };
+    informe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Informe"];
+                };
+            };
+        };
+    };
+    corregirInforme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorreccionDeInforme"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Informe"];
+                };
+            };
+        };
+    };
+    revisarInforme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevisionDeInforme"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Informe"];
                 };
             };
         };
@@ -347,6 +1053,57 @@ export interface operations {
             };
         };
     };
+    registrar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    archivos?: string[];
+                    datos: components["schemas"]["DatosActividad"];
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Actividad"];
+                };
+            };
+        };
+    };
+    avance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Avance"];
+                };
+            };
+        };
+    };
     cambiarDocente: {
         parameters: {
             query?: never;
@@ -369,6 +1126,105 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Ayudantia"];
+                };
+            };
+        };
+    };
+    periodos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PeriodosDeInforme"];
+                };
+            };
+        };
+    };
+    enviar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NuevoInforme"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Informe"];
+                };
+            };
+        };
+    };
+    planificacion: {
+        parameters: {
+            query?: {
+                dia?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SemanaPlanificada"];
+                };
+            };
+        };
+    };
+    planificar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                semana: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NuevaSesion"][];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SemanaPlanificada"];
                 };
             };
         };

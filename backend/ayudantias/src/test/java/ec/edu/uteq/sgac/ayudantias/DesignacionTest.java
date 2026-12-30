@@ -161,7 +161,8 @@ class DesignacionTest extends PruebaDeAyudantias {
     assertThat(enviar(RUTA + "/" + id + "/docentes", ajeno, Map.of()).estado()).isEqualTo(404);
     assertThat(obtener(RUTA + "/" + id, LlavesDePrueba.token(estudiante(), "ESTUDIANTE")).estado()).isEqualTo(404);
     assertThat(enviar(RUTA, LlavesDePrueba.token(estudiante, "ESTUDIANTE"), designacion(ganadora)).estado()).isEqualTo(403);
-    assertThat(obtener(RUTA, LlavesDePrueba.token(docente, "DOCENTE")).estado()).isEqualTo(403);
+    assertThat(obtener(RUTA, LlavesDePrueba.token(docente, "DOCENTE")).cuerpo().get("total").asInt()).isEqualTo(1);
+    assertThat(obtener(RUTA + "/por-designar", LlavesDePrueba.token(docente, "DOCENTE")).estado()).isEqualTo(403);
     assertThat(obtener(RUTA, null).estado()).isEqualTo(401);
     assertThat(obtener(RUTA + "?estado=ACTIVA&buscar=apellido" + estudiante + "&idPeriodo=" + periodo, coordinador).cuerpo().get("total").asInt()).isEqualTo(1);
     assertThat(obtener(RUTA + "?estado=FINALIZADA", coordinador).cuerpo().get("total").asInt()).isZero();

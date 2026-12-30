@@ -2,6 +2,7 @@ package ec.edu.uteq.sgac.avisos.avisos;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -37,10 +38,14 @@ public class RegistroDeAvisos {
   /** @param afectadas las postulaciones cuyo resultado cambió */
   public record ResultadosCorregidos(String convocatoria, List<Resultados.Oferta> ofertas, List<Integer> afectadas) {}
 
+  public record InformeRevisado(int idInforme, int idAyudantia, String asignatura, LocalDate desde, LocalDate hasta, String decision, List<Integer> destinatarios) {}
+
   public record Alerta(String titulo, String mensaje, List<Integer> destinatarios) {}
 
   private static final String POSTULACION = "/estudiante/postulaciones/";
   private static final DateTimeFormatter MOMENTO = DateTimeFormatter.ofPattern("dd/MM/yyyy 'a las' HH:mm").withZone(ZoneId.of("America/Guayaquil"));
+
+  private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
   private final JdbcClient jdbc;
 
@@ -131,6 +136,18 @@ public class RegistroDeAvisos {
             "%s. Ahora tienes el puesto %d con %s puntos. %s".formatted(d.convocatoria(), p.posicion(), puntos(p.puntajeTotal()), situacion), POSTULACION + p.id());
       }
     }
+  }
+
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void informeRevisado(UUID evento, InformeRevisado d) {
+    boolean aprobado = switch (d.decision()) {
+      case "APROBADO" -> true;
+      case "OBSERVADO" -> false;
+      default -> throw new IllegalArgumentException("Decisión sin aviso: " + d.decision());
+    };
+    registrar(evento, d.destinatarios(), aprobado ? "Tu informe de labores fue aprobado" : "Tu informe de labores tiene una observación", "%s, del %s al %s.%s"
+        .formatted(d.asignatura(), FECHA.format(d.desde()), FECHA.format(d.hasta()), aprobado ? "" : " Corrígelo y envíalo otra vez."),
+        "/estudiante/ayudantias/" + d.idAyudantia() + "/informes/" + d.idInforme());
   }
 
   private static String puntos(BigDecimal n) {

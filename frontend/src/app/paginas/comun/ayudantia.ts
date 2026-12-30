@@ -12,14 +12,20 @@ import { Icono } from '../../ui/icono';
 import { Insignia } from '../../ui/insignia';
 import { Mensajes } from '../../ui/mensajes';
 import { textoDeRuta } from '../../ui/parametro';
+import { ActividadesDeAyudantia } from '../seguimiento/actividades';
+import { Horas } from '../seguimiento/horas';
+import { PeriodosDeInformes } from '../seguimiento/periodos';
+import { PlanificacionSemanal } from '../seguimiento/planificacion';
 
-/** Datos de una ayudantía. La ven el coordinador, que puede cambiar al docente (CU-33; RF-062), y el propio ayudante. */
+const VISTAS = [{ clave: '', texto: 'Actividades' }, { clave: 'planificacion', texto: 'Planificación' }, { clave: 'informes', texto: 'Informes' }, { clave: 'horas', texto: 'Horas' }, { clave: 'datos', texto: 'Datos' }];
+
+/** Una ayudantía. El coordinador ve sus datos y puede cambiar al docente (CU-33; RF-062); el ayudante y su docente llevan además el seguimiento. */
 @Component({
   selector: 'app-ayudantia',
-  imports: [FormsModule, RouterLink, DatePipe, DecimalPipe, Campo, Dialogo, ErrorEnvio, Espera, Icono, Insignia],
+  imports: [FormsModule, RouterLink, DatePipe, DecimalPipe, Campo, Dialogo, ErrorEnvio, Espera, Icono, Insignia, ActividadesDeAyudantia, Horas, PeriodosDeInformes, PlanificacionSemanal],
   template: `
     @if (consulta.datos(); as a) {
-      <nav class="migas" aria-label="Ubicación"><a [routerLink]="lista">{{ propia ? 'Mis ayudantías' : 'Ayudantías' }}</a> / <span aria-current="page">{{ propia ? a.asignatura : a.estudiante }}</span></nav>
+      <nav class="migas" aria-label="Ubicación"><a [routerLink]="lista">{{ propia ? 'Mis ayudantías' : seguimiento ? 'Mis ayudantes' : 'Ayudantías' }}</a> / <span aria-current="page">{{ propia ? a.asignatura : a.estudiante }}</span></nav>
       <div class="encabezado-vista">
         <div>
           <div class="titulo-estado"><h1>{{ propia ? a.asignatura : a.estudiante }}</h1><app-insignia [clave]="'ayudantia.' + a.estado" /></div>
@@ -27,6 +33,16 @@ import { textoDeRuta } from '../../ui/parametro';
         </div>
       </div>
       @if (a.resultadoCorregido) { <div class="franja tono-aviso"><app-icono nombre="triangle-alert" /><p>El resultado del concurso se corrigió después de la designación y {{ a.estudiante }} ya no es ganador.</p></div> }
+      @if (seguimiento) {
+        <nav class="pestanas" aria-label="Secciones de la ayudantía">
+          @for (v of vistas; track v.clave) { <a routerLink="." [queryParams]="{ ver: v.clave || null }" [class.activa]="ver() === v.clave" [attr.aria-current]="ver() === v.clave ? 'page' : null">{{ v.texto }}</a> }
+        </nav>
+      }
+      @switch (seguimiento ? ver() : 'datos') {
+        @case ('planificacion') { <app-planificacion [ayudantia]="a.id" /> }
+        @case ('informes') { <app-periodos-de-informe [ayudantia]="a.id" [ruta]="lista" [propia]="propia" /> }
+        @case ('horas') { <app-horas [ayudantia]="a.id" /> }
+        @case ('datos') {
       <div class="rejilla-mitades">
         <section class="seccion pila" aria-labelledby="t-des">
           <h2 id="t-des">Designación</h2>
@@ -52,6 +68,9 @@ import { textoDeRuta } from '../../ui/parametro';
           </ul>
         </section>
       </div>
+        }
+        @default { <app-actividades [ayudantia]="a.id" [ruta]="lista" [registra]="propia && a.estado === 'ACTIVA'" /> }
+      }
       <app-dialogo titulo="Cambiar docente responsable" [abierto]="!!cambio()" (cerrar)="cambio.set(null)">
         <app-error-envio [error]="envio.error()" />
         @if (cambio(); as c) {
@@ -75,10 +94,13 @@ import { textoDeRuta } from '../../ui/parametro';
 })
 export class PaginaAyudantia {
   readonly id = input('', { transform: textoDeRuta });
+  readonly ver = input('', { transform: textoDeRuta });
   private readonly api = inject(ApiAyudantias);
   private readonly mensajes = inject(Mensajes);
   private readonly seccion = inject(Router).url.split('/')[1];
   protected readonly propia = this.seccion === 'estudiante';
+  protected readonly seguimiento = this.seccion !== 'coordinador';
+  protected readonly vistas = VISTAS;
   protected readonly lista = `/${this.seccion}/ayudantias`;
   protected readonly consulta = new Consulta(() => this.api.obtener(this.id()));
   protected readonly cambio = signal<CambioDeDocentePosible | null>(null);

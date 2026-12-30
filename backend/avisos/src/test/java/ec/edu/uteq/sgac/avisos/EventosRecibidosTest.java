@@ -188,6 +188,16 @@ class EventosRecibidosTest {
     assertThat(aviso.get("enlace")).isNull();
   }
 
+  @Test
+  @DisplayName("La revisión de un informe de labores deja un aviso con su enlace")
+  void informeRevisado() {
+    publicar(evento(82, 1, "Ayudante"));
+    var aviso = avisar(Topologia.INFORME_REVISADO, 82);
+    assertThat(aviso.get("titulo")).isEqualTo("Tu informe de labores tiene una observación");
+    assertThat(aviso.get("mensaje")).isEqualTo("Estructuras de Datos, del 01/01/2027 al 31/01/2027. Corrígelo y envíalo otra vez.");
+    assertThat(aviso.get("enlace")).isEqualTo("/estudiante/ayudantias/4/informes/12");
+  }
+
   /** Publica el ejemplo del contrato para esa persona y devuelve su aviso. */
   private Map<String, Object> avisar(String tipo, int destinatario) {
     ObjectNode e = (ObjectNode) json.readTree(Contratos.leer("eventos/" + tipo + ".v1.json"));

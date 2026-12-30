@@ -40,12 +40,15 @@ public final class Topologia {
   /** La comisión corrigió una calificación después de publicar (RF-061). */
   public static final String RESULTADOS_CORREGIDOS = "resultados.corregidos";
 
+  /** El docente aprobó u observó un informe de labores (RF-033). */
+  public static final String INFORME_REVISADO = "informe.revisado";
+
   public static final String ACTA_PEDIDA = "acta.pedida";
 
   /** Cola de cada consumidor y tipos de evento que recibe. */
   private static final Map<String, List<String>> SUSCRIPCIONES = Map.of(
       COLA_AVISOS, List.of(CUENTA_ACTUALIZADA, OFERTA_CARRERA_ANTERIOR, DOCUMENTO_OBSERVADO, POSTULACION_ESTADO_CAMBIADO, OPOSICION_CITADA, CONVOCATORIA_MODIFICADA,
-          RESULTADOS_PUBLICADOS, RESULTADOS_CORREGIDOS, ALERTA_OPERACION),
+          RESULTADOS_PUBLICADOS, RESULTADOS_CORREGIDOS, INFORME_REVISADO, ALERTA_OPERACION),
       COLA_CONCURSO, List.of(CUENTA_ACTUALIZADA, CATALOGO_ACTUALIZADO),
       COLA_AYUDANTIAS, List.of(CUENTA_ACTUALIZADA, CATALOGO_ACTUALIZADO, RESULTADOS_PUBLICADOS, RESULTADOS_CORREGIDOS),
       COLA_DOCUMENTOS, List.of(ACTA_PEDIDA));

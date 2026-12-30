@@ -1,6 +1,124 @@
 {
   "components" : {
     "schemas" : {
+      "Actividad" : {
+        "properties" : {
+          "asignatura" : {
+            "type" : "string"
+          },
+          "descripcion" : {
+            "type" : [ "string", "null" ]
+          },
+          "editable" : {
+            "type" : "boolean"
+          },
+          "estado" : {
+            "$ref" : "#/components/schemas/EstadoActividad"
+          },
+          "estudiante" : {
+            "type" : "string"
+          },
+          "evidencias" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Evidencia"
+            },
+            "type" : "array"
+          },
+          "fecha" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "horaFin" : {
+            "type" : "string"
+          },
+          "horaInicio" : {
+            "type" : "string"
+          },
+          "horas" : {
+            "type" : "number"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "idAyudantia" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "idTipoActividad" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "modalidad" : {
+            "$ref" : "#/components/schemas/ModalidadDeActividad"
+          },
+          "numAsistentes" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "observacion" : {
+            "type" : [ "string", "null" ]
+          },
+          "registradaEn" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "revisadaEn" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "revision" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "revisor" : {
+            "type" : [ "string", "null" ]
+          },
+          "tema" : {
+            "type" : "string"
+          },
+          "tipo" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "asignatura", "descripcion", "editable", "estado", "estudiante", "evidencias", "fecha", "horaFin", "horaInicio", "horas", "id", "idAyudantia", "idTipoActividad", "modalidad", "numAsistentes", "observacion", "registradaEn", "revisadaEn", "revision", "revisor", "tema", "tipo" ],
+        "type" : "object"
+      },
+      "ActividadRevisada" : {
+        "properties" : {
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "revision" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "id", "revision" ],
+        "type" : "object"
+      },
+      "Avance" : {
+        "properties" : {
+          "aprobadas" : {
+            "type" : "number"
+          },
+          "planificadas" : {
+            "type" : "number"
+          },
+          "registradas" : {
+            "type" : "number"
+          },
+          "semanas" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SemanaDeAvance"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "aprobadas", "planificadas", "registradas", "semanas" ],
+        "type" : "object"
+      },
       "Ayudantia" : {
         "properties" : {
           "asignatura" : {
@@ -106,6 +224,68 @@
         "required" : [ "desde", "docentes", "hasta" ],
         "type" : "object"
       },
+      "CorreccionDeInforme" : {
+        "properties" : {
+          "resumen" : {
+            "type" : "string"
+          },
+          "revision" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "resumen", "revision" ],
+        "type" : "object"
+      },
+      "DatosActividad" : {
+        "properties" : {
+          "conservar" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : [ "array", "null" ]
+          },
+          "descripcion" : {
+            "type" : [ "string", "null" ]
+          },
+          "fecha" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "horaFin" : {
+            "type" : [ "string", "null" ]
+          },
+          "horaInicio" : {
+            "type" : [ "string", "null" ]
+          },
+          "idSesion" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "idTipoActividad" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "modalidad" : {
+            "$ref" : "#/components/schemas/ModalidadDeActividad",
+            "type" : "null"
+          },
+          "numAsistentes" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "revision" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "tema" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "conservar", "descripcion", "fecha", "horaFin", "horaInicio", "idSesion", "idTipoActividad", "modalidad", "numAsistentes", "revision", "tema" ],
+        "type" : "object"
+      },
       "Designacion" : {
         "properties" : {
           "fechaInicio" : {
@@ -155,9 +335,34 @@
         "required" : [ "desde", "hasta", "idDocente", "motivo", "nombre" ],
         "type" : "object"
       },
+      "EstadoActividad" : {
+        "enum" : [ "PENDIENTE", "APROBADA", "OBSERVADA" ],
+        "type" : "string"
+      },
       "EstadoAyudantia" : {
         "enum" : [ "ACTIVA", "FINALIZADA", "FINALIZADA_ANTICIPADA", "TERMINADA_PERDIDA" ],
         "type" : "string"
+      },
+      "EstadoInforme" : {
+        "enum" : [ "ENVIADO", "APROBADO", "OBSERVADO" ],
+        "type" : "string"
+      },
+      "Evidencia" : {
+        "properties" : {
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "tamano" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "id", "nombre", "tamano" ],
+        "type" : "object"
       },
       "GanadorPorDesignar" : {
         "properties" : {
@@ -181,6 +386,78 @@
         "required" : [ "asignatura", "convocatoria", "estudiante", "idPostulacion", "puntaje" ],
         "type" : "object"
       },
+      "Informe" : {
+        "properties" : {
+          "actividades" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ResumenActividad"
+            },
+            "type" : "array"
+          },
+          "asignatura" : {
+            "type" : "string"
+          },
+          "desde" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "editable" : {
+            "type" : "boolean"
+          },
+          "enviadoEn" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "estado" : {
+            "$ref" : "#/components/schemas/EstadoInforme"
+          },
+          "estudiante" : {
+            "type" : "string"
+          },
+          "hasta" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "horas" : {
+            "type" : "number"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "idAyudantia" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "observacion" : {
+            "type" : [ "string", "null" ]
+          },
+          "resumen" : {
+            "type" : "string"
+          },
+          "revisadoEn" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "revision" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "revisor" : {
+            "type" : [ "string", "null" ]
+          },
+          "sinAprobar" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "actividades", "asignatura", "desde", "editable", "enviadoEn", "estado", "estudiante", "hasta", "horas", "id", "idAyudantia", "observacion", "resumen", "revisadoEn", "revision", "revisor", "sinAprobar" ],
+        "type" : "object"
+      },
+      "ModalidadDeActividad" : {
+        "enum" : [ "PRESENCIAL", "VIRTUAL" ],
+        "type" : "string"
+      },
       "ModalidadDeAyudantia" : {
         "properties" : {
           "horasMax" : {
@@ -200,11 +477,96 @@
         "required" : [ "horasMax", "horasMin", "id", "nombre" ],
         "type" : "object"
       },
+      "NuevaSesion" : {
+        "properties" : {
+          "actividadPrevista" : {
+            "type" : "string"
+          },
+          "fecha" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "horaFin" : {
+            "type" : [ "string", "null" ]
+          },
+          "horaInicio" : {
+            "type" : [ "string", "null" ]
+          },
+          "lugar" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "actividadPrevista", "fecha", "horaFin", "horaInicio", "lugar" ],
+        "type" : "object"
+      },
+      "NuevoInforme" : {
+        "properties" : {
+          "desde" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "resumen" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "desde", "resumen" ],
+        "type" : "object"
+      },
+      "OpcionesDeActividad" : {
+        "properties" : {
+          "formatos" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "maximoEvidencias" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "maximoMb" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "tipos" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TipoDeActividad"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "formatos", "maximoEvidencias", "maximoMb", "tipos" ],
+        "type" : "object"
+      },
       "PaginaGanadorPorDesignar" : {
         "properties" : {
           "contenido" : {
             "items" : {
               "$ref" : "#/components/schemas/GanadorPorDesignar"
+            },
+            "type" : "array"
+          },
+          "pagina" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "tamano" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "contenido", "pagina", "tamano", "total" ],
+        "type" : "object"
+      },
+      "PaginaResumenActividad" : {
+        "properties" : {
+          "contenido" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ResumenActividad"
             },
             "type" : "array"
           },
@@ -246,6 +608,81 @@
           }
         },
         "required" : [ "contenido", "pagina", "tamano", "total" ],
+        "type" : "object"
+      },
+      "PaginaResumenInforme" : {
+        "properties" : {
+          "contenido" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ResumenInforme"
+            },
+            "type" : "array"
+          },
+          "pagina" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "tamano" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "contenido", "pagina", "tamano", "total" ],
+        "type" : "object"
+      },
+      "PeriodoDeInforme" : {
+        "properties" : {
+          "aprobadas" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "desde" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "estado" : {
+            "$ref" : "#/components/schemas/EstadoInforme",
+            "type" : "null"
+          },
+          "hasta" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "horas" : {
+            "type" : "number"
+          },
+          "idInforme" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "sinAprobar" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "terminado" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "aprobadas", "desde", "estado", "hasta", "horas", "idInforme", "sinAprobar", "terminado" ],
+        "type" : "object"
+      },
+      "PeriodosDeInforme" : {
+        "properties" : {
+          "activa" : {
+            "type" : "boolean"
+          },
+          "periodos" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PeriodoDeInforme"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "activa", "periodos" ],
         "type" : "object"
       },
       "PersonaDeAyudantia" : {
@@ -324,8 +761,65 @@
         "required" : [ "asignatura", "convocatoria", "docentes", "estudiante", "fechaInicio", "horasSemanales", "idDocente", "idModalidad", "idPostulacion", "impedimento", "modalidades", "periodo", "periodoDesde", "periodoHasta", "puntaje" ],
         "type" : "object"
       },
+      "ResumenActividad" : {
+        "properties" : {
+          "asignatura" : {
+            "type" : "string"
+          },
+          "estado" : {
+            "$ref" : "#/components/schemas/EstadoActividad"
+          },
+          "estudiante" : {
+            "type" : "string"
+          },
+          "evidencias" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "fecha" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "horaFin" : {
+            "type" : "string"
+          },
+          "horaInicio" : {
+            "type" : "string"
+          },
+          "horas" : {
+            "type" : "number"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "idAyudantia" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "modalidad" : {
+            "$ref" : "#/components/schemas/ModalidadDeActividad"
+          },
+          "revision" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "tema" : {
+            "type" : "string"
+          },
+          "tipo" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "asignatura", "estado", "estudiante", "evidencias", "fecha", "horaFin", "horaInicio", "horas", "id", "idAyudantia", "modalidad", "revision", "tema", "tipo" ],
+        "type" : "object"
+      },
       "ResumenAyudantia" : {
         "properties" : {
+          "actividadesPorRevisar" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
           "asignatura" : {
             "type" : "string"
           },
@@ -345,11 +839,190 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "informesPorRevisar" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
           "periodo" : {
             "type" : "string"
           }
         },
-        "required" : [ "asignatura", "docente", "estado", "estudiante", "horasSemanales", "id", "periodo" ],
+        "required" : [ "actividadesPorRevisar", "asignatura", "docente", "estado", "estudiante", "horasSemanales", "id", "informesPorRevisar", "periodo" ],
+        "type" : "object"
+      },
+      "ResumenInforme" : {
+        "properties" : {
+          "asignatura" : {
+            "type" : "string"
+          },
+          "desde" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "enviadoEn" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "estado" : {
+            "$ref" : "#/components/schemas/EstadoInforme"
+          },
+          "estudiante" : {
+            "type" : "string"
+          },
+          "hasta" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "horas" : {
+            "type" : "number"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "idAyudantia" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "asignatura", "desde", "enviadoEn", "estado", "estudiante", "hasta", "horas", "id", "idAyudantia" ],
+        "type" : "object"
+      },
+      "RevisionDeActividades" : {
+        "properties" : {
+          "actividades" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ActividadRevisada"
+            },
+            "type" : "array"
+          },
+          "decision" : {
+            "$ref" : "#/components/schemas/EstadoActividad",
+            "enum" : [ "APROBADA", "OBSERVADA" ]
+          },
+          "observacion" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "actividades", "decision", "observacion" ],
+        "type" : "object"
+      },
+      "RevisionDeInforme" : {
+        "properties" : {
+          "decision" : {
+            "$ref" : "#/components/schemas/EstadoInforme",
+            "enum" : [ "APROBADO", "OBSERVADO" ]
+          },
+          "observacion" : {
+            "type" : [ "string", "null" ]
+          },
+          "revision" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "decision", "observacion", "revision" ],
+        "type" : "object"
+      },
+      "SemanaDeAvance" : {
+        "properties" : {
+          "aprobadas" : {
+            "type" : "number"
+          },
+          "planificadas" : {
+            "type" : "number"
+          },
+          "registradas" : {
+            "type" : "number"
+          },
+          "semana" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "aprobadas", "planificadas", "registradas", "semana" ],
+        "type" : "object"
+      },
+      "SemanaPlanificada" : {
+        "properties" : {
+          "desde" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "editable" : {
+            "type" : "boolean"
+          },
+          "hasta" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "horasSemanales" : {
+            "type" : "number"
+          },
+          "primera" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "semana" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "sesiones" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SesionPlanificada"
+            },
+            "type" : "array"
+          },
+          "ultima" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "desde", "editable", "hasta", "horasSemanales", "primera", "semana", "sesiones", "ultima" ],
+        "type" : "object"
+      },
+      "SesionPlanificada" : {
+        "properties" : {
+          "actividadPrevista" : {
+            "type" : "string"
+          },
+          "fecha" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "horaFin" : {
+            "example" : "10:00",
+            "type" : "string"
+          },
+          "horaInicio" : {
+            "example" : "08:00",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "lugar" : {
+            "type" : [ "string", "null" ]
+          },
+          "registrada" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "actividadPrevista", "fecha", "horaFin", "horaInicio", "id", "lugar", "registrada" ],
+        "type" : "object"
+      },
+      "TipoDeActividad" : {
+        "properties" : {
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "nombre" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "nombre" ],
         "type" : "object"
       }
     },
@@ -452,6 +1125,350 @@
         "tags" : [ "Ayudantías" ]
       }
     },
+    "/api/v1/ayudantias/actividades" : {
+      "get" : {
+        "operationId" : "actividades",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "idAyudantia",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "estado",
+          "required" : false,
+          "schema" : {
+            "$ref" : "#/components/schemas/EstadoActividad"
+          }
+        }, {
+          "in" : "query",
+          "name" : "pagina",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "tamano",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaginaResumenActividad"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Seguimiento" ]
+      }
+    },
+    "/api/v1/ayudantias/actividades/opciones" : {
+      "get" : {
+        "operationId" : "opciones",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OpcionesDeActividad"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Seguimiento" ]
+      }
+    },
+    "/api/v1/ayudantias/actividades/revision" : {
+      "post" : {
+        "operationId" : "revisar",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RevisionDeActividades"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "Seguimiento" ]
+      }
+    },
+    "/api/v1/ayudantias/actividades/{id}" : {
+      "get" : {
+        "operationId" : "actividad",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Actividad"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Seguimiento" ]
+      },
+      "put" : {
+        "operationId" : "corregir",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "archivos" : {
+                    "items" : {
+                      "format" : "binary",
+                      "type" : "string"
+                    },
+                    "type" : "array"
+                  },
+                  "datos" : {
+                    "$ref" : "#/components/schemas/DatosActividad"
+                  }
+                },
+                "required" : [ "datos" ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Actividad"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Seguimiento" ]
+      }
+    },
+    "/api/v1/ayudantias/actividades/{id}/evidencias/{idArchivo}" : {
+      "get" : {
+        "operationId" : "evidencia",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "idArchivo",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/octet-stream" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Seguimiento" ]
+      }
+    },
+    "/api/v1/ayudantias/informes" : {
+      "get" : {
+        "operationId" : "informes",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "estado",
+          "required" : false,
+          "schema" : {
+            "$ref" : "#/components/schemas/EstadoInforme"
+          }
+        }, {
+          "in" : "query",
+          "name" : "pagina",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "tamano",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaginaResumenInforme"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Seguimiento" ]
+      }
+    },
+    "/api/v1/ayudantias/informes/{id}" : {
+      "get" : {
+        "operationId" : "informe",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Informe"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Seguimiento" ]
+      },
+      "put" : {
+        "operationId" : "corregirInforme",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CorreccionDeInforme"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Informe"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Seguimiento" ]
+      }
+    },
+    "/api/v1/ayudantias/informes/{id}/revision" : {
+      "post" : {
+        "operationId" : "revisarInforme",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RevisionDeInforme"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Informe"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Seguimiento" ]
+      }
+    },
     "/api/v1/ayudantias/por-designar" : {
       "get" : {
         "operationId" : "porDesignar",
@@ -550,6 +1567,82 @@
         "tags" : [ "Ayudantías" ]
       }
     },
+    "/api/v1/ayudantias/{id}/actividades" : {
+      "post" : {
+        "operationId" : "registrar",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "archivos" : {
+                    "items" : {
+                      "format" : "binary",
+                      "type" : "string"
+                    },
+                    "type" : "array"
+                  },
+                  "datos" : {
+                    "$ref" : "#/components/schemas/DatosActividad"
+                  }
+                },
+                "required" : [ "datos" ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Actividad"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "Seguimiento" ]
+      }
+    },
+    "/api/v1/ayudantias/{id}/avance" : {
+      "get" : {
+        "operationId" : "avance",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Avance"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Seguimiento" ]
+      }
+    },
     "/api/v1/ayudantias/{id}/docentes" : {
       "post" : {
         "operationId" : "cambiarDocente",
@@ -585,6 +1678,151 @@
           }
         },
         "tags" : [ "Ayudantías" ]
+      }
+    },
+    "/api/v1/ayudantias/{id}/informes" : {
+      "get" : {
+        "operationId" : "periodos",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PeriodosDeInforme"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Seguimiento" ]
+      },
+      "post" : {
+        "operationId" : "enviar",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NuevoInforme"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Informe"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "Seguimiento" ]
+      }
+    },
+    "/api/v1/ayudantias/{id}/planificacion" : {
+      "get" : {
+        "operationId" : "planificacion",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "dia",
+          "required" : false,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SemanaPlanificada"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Seguimiento" ]
+      }
+    },
+    "/api/v1/ayudantias/{id}/planificacion/{semana}" : {
+      "put" : {
+        "operationId" : "planificar",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "semana",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "items" : {
+                  "$ref" : "#/components/schemas/NuevaSesion"
+                },
+                "type" : "array"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SemanaPlanificada"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Seguimiento" ]
       }
     }
   },
