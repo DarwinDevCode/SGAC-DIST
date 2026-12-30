@@ -36,10 +36,11 @@ public class Resoluciones {
   /**
    * Una resolución puede respaldar varios actos: si ya está registrada en la unidad, se usa la misma.
    *
+   * @param idUnidad nula si no es de una facultad, como la que aprueba un reglamento
    * @param propia la que este registro usaba y nadie más, de modo que se puede corregir su fecha; nula si no hay
    */
   @Transactional(propagation = Propagation.MANDATORY)
-  public int registrar(int idUnidad, Resolucion r, Integer propia) {
+  public int registrar(Integer idUnidad, Resolucion r, Integer propia) {
     String organo = r.organo().strip();
     String numero = r.numero().strip();
     var nueva = jdbc.sql("""
@@ -47,7 +48,7 @@ public class Resoluciones {
         ON CONFLICT (id_unidad, organo, numero) DO NOTHING RETURNING id_resolucion""")
         .param("organo", organo).param("numero", numero).param("fecha", r.fecha()).param("unidad", idUnidad).query(Integer.class).optional();
     if (nueva.isPresent()) return nueva.get();
-    Registrada existente = jdbc.sql("SELECT id_resolucion AS id, fecha FROM soporte.resolucion WHERE id_unidad = :unidad AND organo = :organo AND numero = :numero")
+    Registrada existente = jdbc.sql("SELECT id_resolucion AS id, fecha FROM soporte.resolucion WHERE id_unidad IS NOT DISTINCT FROM :unidad::integer AND organo = :organo AND numero = :numero")
         .param("unidad", idUnidad).param("organo", organo).param("numero", numero).query(Registrada.class).single();
     if (existente.fecha().equals(r.fecha())) return existente.id();
     new Errores().si(propia == null || propia != existente.id(), "resolucion.fecha", "Esta resolución ya está registrada con otra fecha.").lanzar();

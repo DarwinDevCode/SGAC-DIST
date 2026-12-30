@@ -4,3 +4,4 @@ DROP SCHEMA seleccion CASCADE;
 DROP SCHEMA normativa CASCADE;
 DROP SCHEMA academico CASCADE;
 DROP SCHEMA seguridad CASCADE;
+DROP EXTENSION btree_gist;

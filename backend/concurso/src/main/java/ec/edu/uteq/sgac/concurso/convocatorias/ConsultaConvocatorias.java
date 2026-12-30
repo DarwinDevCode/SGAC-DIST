@@ -93,7 +93,7 @@ public class ConsultaConvocatorias {
   @Transactional(readOnly = true)
   public List<Resumen> listar() {
     List<Fila> filas = jdbc.sql(CONVOCATORIAS + alcance() + " ORDER BY c.inscripcion_desde DESC NULLS FIRST, c.id_convocatoria DESC")
-        .param("carrera", UsuarioActual.obligatorio().idCarrera()).query(Fila.class).list();
+        .param("carrera", UsuarioActual.obligatorio().idCarrera()).param("unidad", UsuarioActual.obligatorio().idUnidad()).query(Fila.class).list();
     if (filas.isEmpty()) return List.of();
     record Ofertada(int idConvocatoria, String nombre, int cupos) {}
     Map<Integer, List<AsignaturaOfertada>> asignaturas = jdbc.sql("""
@@ -136,6 +136,7 @@ public class ConsultaConvocatorias {
   private static String alcance() {
     return switch (UsuarioActual.obligatorio().rol()) {
       case Roles.COORDINADOR -> "c.id_carrera = :carrera";
+      case Roles.DECANO -> "k.id_unidad = :unidad AND c.estado <> 'BORRADOR'";
       case Roles.ESTUDIANTE -> "c.estado <> 'BORRADOR'";
       default -> throw new IllegalStateException("El rol no consulta convocatorias");
     };
@@ -144,6 +145,6 @@ public class ConsultaConvocatorias {
   /** Lo que la persona no puede ver se informa igual que lo que no existe. */
   private Fila visible(int id) {
     return jdbc.sql(CONVOCATORIAS + alcance() + " AND c.id_convocatoria = :id")
-        .param("carrera", UsuarioActual.obligatorio().idCarrera()).param("id", id).query(Fila.class).optional().orElseThrow(() -> ReglaException.noEncontrado("La convocatoria no existe o no puedes verla."));
+        .param("carrera", UsuarioActual.obligatorio().idCarrera()).param("unidad", UsuarioActual.obligatorio().idUnidad()).param("id", id).query(Fila.class).optional().orElseThrow(() -> ReglaException.noEncontrado("La convocatoria no existe o no puedes verla."));
   }
 }

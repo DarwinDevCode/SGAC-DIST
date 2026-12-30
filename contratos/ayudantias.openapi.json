@@ -615,6 +615,32 @@
         "required" : [ "asignatura", "convocatoria", "estudiante", "idPostulacion", "puntaje" ],
         "type" : "object"
       },
+      "HechoDeAyudantia" : {
+        "properties" : {
+          "asignatura" : {
+            "type" : "string"
+          },
+          "detalle" : {
+            "type" : "string"
+          },
+          "fecha" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "idAyudantia" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "periodo" : {
+            "type" : "string"
+          },
+          "tipo" : {
+            "$ref" : "#/components/schemas/TipoDeHechoDeAyudantia"
+          }
+        },
+        "required" : [ "asignatura", "detalle", "fecha", "idAyudantia", "periodo", "tipo" ],
+        "type" : "object"
+      },
       "Incumplimiento" : {
         "properties" : {
           "descripcion" : {
@@ -1449,6 +1475,10 @@
       "TipoDeCausal" : {
         "enum" : [ "PERDIDA", "FINALIZACION" ],
         "type" : "string"
+      },
+      "TipoDeHechoDeAyudantia" : {
+        "enum" : [ "DESIGNACION", "INCUMPLIMIENTO", "PERDIDA", "FINALIZACION", "INFORME_FINAL", "CERTIFICADO" ],
+        "type" : "string"
       }
     },
     "securitySchemes" : {
@@ -1813,6 +1843,36 @@
           }
         },
         "tags" : [ "Cierre" ]
+      }
+    },
+    "/api/v1/ayudantias/historial/{idEstudiante}" : {
+      "get" : {
+        "operationId" : "historial",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "idEstudiante",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/HechoDeAyudantia"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Reportes" ]
       }
     },
     "/api/v1/ayudantias/informes" : {
@@ -2528,6 +2588,50 @@
           }
         },
         "tags" : [ "Ayudantías" ]
+      }
+    },
+    "/api/v1/ayudantias/{id}/reporte-de-horas" : {
+      "get" : {
+        "operationId" : "reporteDeHoras",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "desde",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "hasta",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/pdf" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Reportes" ]
       }
     },
     "/api/v1/ayudantias/{id}/terminacion" : {

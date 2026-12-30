@@ -204,6 +204,41 @@ class CierreTest extends PruebaDeAyudantias {
   }
 
   @Test
+  @DisplayName("CU-45: el reporte de horas suma solo lo aprobado en el rango, y coincide con los registros")
+  void reporteDeHoras() throws Exception {
+    aprobada(HOY.minusDays(20), "08:00", "10:30");
+    aprobada(HOY.minusDays(10), "14:00", "15:15");
+    actividad(HOY.minusDays(9), "08:00", "12:00");
+    aprobada(HOY.minusDays(3), "08:00", "09:00");
+    plantilla("REPORTE_HORAS", 1, "<p>{estudiante}</p><p data-cada=\"actividades\">{fecha} {horario} {tema} = {horas}</p><p>Total: {total}.</p>");
+    String ruta = ruta() + "/reporte-de-horas?desde=" + HOY.minusDays(20) + "&hasta=" + HOY.minusDays(5);
+    for (String token : List.of(ayudante, responsable, coordinador, decano)) assertThat(obtener(ruta, token).estado()).isEqualTo(200);
+    String texto = texto(descargar(ruta, ayudante));
+    assertThat(texto).contains("= 2,5", "= 1,25", "Total: 3,75.").doesNotContain("= 4", "= 1\n");
+    var suma = PROPIETARIO.sql("SELECT sum(horas) FROM ayudantia.actividad WHERE id_ayudantia = :id AND estado = 'APROBADA' AND fecha <= :hasta").param("id", id).param("hasta", HOY.minusDays(5))
+        .query(java.math.BigDecimal.class).single();
+    assertThat(suma).isEqualByComparingTo("3.75");
+    assertThat(texto(descargar(ruta() + "/reporte-de-horas?desde=" + HOY + "&hasta=" + HOY, ayudante))).contains("Total: 0.");
+    assertThat(obtener(ruta() + "/reporte-de-horas?desde=" + HOY + "&hasta=" + HOY.minusDays(1), ayudante).error("hasta")).contains("anterior al inicio");
+    assertThat(obtener(ruta, LlavesDePrueba.token(estudiante(), "ESTUDIANTE")).estado()).isEqualTo(404);
+  }
+
+  @Test
+  @DisplayName("CU-47: el historial reúne lo ocurrido en las ayudantías del estudiante, dentro del alcance de quien consulta")
+  void historial() {
+    incumplio(HOY.minusDays(2), "No asistió");
+    terminar(renuncia, HOY, RESOLUCION, RENUNCIA);
+    String ruta = RUTA + "/historial/" + estudiante;
+    var hechos = obtener(ruta, coordinador).cuerpo();
+    assertThat(hechos.valueStream().map(h -> h.get("tipo").asString())).containsExactlyInAnyOrder("FINALIZACION", "INCUMPLIMIENTO", "DESIGNACION");
+    assertThat(hechos.valueStream().filter(h -> h.get("tipo").asString().equals("FINALIZACION")).findFirst().orElseThrow().get("detalle").asString()).startsWith("Renuncia");
+    assertThat(hechos.valueStream().map(h -> h.get("fecha").asString()).toList()).isSortedAccordingTo(java.util.Comparator.reverseOrder());
+    assertThat(obtener(ruta, decano).cuerpo()).hasSize(3);
+    assertThat(obtener(ruta, coordinador(carrera(numero()))).cuerpo()).as("otra carrera").isEmpty();
+    assertThat(obtener(ruta, ayudante).estado()).isEqualTo(403);
+  }
+
+  @Test
   @DisplayName("Cada rol ve solo el cierre de su alcance y las acciones que le corresponden")
   void alcance() {
     for (String token : List.of(ayudante, responsable, coordinador, decano)) assertThat(obtener(ruta() + "/cierre", token).estado()).isEqualTo(200);
@@ -288,11 +323,15 @@ class CierreTest extends PruebaDeAyudantias {
 
   /** Llega como la publica Concurso cuando cambia la plantilla vigente. */
   private void plantilla(int numero, String titulo) {
+    plantilla("CERTIFICADO", numero, "<p>" + titulo + "</p><p>{estudiante}: {horas} h, {codigo}</p>");
+  }
+
+  private void plantilla(String tipo, int numero, String cuerpo) {
     ObjectNode e = (ObjectNode) json.readTree(Contratos.leer("eventos/plantilla.actualizada.v1.json"));
     int plantilla = numero();
     e.put("idEvento", UUID.randomUUID().toString()).put("secuencia", plantilla);
-    ((ObjectNode) e.get("datos")).put("idPlantilla", plantilla).put("numeroVersion", numero)
-        .put("contenido", "<html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>C</title></head><body><p>" + titulo + "</p><p>{estudiante}: {horas} h, {codigo}</p></body></html>");
+    ((ObjectNode) e.get("datos")).put("idPlantilla", plantilla).put("tipo", tipo).put("numeroVersion", numero)
+        .put("contenido", "<html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>C</title></head><body>" + cuerpo + "</body></html>");
     rabbit.send(Topologia.INTERCAMBIO, Topologia.PLANTILLA_ACTUALIZADA, MessageBuilder.withBody(e.toString().getBytes(StandardCharsets.UTF_8)).build());
     await().atMost(Duration.ofSeconds(10)).until(() -> PROPIETARIO.sql("SELECT EXISTS (SELECT 1 FROM normativa.plantilla_documento WHERE id_plantilla = :id)").param("id", plantilla).query(Boolean.class).single());
   }

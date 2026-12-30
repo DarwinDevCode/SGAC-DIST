@@ -86,13 +86,10 @@ public class Actas {
           FROM seleccion.oferta o JOIN seleccion.convocatoria c USING (id_convocatoria) JOIN academico.carrera k USING (id_carrera) JOIN academico.unidad_academica u USING (id_unidad)
           JOIN academico.asignatura a USING (id_asignatura) JOIN normativa.version_normativa n USING (id_version) JOIN seleccion.comision x USING (id_convocatoria)
           JOIN soporte.resolucion r ON r.id_resolucion = x.id_resolucion WHERE o.id_oferta = :id""").param("id", idOferta).query(Actas::encabezado).single());
-    d.put("componentes", jdbc.sql("SELECT nombre, puntaje_maximo FROM normativa.componente_evaluacion WHERE id_version = :version ORDER BY orden").param("version", d.get("version"))
-        .query((f, i) -> Map.of("nombre", f.getString(1), "maximo", entero(f.getBigDecimal(2)))).list());
+    d.put("componentes", componentes((int) d.get("version")));
     List<Map<String, Object>> puestos = puestos(idOferta);
     d.put("puestos", puestos);
-    d.put("ausentes", jdbc.sql("""
-        SELECT u.apellidos || ' ' || u.nombres FROM seleccion.postulacion p JOIN seguridad.usuario u ON u.id_usuario = p.id_estudiante
-         WHERE p.id_oferta = :id AND p.estado = 'NO_SE_PRESENTO' ORDER BY p.enviada_en, p.id_postulacion""").param("id", idOferta).query((f, i) -> Map.of("nombre", f.getString(1))).list());
+    d.put("ausentes", ausentes(idOferta));
     d.put("integrantes", jdbc.sql("""
         SELECT concat_ws(' ', u.titulo, u.nombres, u.apellidos), k.nombre FROM seleccion.integrante_comision i JOIN seleccion.oferta o USING (id_convocatoria)
           JOIN seguridad.usuario u USING (id_usuario) JOIN normativa.cargo_comision k USING (id_cargo) WHERE o.id_oferta = :id AND i.hasta IS NULL ORDER BY k.id_cargo, i.id_integrante""")
@@ -114,7 +111,18 @@ public class Actas {
     return d;
   }
 
-  private List<Map<String, Object>> puestos(int idOferta) {
+  List<Map<String, String>> componentes(int idVersion) {
+    return jdbc.sql("SELECT nombre, puntaje_maximo FROM normativa.componente_evaluacion WHERE id_version = :version ORDER BY orden").param("version", idVersion)
+        .query((f, i) -> Map.of("nombre", f.getString(1), "maximo", entero(f.getBigDecimal(2)))).list();
+  }
+
+  List<Map<String, String>> ausentes(int idOferta) {
+    return jdbc.sql("""
+        SELECT u.apellidos || ' ' || u.nombres FROM seleccion.postulacion p JOIN seguridad.usuario u ON u.id_usuario = p.id_estudiante
+         WHERE p.id_oferta = :id AND p.estado = 'NO_SE_PRESENTO' ORDER BY p.enviada_en, p.id_postulacion""").param("id", idOferta).query((f, i) -> Map.of("nombre", f.getString(1))).list();
+  }
+
+  List<Map<String, Object>> puestos(int idOferta) {
     Map<Integer, List<Map<String, Object>>> puntajes = new HashMap<>();
     jdbc.sql("""
         SELECT v.id_postulacion, v.puntaje FROM seleccion.v_puntaje_componente v JOIN seleccion.postulacion p USING (id_postulacion)

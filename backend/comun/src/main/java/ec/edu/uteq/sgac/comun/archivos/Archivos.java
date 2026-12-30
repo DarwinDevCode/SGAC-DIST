@@ -2,6 +2,7 @@ package ec.edu.uteq.sgac.comun.archivos;
 
 import ec.edu.uteq.sgac.comun.errores.ReglaException;
 import ec.edu.uteq.sgac.comun.seguridad.UsuarioActual;
+import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -70,7 +71,12 @@ public class Archivos {
     }
   }
 
-  public record Contenido(String nombre, String tipoMime, long tamano, InputStream datos) {}
+  public record Contenido(String nombre, String tipoMime, long tamano, InputStream datos) {
+    /** Un documento que se genera al pedirlo y no se guarda. */
+    public static Contenido pdf(String nombre, byte[] pdf) {
+      return new Contenido(nombre, Formato.PDF.tipoMime, pdf.length, new ByteArrayInputStream(pdf));
+    }
+  }
 
   private record Fila(String clave, String nombreOriginal, String tipoMime, long tamanoBytes) {}
 

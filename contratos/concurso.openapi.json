@@ -11,6 +11,19 @@
         "required" : [ "cantidad" ],
         "type" : "object"
       },
+      "ActivacionDeReglamento" : {
+        "properties" : {
+          "resolucion" : {
+            "$ref" : "#/components/schemas/Resolucion"
+          },
+          "vigenteDesde" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "resolucion", "vigenteDesde" ],
+        "type" : "object"
+      },
       "ActividadCalendario" : {
         "properties" : {
           "fecha" : {
@@ -221,6 +234,22 @@
         "required" : [ "cantidad", "descripcion", "id", "nombre" ],
         "type" : "object"
       },
+      "CargoDelReglamento" : {
+        "properties" : {
+          "cantidad" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "descripcion" : {
+            "type" : "string"
+          },
+          "nombre" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "cantidad", "descripcion", "nombre" ],
+        "type" : "object"
+      },
       "CarreraActiva" : {
         "properties" : {
           "id" : {
@@ -232,6 +261,21 @@
           }
         },
         "required" : [ "id", "nombre" ],
+        "type" : "object"
+      },
+      "CausalDelReglamento" : {
+        "properties" : {
+          "articulo" : {
+            "type" : [ "string", "null" ]
+          },
+          "descripcion" : {
+            "type" : "string"
+          },
+          "tipo" : {
+            "$ref" : "#/components/schemas/TipoDeCausal"
+          }
+        },
+        "required" : [ "articulo", "descripcion", "tipo" ],
         "type" : "object"
       },
       "CierreDeAsignatura" : {
@@ -377,6 +421,27 @@
         "required" : [ "id", "modo", "nombre", "puntajeMaximo", "rubros" ],
         "type" : "object"
       },
+      "ComponenteDelReglamento" : {
+        "properties" : {
+          "modo" : {
+            "$ref" : "#/components/schemas/ModoDelComponente"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "puntajeMaximo" : {
+            "type" : "number"
+          },
+          "rubros" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RubroDelReglamento"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "modo", "nombre", "puntajeMaximo", "rubros" ],
+        "type" : "object"
+      },
       "ConcursoDeAsignatura" : {
         "properties" : {
           "asignatura" : {
@@ -455,6 +520,99 @@
           }
         },
         "required" : [ "carreras", "idCarrera", "idPostulacion", "motivo" ],
+        "type" : "object"
+      },
+      "ContenidoDelReglamento" : {
+        "properties" : {
+          "cargos" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CargoDelReglamento"
+            },
+            "type" : "array"
+          },
+          "causales" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CausalDelReglamento"
+            },
+            "type" : "array"
+          },
+          "componentes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ComponenteDelReglamento"
+            },
+            "type" : "array"
+          },
+          "desempate" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CriterioDelReglamento"
+            },
+            "type" : "array"
+          },
+          "diasCitacion" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "diasInscripcion" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "documentos" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DocumentoDelReglamento"
+            },
+            "type" : "array"
+          },
+          "maxAyudantias" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "maxPostulaciones" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "mesesInhabilitacion" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "minutosExposicion" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "minutosPreguntas" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "modalidades" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ModalidadDelReglamento"
+            },
+            "type" : "array"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "periodicidad" : {
+            "$ref" : "#/components/schemas/PeriodicidadDeInforme"
+          },
+          "puntajeMinimo" : {
+            "type" : "number"
+          },
+          "quorum" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "requisitos" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RequisitoDelReglamento"
+            },
+            "type" : "array"
+          },
+          "umbral" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "cargos", "causales", "componentes", "desempate", "diasCitacion", "diasInscripcion", "documentos", "maxAyudantias", "maxPostulaciones", "mesesInhabilitacion", "minutosExposicion", "minutosPreguntas", "modalidades", "nombre", "periodicidad", "puntajeMinimo", "quorum", "requisitos", "umbral" ],
         "type" : "object"
       },
       "Convocatoria" : {
@@ -577,6 +735,15 @@
           }
         },
         "required" : [ "asignaturas", "id", "nombre" ],
+        "type" : "object"
+      },
+      "CopiaDeReglamento" : {
+        "properties" : {
+          "nombre" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "nombre" ],
         "type" : "object"
       },
       "CorreccionDeAdmision" : {
@@ -738,6 +905,18 @@
         "required" : [ "descripcion", "id" ],
         "type" : "object"
       },
+      "CriterioDelReglamento" : {
+        "properties" : {
+          "componente" : {
+            "type" : [ "string", "null" ]
+          },
+          "descripcion" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "componente", "descripcion" ],
+        "type" : "object"
+      },
       "CuposDeOferta" : {
         "properties" : {
           "cupos" : {
@@ -870,6 +1049,16 @@
         "required" : [ "favorable", "observacion" ],
         "type" : "object"
       },
+      "DerogacionDeReglamento" : {
+        "properties" : {
+          "vigenteHasta" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "vigenteHasta" ],
+        "type" : "object"
+      },
       "Desempate" : {
         "properties" : {
           "idCriterio" : {
@@ -924,6 +1113,30 @@
         "required" : [ "descripcion", "desde", "hasta" ],
         "type" : "object"
       },
+      "DiaRegistrado" : {
+        "properties" : {
+          "descripcion" : {
+            "type" : "string"
+          },
+          "desde" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "hasta" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "tipo" : {
+            "$ref" : "#/components/schemas/TipoDeDiaNoLaborable"
+          }
+        },
+        "required" : [ "descripcion", "desde", "hasta", "id", "tipo" ],
+        "type" : "object"
+      },
       "DocumentoDelPostulante" : {
         "properties" : {
           "id" : {
@@ -942,6 +1155,35 @@
           }
         },
         "required" : [ "id", "nombre", "tamano", "tipo" ],
+        "type" : "object"
+      },
+      "DocumentoDelReglamento" : {
+        "properties" : {
+          "formatos" : {
+            "items" : {
+              "enum" : [ "PDF", "JPG", "PNG" ],
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "obligatorio" : {
+            "type" : "boolean"
+          },
+          "respalda" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "tamanoMaximoKb" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "formatos", "nombre", "obligatorio", "respalda", "tamanoMaximoKb" ],
         "type" : "object"
       },
       "DocumentoExigido" : {
@@ -1104,6 +1346,38 @@
         "required" : [ "calendario", "idPeriodo", "inscripcionDesde", "inscripcionHasta", "ofertas", "oposicionPrevista", "revision", "tipo" ],
         "type" : "object"
       },
+      "EdicionDeDiaNoLaborable" : {
+        "properties" : {
+          "descripcion" : {
+            "type" : "string"
+          },
+          "desde" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "hasta" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "tipo" : {
+            "$ref" : "#/components/schemas/TipoDeDiaNoLaborable"
+          }
+        },
+        "required" : [ "descripcion", "desde", "hasta", "tipo" ],
+        "type" : "object"
+      },
+      "EdicionDeReglamento" : {
+        "properties" : {
+          "contenido" : {
+            "$ref" : "#/components/schemas/ContenidoDelReglamento"
+          },
+          "huella" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "contenido", "huella" ],
+        "type" : "object"
+      },
       "EdicionOferta" : {
         "properties" : {
           "cupos" : {
@@ -1137,8 +1411,32 @@
         "enum" : [ "ENVIADA", "ADMITIDA", "NO_ADMITIDA", "DESISTIDA", "ANULADA", "CALIFICADA", "NO_SE_PRESENTO", "GANADORA", "NO_GANADORA", "DESIERTA" ],
         "type" : "string"
       },
+      "EstudianteConHistorial" : {
+        "properties" : {
+          "correo" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "postulaciones" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "correo", "id", "nombre", "postulaciones" ],
+        "type" : "object"
+      },
       "EtapaConvocatoria" : {
         "enum" : [ "BORRADOR", "PUBLICADA", "INSCRIPCION_ABIERTA", "INSCRIPCION_CERRADA", "RESULTADOS_PUBLICADOS", "ANULADA" ],
+        "type" : "string"
+      },
+      "EtapaDelReglamento" : {
+        "enum" : [ "BORRADOR", "PROXIMA", "VIGENTE", "DEROGADA" ],
         "type" : "string"
       },
       "EvaluacionDeComponente" : {
@@ -1222,6 +1520,53 @@
         "required" : [ "asignatura", "citacion", "componentes", "convocatoria", "correcciones", "declarados", "documentos", "estado", "estudiante", "id", "idOferta", "impideInasistencia", "resultadosPublicados" ],
         "type" : "object"
       },
+      "HechoDeConcurso" : {
+        "properties" : {
+          "asignatura" : {
+            "type" : "string"
+          },
+          "detalle" : {
+            "type" : [ "string", "null" ]
+          },
+          "estado" : {
+            "$ref" : "#/components/schemas/EstadoPostulacion"
+          },
+          "fecha" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "idPostulacion" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "periodo" : {
+            "type" : "string"
+          },
+          "tipo" : {
+            "$ref" : "#/components/schemas/TipoDeHechoDeConcurso"
+          }
+        },
+        "required" : [ "asignatura", "detalle", "estado", "fecha", "idPostulacion", "periodo", "tipo" ],
+        "type" : "object"
+      },
+      "HistorialDeConcursos" : {
+        "properties" : {
+          "correo" : {
+            "type" : "string"
+          },
+          "hechos" : {
+            "items" : {
+              "$ref" : "#/components/schemas/HechoDeConcurso"
+            },
+            "type" : "array"
+          },
+          "nombre" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "correo", "hechos", "nombre" ],
+        "type" : "object"
+      },
       "IntegranteDeComision" : {
         "properties" : {
           "desde" : {
@@ -1279,6 +1624,24 @@
         "required" : [ "horasMax", "horasMin", "id", "nombre", "practicaLaboral" ],
         "type" : "object"
       },
+      "ModalidadDelReglamento" : {
+        "properties" : {
+          "horasMax" : {
+            "type" : "number"
+          },
+          "horasMin" : {
+            "type" : "number"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "practicaLaboral" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "horasMax", "horasMin", "nombre", "practicaLaboral" ],
+        "type" : "object"
+      },
       "ModificacionDeConvocatoria" : {
         "properties" : {
           "anterior" : {
@@ -1306,6 +1669,10 @@
         "type" : "object"
       },
       "ModoDeCalificacion" : {
+        "enum" : [ "UNICA", "PROMEDIO" ],
+        "type" : "string"
+      },
+      "ModoDelComponente" : {
         "enum" : [ "UNICA", "PROMEDIO" ],
         "type" : "string"
       },
@@ -1408,6 +1775,30 @@
         "required" : [ "criterios", "empates", "estado", "impedimentos", "puestos" ],
         "type" : "object"
       },
+      "PaginaEstudianteConHistorial" : {
+        "properties" : {
+          "contenido" : {
+            "items" : {
+              "$ref" : "#/components/schemas/EstudianteConHistorial"
+            },
+            "type" : "array"
+          },
+          "pagina" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "tamano" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "contenido", "pagina", "tamano", "total" ],
+        "type" : "object"
+      },
       "PaginaPostulacionPorCalificar" : {
         "properties" : {
           "contenido" : {
@@ -1479,6 +1870,10 @@
         },
         "required" : [ "contenido", "pagina", "tamano", "total" ],
         "type" : "object"
+      },
+      "PeriodicidadDeInforme" : {
+        "enum" : [ "SEMANAL", "QUINCENAL", "MENSUAL", "SEMESTRAL" ],
+        "type" : "string"
       },
       "PeriodoDisponible" : {
         "properties" : {
@@ -1751,6 +2146,21 @@
         "required" : [ "datos", "idRubro", "puntos" ],
         "type" : "object"
       },
+      "RangoDeNotas" : {
+        "properties" : {
+          "desde" : {
+            "type" : "number"
+          },
+          "hasta" : {
+            "type" : "number"
+          },
+          "puntos" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "desde", "hasta", "puntos" ],
+        "type" : "object"
+      },
       "RangoDeRubro" : {
         "properties" : {
           "desde" : {
@@ -1801,6 +2211,50 @@
         "required" : [ "integrantes", "resolucion" ],
         "type" : "object"
       },
+      "Reglamento" : {
+        "properties" : {
+          "contenido" : {
+            "$ref" : "#/components/schemas/ContenidoDelReglamento"
+          },
+          "convocatorias" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "etapa" : {
+            "$ref" : "#/components/schemas/EtapaDelReglamento"
+          },
+          "huella" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "origen" : {
+            "type" : [ "string", "null" ]
+          },
+          "pendientes" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "resolucion" : {
+            "$ref" : "#/components/schemas/Resolucion",
+            "type" : "null"
+          },
+          "vigenteDesde" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "vigenteHasta" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "contenido", "convocatorias", "etapa", "huella", "id", "origen", "pendientes", "resolucion", "vigenteDesde", "vigenteHasta" ],
+        "type" : "object"
+      },
       "RepublicacionDeResultados" : {
         "properties" : {
           "eventos" : {
@@ -1831,6 +2285,31 @@
           }
         },
         "required" : [ "descripcion", "id", "literal", "obligatorio", "soloPracticaLaboral" ],
+        "type" : "object"
+      },
+      "RequisitoDelReglamento" : {
+        "properties" : {
+          "articulo" : {
+            "type" : "string"
+          },
+          "descripcion" : {
+            "type" : "string"
+          },
+          "literal" : {
+            "type" : "string"
+          },
+          "obligatorio" : {
+            "type" : "boolean"
+          },
+          "responsable" : {
+            "$ref" : "#/components/schemas/ResponsableDeRequisito",
+            "type" : "null"
+          },
+          "soloPracticaLaboral" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "articulo", "descripcion", "literal", "obligatorio", "responsable", "soloPracticaLaboral" ],
         "type" : "object"
       },
       "RequisitoPorVerificar" : {
@@ -1919,6 +2398,10 @@
         "required" : [ "fecha", "numero", "organo" ],
         "type" : "object"
       },
+      "ResponsableDeRequisito" : {
+        "enum" : [ "COORDINADOR", "DOCENTE" ],
+        "type" : "string"
+      },
       "ResponsableDisponible" : {
         "properties" : {
           "docente" : {
@@ -2000,6 +2483,34 @@
           }
         },
         "required" : [ "asignaturas", "carrera", "etapa", "id", "idCarrera", "idPeriodo", "inscripcionDesde", "inscripcionHasta", "nombre", "periodo", "tipo" ],
+        "type" : "object"
+      },
+      "ResumenDeReglamento" : {
+        "properties" : {
+          "convocatorias" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "etapa" : {
+            "$ref" : "#/components/schemas/EtapaDelReglamento"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "vigenteDesde" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "vigenteHasta" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "convocatorias", "etapa", "id", "nombre", "vigenteDesde", "vigenteHasta" ],
         "type" : "object"
       },
       "ResumenPostulacion" : {
@@ -2147,12 +2658,59 @@
         "required" : [ "calculo", "id", "nombre", "puntajeMaximo", "puntosPorUnidad", "rangos", "ventanaMeses" ],
         "type" : "object"
       },
+      "RubroDelReglamento" : {
+        "properties" : {
+          "calculo" : {
+            "$ref" : "#/components/schemas/TipoDeCalculo"
+          },
+          "literal" : {
+            "type" : "string"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "puntajeMaximo" : {
+            "type" : "number"
+          },
+          "puntosPorUnidad" : {
+            "type" : [ "number", "null" ]
+          },
+          "rangos" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RangoDeNotas"
+            },
+            "type" : "array"
+          },
+          "ventanaMeses" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "required" : [ "calculo", "literal", "nombre", "puntajeMaximo", "puntosPorUnidad", "rangos", "ventanaMeses" ],
+        "type" : "object"
+      },
       "TareaDeRevision" : {
         "enum" : [ "DOCUMENTOS", "AVAL", "ADMISION" ],
         "type" : "string"
       },
       "TipoConvocatoria" : {
         "enum" : [ "ORDINARIA", "EXTRAORDINARIA" ],
+        "type" : "string"
+      },
+      "TipoDeCalculo" : {
+        "enum" : [ "RANGO", "RANGO_ACUMULADO", "POR_UNIDAD", "DIRECTO" ],
+        "type" : "string"
+      },
+      "TipoDeCausal" : {
+        "enum" : [ "PERDIDA", "FINALIZACION" ],
+        "type" : "string"
+      },
+      "TipoDeDiaNoLaborable" : {
+        "enum" : [ "FERIADO", "SUSPENSION" ],
+        "type" : "string"
+      },
+      "TipoDeHechoDeConcurso" : {
+        "enum" : [ "POSTULACION", "RESULTADO" ],
         "type" : "string"
       },
       "TipoModificacion" : {
@@ -2781,6 +3339,34 @@
         "tags" : [ "Convocatorias" ]
       }
     },
+    "/api/v1/convocatorias/{id}/resultados/reporte" : {
+      "get" : {
+        "operationId" : "reporteDeResultados",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/pdf" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Reportes" ]
+      }
+    },
     "/api/v1/convocatorias/{id}/retiro" : {
       "post" : {
         "operationId" : "retirar",
@@ -2816,6 +3402,427 @@
           }
         },
         "tags" : [ "Convocatorias" ]
+      }
+    },
+    "/api/v1/historial" : {
+      "get" : {
+        "operationId" : "estudiantes",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "texto",
+          "required" : false,
+          "schema" : {
+            "default" : "",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "pagina",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "tamano",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PaginaEstudianteConHistorial"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Historial" ]
+      }
+    },
+    "/api/v1/historial/{idEstudiante}" : {
+      "get" : {
+        "operationId" : "historialDe",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "idEstudiante",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HistorialDeConcursos"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Historial" ]
+      }
+    },
+    "/api/v1/normativa/dias-no-laborables" : {
+      "get" : {
+        "operationId" : "dias",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "anio",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/DiaRegistrado"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Normativa" ]
+      },
+      "post" : {
+        "operationId" : "registrarDia",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EdicionDeDiaNoLaborable"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DiaRegistrado"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "Normativa" ]
+      }
+    },
+    "/api/v1/normativa/dias-no-laborables/{id}" : {
+      "delete" : {
+        "operationId" : "eliminarDia",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "Normativa" ]
+      },
+      "put" : {
+        "operationId" : "corregirDia",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EdicionDeDiaNoLaborable"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DiaRegistrado"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Normativa" ]
+      }
+    },
+    "/api/v1/normativa/reglamentos" : {
+      "get" : {
+        "operationId" : "reglamentos",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ResumenDeReglamento"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Normativa" ]
+      },
+      "post" : {
+        "operationId" : "crearReglamento",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ContenidoDelReglamento"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Reglamento"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "Normativa" ]
+      }
+    },
+    "/api/v1/normativa/reglamentos/{id}" : {
+      "delete" : {
+        "operationId" : "eliminarReglamento",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "Normativa" ]
+      },
+      "get" : {
+        "operationId" : "reglamento",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Reglamento"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Normativa" ]
+      },
+      "put" : {
+        "operationId" : "guardarReglamento",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EdicionDeReglamento"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Reglamento"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Normativa" ]
+      }
+    },
+    "/api/v1/normativa/reglamentos/{id}/activacion" : {
+      "post" : {
+        "operationId" : "activarReglamento",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ActivacionDeReglamento"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Reglamento"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Normativa" ]
+      }
+    },
+    "/api/v1/normativa/reglamentos/{id}/copias" : {
+      "post" : {
+        "operationId" : "copiarReglamento",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CopiaDeReglamento"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Reglamento"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "Normativa" ]
+      }
+    },
+    "/api/v1/normativa/reglamentos/{id}/derogacion" : {
+      "post" : {
+        "operationId" : "derogarReglamento",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DerogacionDeReglamento"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Reglamento"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Normativa" ]
       }
     },
     "/api/v1/postulaciones" : {
