@@ -8,6 +8,7 @@ import ec.edu.uteq.sgac.concurso.archivos.Archivos;
 import ec.edu.uteq.sgac.concurso.postulaciones.ConsultaPostulaciones.Declarados;
 import ec.edu.uteq.sgac.concurso.postulaciones.ConsultaPostulaciones.Estado;
 import ec.edu.uteq.sgac.concurso.postulaciones.ConsultaPostulaciones.EstadoDocumento;
+import ec.edu.uteq.sgac.concurso.seleccion.ConsultaSeleccion;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -46,11 +47,21 @@ public class ConsultaRevision {
    *
    * @param requisitos solo para el coordinador, que es quien los verifica
    * @param faltaParaAdmitir por qué todavía no se puede admitir; solo para el coordinador y mientras esté en revisión
+   * @param correccion lo que el coordinador puede corregir después de decidir la admisión (RF-061); nulo si no procede
    */
   @Schema(name = "RevisionDePostulacion")
   public record Detalle(int id, Estado estado, @Schema(nullable = true) String motivoEstado, OffsetDateTime enviadaEn, String estudiante, String correo, String convocatoria,
       LocalDate inscripcionHasta, String asignatura, @Schema(nullable = true) String docente, Declarados declarados, List<Documento> documentos,
-      @Schema(nullable = true) Aval aval, List<Requisito> requisitos, List<String> faltaParaAdmitir) {}
+      @Schema(nullable = true) Aval aval, List<Requisito> requisitos, List<String> faltaParaAdmitir,
+      @Schema(nullable = true) Correccion correccion, List<ConsultaSeleccion.Correccion> correcciones) {}
+
+  /**
+   * @param admision también puede cambiar el resultado de la admisión, no solo la verificación
+   * @param enOrdenDeMerito la asignatura ya se cerró y tiene un puesto
+   * @param resultadosPublicados hace falta la resolución que lo autoriza (RN-27)
+   */
+  @Schema(name = "CorreccionPosible")
+  public record Correccion(boolean admision, boolean enOrdenDeMerito, boolean resultadosPublicados) {}
 
   /**
    * @param aplica falso si solo se exige para la práctica laboral y no es el caso
@@ -70,7 +81,8 @@ public class ConsultaRevision {
       @Schema(nullable = true) String revisor, @Schema(nullable = true) OffsetDateTime revisadoEn) {}
 
   private record Fila(int id, Estado estado, String motivoEstado, OffsetDateTime enviadaEn, String estudiante, String correo, String convocatoria, LocalDate inscripcionHasta,
-      String asignatura, String docente, String carrera, int semestre, BigDecimal porcentajeMalla, BigDecimal calificacion, BigDecimal horasDisponibles, boolean practicaLaboral) {}
+      String asignatura, String docente, String carrera, int semestre, BigDecimal porcentajeMalla, BigDecimal calificacion, BigDecimal horasDisponibles, boolean practicaLaboral, boolean cerrada,
+      boolean publicada) {}
 
   private static final String ORIGEN = """
        FROM seleccion.postulacion p JOIN seleccion.oferta o USING (id_oferta) JOIN seleccion.convocatoria c USING (id_convocatoria)
@@ -79,10 +91,12 @@ public class ConsultaRevision {
 
   private final JdbcClient jdbc;
   private final Archivos archivos;
+  private final ConsultaSeleccion seleccion;
 
-  ConsultaRevision(JdbcClient jdbc, Archivos archivos) {
+  ConsultaRevision(JdbcClient jdbc, Archivos archivos, ConsultaSeleccion seleccion) {
     this.jdbc = jdbc;
     this.archivos = archivos;
+    this.seleccion = seleccion;
   }
 
   /** Primero la convocatoria más reciente y, en ella, en el orden en que se enviaron. */
@@ -129,7 +143,7 @@ public class ConsultaRevision {
                (SELECT concat_ws(' ', d.titulo, d.nombres, d.apellidos) FROM academico.responsable_asignatura r JOIN seguridad.usuario d ON d.id_usuario = r.id_docente
                  WHERE r.id_asignatura = o.id_asignatura AND r.id_periodo = c.id_periodo LIMIT 1) AS docente,
                (SELECT nombre FROM academico.carrera k WHERE k.id_carrera = p.id_carrera) AS carrera, p.semestre, p.porcentaje_malla, p.calificacion_asignatura AS calificacion,
-               p.horas_disponibles, p.practica_laboral
+               p.horas_disponibles, p.practica_laboral, o.estado <> 'ACTIVA' AS cerrada, c.estado = 'RESULTADOS_PUBLICADOS' AS publicada
         """ + ORIGEN + alcance() + " AND p.id_postulacion = :id").param("ambito", ambito()).param("id", id).query(Fila.class).optional().orElseThrow(ConsultaRevision::noExiste);
     var documentos = jdbc.sql("""
         SELECT d.id_documento AS id, t.nombre AS tipo, f.nombre_original AS nombre, f.tamano_bytes AS tamano, d.estado, d.observacion,
@@ -144,18 +158,41 @@ public class ConsultaRevision {
     boolean coordina = UsuarioActual.obligatorio().rol().equals(Roles.COORDINADOR);
     return new Detalle(f.id(), f.estado(), f.motivoEstado(), f.enviadaEn(), f.estudiante(), f.correo(), f.convocatoria(), f.inscripcionHasta(), f.asignatura(), f.docente(),
         new Declarados(f.carrera(), f.semestre(), f.porcentajeMalla(), f.calificacion(), f.horasDisponibles(), f.practicaLaboral()), documentos, aval, coordina ? requisitos(id) : List.of(),
-        coordina && f.estado() == Estado.ENVIADA ? faltaParaAdmitir(id) : List.of());
+        coordina && f.estado() == Estado.ENVIADA ? faltaParaAdmitir(id) : List.of(), coordina ? correccion(f.estado(), f.cerrada(), f.publicada()) : null,
+        coordina ? seleccion.correcciones(id) : List.of());
+  }
+
+  /**
+   * Quien no se presentó ya está fuera del concurso, y a quien no fue admitido no se le puede incluir en una asignatura ya cerrada: en
+   * esos casos solo se corrige la verificación.
+   */
+  static Correccion correccion(Estado estado, boolean cerrada, boolean publicada) {
+    return switch (estado) {
+      case ENVIADA, DESISTIDA, ANULADA, CALIFICADA -> null;
+      case ADMITIDA -> new Correccion(true, false, publicada);
+      case NO_ADMITIDA -> new Correccion(!cerrada, false, publicada);
+      case NO_SE_PRESENTO -> new Correccion(false, false, publicada);
+      case GANADORA, NO_GANADORA, DESIERTA -> new Correccion(true, true, publicada);
+    };
   }
 
   /** Lo que impide admitirla. La regla está en la base, que la vuelve a comprobar al guardar (RF-015, RF-016). */
   List<String> faltaParaAdmitir(int id) {
-    var falta = new ArrayList<>(jdbc.sql("SELECT regexp_replace(e, '^[A-Z]+-[0-9]+: ', '') FROM seleccion.fn_errores_admision(:id) e").param("id", id).query(String.class).list());
+    var falta = new ArrayList<>(incumplidos(id));
     boolean sinRevisar = jdbc.sql("SELECT " + condicion(Tarea.DOCUMENTOS) + " FROM seleccion.postulacion p WHERE p.id_postulacion = :id").param("id", id).query(Boolean.class).single();
     if (sinRevisar) falta.addFirst("hay documentos sin revisar");
-    return falta.stream().map(t -> Character.toUpperCase(t.charAt(0)) + t.substring(1)).toList();
+    return mayusculas(falta);
   }
 
-  private List<Requisito> requisitos(int id) {
+  List<String> incumplidos(int id) {
+    return jdbc.sql("SELECT regexp_replace(e, '^[A-Z]+-[0-9]+: ', '') FROM seleccion.fn_errores_admision(:id) e").param("id", id).query(String.class).list();
+  }
+
+  static List<String> mayusculas(List<String> textos) {
+    return textos.stream().map(t -> Character.toUpperCase(t.charAt(0)) + t.substring(1)).toList();
+  }
+
+  List<Requisito> requisitos(int id) {
     return jdbc.sql("""
         SELECT r.id_requisito, r.literal, r.descripcion, r.obligatorio, r.condicion = 'SIEMPRE' OR p.practica_laboral, r.responsable = 'DOCENTE',
                ARRAY(SELECT t.nombre FROM normativa.requisito_documento x JOIN normativa.tipo_documento t USING (id_tipo_documento) WHERE x.id_requisito = r.id_requisito ORDER BY t.orden),

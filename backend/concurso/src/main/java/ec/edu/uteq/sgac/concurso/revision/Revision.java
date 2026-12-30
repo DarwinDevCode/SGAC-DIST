@@ -110,12 +110,18 @@ public class Revision {
   @Transactional
   public void requisitos(int id, List<RequisitoVerificado> verificados) {
     bloquear(id);
+    var errores = new Errores();
+    validar(errores, id, verificados);
+    errores.lanzar();
+    guardar(id, verificados);
+  }
+
+  void validar(Errores errores, int id, List<RequisitoVerificado> verificados) {
     Map<Integer, Aplicable> aplicables = jdbc.sql("""
         SELECT r.id_requisito AS id, r.responsable = 'DOCENTE' AS es_aval FROM seleccion.postulacion p JOIN normativa.requisito r ON r.id_version = seleccion.fn_version_postulacion(p.id_postulacion)
          WHERE p.id_postulacion = :id AND (r.condicion = 'SIEMPRE' OR p.practica_laboral)""").param("id", id).query(Aplicable.class).stream().collect(Collectors.toMap(Aplicable::id, Function.identity()));
     boolean avalFavorable = jdbc.sql("SELECT EXISTS (SELECT 1 FROM seleccion.aval_docente WHERE id_postulacion = :id AND favorable)").param("id", id).query(Boolean.class).single();
     List<Integer> documentos = jdbc.sql("SELECT id_documento FROM seleccion.documento_postulacion WHERE id_postulacion = :id").param("id", id).query(Integer.class).list();
-    var errores = new Errores();
     for (var v : verificados) {
       String campo = "requisitos[" + v.id() + "]";
       Aplicable r = aplicables.get(v.id());
@@ -125,7 +131,9 @@ public class Revision {
           .si(v.idDocumento() != null && !documentos.contains(v.idDocumento()), campo, "Elige un documento de esta postulación.")
           .si(observacion != null && observacion.length() > TEXTO_MAXIMO, campo, "Usa hasta 500 caracteres en la observación.");
     }
-    errores.lanzar();
+  }
+
+  void guardar(int id, List<RequisitoVerificado> verificados) {
     for (var v : verificados) {
       if (v.resultado() == null) {
         jdbc.sql("DELETE FROM seleccion.verificacion_requisito WHERE id_postulacion = :id AND id_requisito = :requisito").param("id", id).param("requisito", v.id()).update();
@@ -158,7 +166,7 @@ public class Revision {
     cambio.registrar(id, Estado.ADMITIDA, null);
   }
 
-  private static String textoOpcional(String t) {
+  static String textoOpcional(String t) {
     return t == null || t.isBlank() ? null : t.strip();
   }
 

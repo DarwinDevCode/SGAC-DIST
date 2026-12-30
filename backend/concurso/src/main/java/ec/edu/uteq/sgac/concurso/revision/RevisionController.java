@@ -3,6 +3,7 @@ package ec.edu.uteq.sgac.concurso.revision;
 import ec.edu.uteq.sgac.comun.datos.Pagina;
 import ec.edu.uteq.sgac.concurso.archivos.Descarga;
 import ec.edu.uteq.sgac.concurso.postulaciones.ConsultaPostulaciones.Estado;
+import ec.edu.uteq.sgac.concurso.seleccion.Correcciones;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -26,10 +27,12 @@ import org.springframework.web.bind.annotation.RestController;
 @PreAuthorize("hasRole('COORDINADOR')")
 class RevisionController {
   private final Revision revision;
+  private final CorreccionDeAdmision correccion;
   private final ConsultaRevision consulta;
 
-  RevisionController(Revision revision, ConsultaRevision consulta) {
+  RevisionController(Revision revision, CorreccionDeAdmision correccion, ConsultaRevision consulta) {
     this.revision = revision;
+    this.correccion = correccion;
     this.consulta = consulta;
   }
 
@@ -76,6 +79,18 @@ class RevisionController {
   @PostMapping("/{id}/admision")
   ConsultaRevision.Detalle decidirAdmision(@PathVariable int id, @RequestBody Revision.DecisionDeAdmision decision) {
     revision.decidir(id, decision);
+    return consulta.obtener(id);
+  }
+
+  /** A quiénes les cambiaría el resultado. No guarda nada. */
+  @PostMapping("/{id}/correcciones/previa")
+  List<Correcciones.CambioDeResultado> previaDeCorreccion(@PathVariable int id, @RequestBody CorreccionDeAdmision.Pedido pedido) {
+    return correccion.previa(id, pedido);
+  }
+
+  @PostMapping("/{id}/correcciones")
+  ConsultaRevision.Detalle corregirAdmision(@PathVariable int id, @RequestBody CorreccionDeAdmision.Pedido pedido) {
+    correccion.corregir(id, pedido);
     return consulta.obtener(id);
   }
 

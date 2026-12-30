@@ -18,6 +18,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /** Ayudantías recibe los resultados publicados con sus condiciones (CU-29, ADR-005). */
@@ -45,6 +46,12 @@ class ResultadosTest {
     publicar(Topologia.RESULTADOS_CORREGIDOS, corregido);
     esperar(100, 99);
     assertThat(jdbc.sql("SELECT puntaje_total::text FROM seleccion.resultado WHERE id_postulacion = 10090").query(String.class).single()).isEqualTo("34.00");
+    ObjectNode sinLaPrimera = resultados(Topologia.RESULTADOS_CORREGIDOS, 100, 101);
+    ((ArrayNode) sinLaPrimera.at("/datos/ofertas/0/postulaciones")).remove(0);
+    publicar(Topologia.RESULTADOS_CORREGIDOS, sinLaPrimera);
+    esperar(100, 101);
+    assertThat(jdbc.sql("SELECT estado || ' ' || (SELECT count(*) FROM seleccion.resultado r WHERE r.id_postulacion = p.id_postulacion) FROM seleccion.postulacion p WHERE id_postulacion = 10090").query(String.class).single())
+        .as("quien sale del concurso ya no cuenta").isEqualTo("NO_ADMITIDA 0");
     assertThat(rabbit.receive(Topologia.COLA_AYUDANTIAS + Topologia.DESCARTES)).as("ningún evento se descarta").isNull();
   }
 

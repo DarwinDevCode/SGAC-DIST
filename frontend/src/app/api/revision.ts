@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { pedirArchivo } from './archivo';
-import type { ConvocatoriaPorRevisar, DocumentoRevisado, PaginaPorRevisar, RequisitoVerificado, RevisionDePostulacion } from './tipos';
+import type { CambioDeResultado, ConvocatoriaPorRevisar, CorreccionDeAdmision, DocumentoRevisado, PaginaPorRevisar, RequisitoVerificado, RevisionDePostulacion } from './tipos';
 
 const API = '/api/v1/revision/postulaciones';
 
@@ -28,6 +28,9 @@ export class ApiRevision {
   decidirAdmision(id: number, admitida: boolean, motivo: string | null): Observable<RevisionDePostulacion> {
     return this.http.post<RevisionDePostulacion>(`${API}/${id}/admision`, { admitida, motivo });
   }
+  /** A quiénes les cambiaría el resultado; no guarda nada. */
+  previaDeCorreccion(id: number, pedido: CorreccionDeAdmision): Observable<CambioDeResultado[]> { return this.http.post<CambioDeResultado[]>(`${API}/${id}/correcciones/previa`, pedido); }
+  corregir(id: number, pedido: CorreccionDeAdmision): Observable<RevisionDePostulacion> { return this.http.post<RevisionDePostulacion>(`${API}/${id}/correcciones`, pedido); }
   registrarAval(id: number, favorable: boolean, observacion: string): Observable<RevisionDePostulacion> {
     return this.http.put<RevisionDePostulacion>(`${API}/${id}/aval`, { favorable, observacion });
   }

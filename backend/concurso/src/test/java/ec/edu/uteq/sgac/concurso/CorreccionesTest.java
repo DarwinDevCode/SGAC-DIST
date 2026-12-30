@@ -106,13 +106,36 @@ class CorreccionesTest extends PruebaDeSeleccion {
     cerrar();
     assertThat(corregir(coordinador, primera, "8", MOTIVO, null, List.of(segunda, primera)).estado()).isEqualTo(404);
     assertThat(corregir(comision.getFirst(), primera, "9.6", MOTIVO, null, List.of(primera, segunda)).detalle()).startsWith("La calificación es la misma");
-    Map<String, Object> suya = new HashMap<>(cuerpo("8", MOTIVO, null, List.of(primera, segunda), List.of()));
-    suya.put("idComponente", oposicion);
-    suya.put("rubros", List.of(rubroCon(rubro(oposicion, "a"), dato("9.5")), rubroCon(rubro(oposicion, "b"), dato("4")), rubroCon(rubro(oposicion, "c"), dato("5"))));
-    var r = enviar(SELECCION + "/postulaciones/" + primera + "/correcciones", comision.get(1), suya);
+    var r = enviar(SELECCION + "/postulaciones/" + primera + "/correcciones", comision.get(1), deOposicion("9.5"));
     assertThat(r.estado()).as(r.cuerpo().toString()).isEqualTo(200);
     assertThat(r.cuerpo().get("correcciones").valueStream().map(c -> c.get("detalle").asString()).toList()).anyMatch(d -> d.startsWith("Oposición"));
     assertThat(PROPIETARIO.sql("SELECT count(DISTINCT puntos) FROM seleccion.calificacion WHERE id_postulacion = %d AND id_rubro = %d".formatted(primera, rubro(oposicion, "a"))).query(Integer.class).single()).isEqualTo(2);
+  }
+
+  @Test
+  @DisplayName("La oposición que calificó un integrante reemplazado la corrige quien ocupa hoy su cargo, y se conserva quién la puso")
+  void deUnReemplazado() {
+    cerrar();
+    int anterior = PROPIETARIO.sql("SELECT id_integrante FROM seleccion.integrante_comision WHERE id_convocatoria = %d AND id_usuario = %d".formatted(convocatoria, personas.get(1))).query(Integer.class).single();
+    int nuevo = docente();
+    forzar("UPDATE seleccion.integrante_comision SET hasta = now(), motivo_reemplazo = 'Licencia', documento_reemplazo = 'Oficio 12' WHERE id_integrante = " + anterior);
+    forzar("INSERT INTO seleccion.integrante_comision (id_convocatoria, id_cargo, id_usuario, desde, id_reemplaza_a) SELECT id_convocatoria, id_cargo, %d, now(), id_integrante FROM seleccion.integrante_comision WHERE id_integrante = %d"
+        .formatted(nuevo, anterior));
+    String token = LlavesDePrueba.token(nuevo, "DOCENTE");
+    assertThat(componente(obtener(SELECCION + "/postulaciones/" + primera, token).cuerpo(), oposicion).get("corregible").asBoolean()).isTrue();
+    var r = enviar(SELECCION + "/postulaciones/" + primera + "/correcciones", token, deOposicion("9.5"));
+    assertThat(r.estado()).as(r.cuerpo().toString()).isEqualTo(200);
+    assertThat(r.cuerpo().get("correcciones").get(r.cuerpo().get("correcciones").size() - 1).get("autor").asString()).endsWith("Apellido" + nuevo);
+    assertThat(PROPIETARIO.sql("SELECT count(*) FILTER (WHERE id_integrante = %d) || ' ' || count(*) FROM seleccion.calificacion WHERE id_postulacion = %d AND id_rubro = %d"
+        .formatted(anterior, primera, rubro(oposicion, "a"))).query(String.class).single()).isEqualTo("1 3");
+    assertThat(enviar(SELECCION + "/postulaciones/" + primera + "/correcciones", comision.get(1), deOposicion("9")).estado()).as("quien fue reemplazado ya no entra").isEqualTo(404);
+  }
+
+  private Map<String, Object> deOposicion(String material) {
+    Map<String, Object> c = new HashMap<>(cuerpo("8", MOTIVO, null, List.of(primera, segunda), List.of()));
+    c.put("idComponente", oposicion);
+    c.put("rubros", List.of(rubroCon(rubro(oposicion, "a"), dato(material)), rubroCon(rubro(oposicion, "b"), dato("4")), rubroCon(rubro(oposicion, "c"), dato("5"))));
+    return c;
   }
 
   private void cerrar() {

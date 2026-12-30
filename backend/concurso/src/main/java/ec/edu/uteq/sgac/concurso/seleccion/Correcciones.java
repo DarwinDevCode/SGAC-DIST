@@ -18,17 +18,19 @@ import ec.edu.uteq.sgac.concurso.seleccion.Modelo.Modo;
 import ec.edu.uteq.sgac.concurso.seleccion.Modelo.Rubro;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.interceptor.TransactionAspectSupport;
 
 /**
- * Corrección de una calificación cuando la asignatura ya se cerró (CU-30; RF-061, RN-27).
+ * Corrección de una calificación cuando la asignatura ya se cerró, o de una admisión que la deja sin uno de sus postulantes (CU-30; RF-061, RN-27).
  * Conserva el valor anterior, vuelve a ordenar el concurso y, si los resultados son públicos, avisa a quienes les cambió el suyo.
  */
 @Service
@@ -52,7 +54,12 @@ public class Correcciones {
 
   private record Guardada(int id, BigDecimal puntos) {}
 
-  private record Convocatoria(int idUnidad, boolean publicada, Integer idResolucion) {}
+  /** @param idResolucion la que aprobó los resultados, si ya son públicos */
+  public record Convocatoria(int id, int idUnidad, boolean publicada, Integer idResolucion) {}
+
+  /** @param ahora nulo si sale del orden de mérito */
+  @Schema(name = "CambioDeResultado")
+  public record CambioDeResultado(int idPostulacion, String estudiante, String antes, @Schema(nullable = true) String ahora) {}
 
   private final JdbcClient jdbc;
   private final ConsultaSeleccion consulta;
@@ -88,12 +95,38 @@ public class Correcciones {
     errores.texto(pedido.motivo(), MOTIVO_MAXIMO, "motivo", "Escribe el motivo de la corrección.");
     if (c.publicada()) Resoluciones.validar(errores, pedido.resolucion());
     errores.lanzar();
-    Integer resolucion = c.publicada() ? resoluciones.registrar(c.idUnidad(), pedido.resolucion(), null) : null;
+    Integer resolucion = autorizar(c, pedido.resolucion());
     String motivo = pedido.motivo().strip();
     aplicar(s, pedido, motivo, resolucion);
     var cambios = cierre.recalcular(s.idOferta(), new Cierre.Pedido(pedido.orden(), pedido.desempates())).cambios();
-    cambios.forEach((postulacion, l) -> registrar(postulacion, "RESULTADO", "Orden de mérito", texto(l.getFirst()), texto(l.getLast()), motivo, resolucion));
+    registrar(cambios, motivo, resolucion);
     if (c.publicada() && !cambios.isEmpty()) publicacion.corregir(s.idConvocatoria(), cambios.keySet());
+  }
+
+  /**
+   * Saca de un concurso cerrado a quien deja de estar admitido y vuelve a ordenar a los demás, que conservan sus empates resueltos.
+   * Quien llama ya bloqueó la asignatura y registró por qué; el cambio de estado lo hace él.
+   */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public List<CambioDeResultado> excluir(int id, int idOferta, Convocatoria c, String motivo, Integer resolucion) {
+    record Nombre(int id, String estudiante) {}
+    Map<Integer, String> nombres = jdbc.sql("SELECT p.id_postulacion AS id, u.nombres || ' ' || u.apellidos AS estudiante FROM seleccion.postulacion p JOIN seguridad.usuario u ON u.id_usuario = p.id_estudiante WHERE p.id_oferta = :id")
+        .param("id", idOferta).query(Nombre.class).stream().collect(Collectors.toMap(Nombre::id, Nombre::estudiante));
+    String antes = texto(cierre.lugar(id));
+    registrar(id, "RESULTADO", "Orden de mérito", antes, "Fuera del concurso", motivo, resolucion);
+    var cambios = cierre.excluir(idOferta, id);
+    registrar(cambios, motivo, resolucion);
+    // También si a nadie más le cambió el puesto: quien designa debe saber que esta persona ya no cuenta
+    if (c.publicada()) publicacion.corregir(c.id(), cambios.keySet());
+    List<CambioDeResultado> todos = new ArrayList<>(List.of(new CambioDeResultado(id, nombres.get(id), antes, null)));
+    cambios.forEach((x, l) -> todos.add(new CambioDeResultado(x, nombres.get(x), texto(l.getFirst()), texto(l.getLast()))));
+    return todos;
+  }
+
+  /** Devuelve la resolución que respalda el cambio; nula mientras los resultados no sean públicos (RN-27). */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public Integer autorizar(Convocatoria c, Resolucion r) {
+    return c.publicada() ? resoluciones.registrar(c.idUnidad(), r, null) : null;
   }
 
   /** Bloquea en el mismo orden que el cierre: primero la asignatura, después sus postulaciones. */
@@ -107,9 +140,10 @@ public class Correcciones {
   }
 
   /** El bloqueo impide que se publiquen los resultados a mitad de la corrección. */
-  private Convocatoria convocatoria(int id) {
+  @Transactional(propagation = Propagation.MANDATORY)
+  public Convocatoria convocatoria(int id) {
     return jdbc.sql("""
-        SELECT k.id_unidad, c.estado = 'RESULTADOS_PUBLICADOS' AS publicada, c.id_resolucion_resultados AS id_resolucion FROM seleccion.convocatoria c JOIN academico.carrera k USING (id_carrera)
+        SELECT c.id_convocatoria AS id, k.id_unidad, c.estado = 'RESULTADOS_PUBLICADOS' AS publicada, c.id_resolucion_resultados AS id_resolucion FROM seleccion.convocatoria c JOIN academico.carrera k USING (id_carrera)
          WHERE c.id_convocatoria = :id FOR SHARE OF c""").param("id", id).query(Convocatoria.class).single();
   }
 
@@ -120,7 +154,7 @@ public class Correcciones {
     errores.lanzar();
     boolean cambio = false;
     for (Rubro r : c.rubros()) {
-      Guardada g = guardada(s, c, r).orElseThrow(() -> ReglaException.conflicto("Solo puedes corregir lo que calificaste."));
+      Guardada g = guardada(s, c, r).orElseThrow(() -> ReglaException.conflicto("Solo puedes corregir la calificación de tu cargo."));
       List<Dato> datos = nuevos.get(r.id());
       String antes = texto(r, g.puntos(), datos(g.id()));
       String ahora = texto(r, Puntos.de(r, datos.stream().map(Dato::valor).toList()), datos);
@@ -134,7 +168,7 @@ public class Correcciones {
   }
 
   private Optional<Guardada> guardada(Situacion s, Componente c, Rubro r) {
-    return jdbc.sql("SELECT id_calificacion AS id, puntos FROM seleccion.calificacion WHERE id_postulacion = :id AND id_rubro = :rubro" + (c.modo() == Modo.PROMEDIO ? " AND id_integrante = :integrante" : ""))
+    return jdbc.sql("SELECT id_calificacion AS id, puntos FROM seleccion.calificacion WHERE id_postulacion = :id AND id_rubro = :rubro" + (c.modo() == Modo.PROMEDIO ? " AND " + ConsultaSeleccion.MISMO_CARGO : ""))
         .param("id", s.id()).param("rubro", r.id()).param("integrante", s.idIntegrante()).query(Guardada.class).optional();
   }
 
@@ -142,7 +176,13 @@ public class Correcciones {
     return jdbc.sql("SELECT descripcion, valor, id_documento FROM seleccion.dato_calificacion WHERE id_calificacion = :id ORDER BY orden").param("id", idCalificacion).query(Dato.class).list();
   }
 
-  private void registrar(int postulacion, String objeto, String detalle, String anterior, String nuevo, String motivo, Integer resolucion) {
+  private void registrar(Map<Integer, List<Lugar>> cambios, String motivo, Integer resolucion) {
+    cambios.forEach((postulacion, l) -> registrar(postulacion, "RESULTADO", "Orden de mérito", texto(l.getFirst()), texto(l.getLast()), motivo, resolucion));
+  }
+
+  /** La base solo admite un cambio en lo que ya se cerró si su corrección está registrada en la misma transacción. */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void registrar(int postulacion, String objeto, String detalle, String anterior, String nuevo, String motivo, Integer resolucion) {
     jdbc.sql("""
         INSERT INTO seleccion.correccion (id_postulacion, objeto, detalle, valor_anterior, valor_nuevo, motivo, id_resolucion, id_autor)
         VALUES (:postulacion, :objeto, :detalle, :anterior, :nuevo, :motivo, :resolucion, :autor)""")

@@ -50,6 +50,14 @@ class CopiaDeResultados {
           .param("horas", o.horasSemanales()).param("cupos", o.cupos()).param("estado", o.estado()).param("secuencia", secuencia).update();
       o.postulaciones().forEach(p -> puesto(o.id(), p, secuencia));
     }
+    excluir(d.idConvocatoria(), secuencia);
+  }
+
+  /** Una corrección puede sacar a alguien del concurso: ya no viene en el evento y deja de tener un puesto (RF-061). */
+  private void excluir(int idConvocatoria, long secuencia) {
+    String ausentes = "SELECT id_postulacion FROM seleccion.postulacion p JOIN seleccion.oferta o USING (id_oferta) WHERE o.id_convocatoria = :convocatoria AND p.secuencia_origen < :secuencia";
+    jdbc.sql("DELETE FROM seleccion.resultado WHERE id_postulacion IN (" + ausentes + ")").param("convocatoria", idConvocatoria).param("secuencia", secuencia).update();
+    jdbc.sql("UPDATE seleccion.postulacion SET estado = 'NO_ADMITIDA', secuencia_origen = :secuencia WHERE id_postulacion IN (" + ausentes + ")").param("convocatoria", idConvocatoria).param("secuencia", secuencia).update();
   }
 
   private void puesto(int idOferta, Puesto p, long secuencia) {

@@ -130,7 +130,27 @@ public class Cierre {
    */
   @Transactional(propagation = Propagation.MANDATORY)
   Recalculo recalcular(int idOferta, Pedido pedido) {
-    var o = consulta.oferta(idOferta);
+    return recalcular(consulta.oferta(idOferta), pedido);
+  }
+
+  /** Vuelve a ordenar sin una de las postulaciones. Los demás puntajes no cambian: se conserva el orden, con los empates que la comisión ya resolvió. */
+  @Transactional(propagation = Propagation.MANDATORY)
+  Map<Integer, List<Lugar>> excluir(int idOferta, int excluida) {
+    record Fila(int id, Integer idCriterio) {}
+    jdbc.sql("DELETE FROM seleccion.resultado WHERE id_postulacion = :id").param("id", excluida).update();
+    List<Fila> resto = jdbc.sql("SELECT id_postulacion AS id, id_criterio FROM seleccion.resultado JOIN seleccion.postulacion USING (id_postulacion) WHERE id_oferta = :id ORDER BY posicion")
+        .param("id", idOferta).query(Fila.class).list();
+    return recalcular(consulta.ofertaSinComprobar(idOferta), new Pedido(resto.stream().map(Fila::id).toList(),
+        resto.stream().filter(f -> f.idCriterio() != null).map(f -> new Desempate(f.id(), f.idCriterio())).toList())).cambios();
+  }
+
+  Lugar lugar(int idPostulacion) {
+    return jdbc.sql("SELECT p.estado, r.puntaje_total AS total, r.posicion FROM seleccion.resultado r JOIN seleccion.postulacion p USING (id_postulacion) WHERE r.id_postulacion = :id")
+        .param("id", idPostulacion).query(Lugar.class).single();
+  }
+
+  private Recalculo recalcular(ConsultaSeleccion.Oferta o, Pedido pedido) {
+    int idOferta = o.id();
     List<Candidato> candidatos = jdbc.sql("""
         SELECT p.id_postulacion AS id, u.apellidos || ' ' || u.nombres AS estudiante, p.estado FROM seleccion.postulacion p JOIN seguridad.usuario u ON u.id_usuario = p.id_estudiante
           JOIN seleccion.resultado r USING (id_postulacion) WHERE p.id_oferta = :id ORDER BY p.enviada_en, p.id_postulacion""").param("id", idOferta).query(Candidato.class).list();
@@ -145,8 +165,7 @@ public class Cierre {
     boolean desierta = true;
     for (int i = 0; i < pedido.orden().size(); i++) {
       var p = porId.get(pedido.orden().get(i));
-      Lugar anterior = jdbc.sql("SELECT p.estado, r.puntaje_total AS total, r.posicion FROM seleccion.resultado r JOIN seleccion.postulacion p USING (id_postulacion) WHERE r.id_postulacion = :id")
-          .param("id", p.id()).query(Lugar.class).single();
+      Lugar anterior = lugar(p.id());
       Lugar nuevo = new Lugar(resultado(i + 1, p.total(), orden, o), p.total(), i + 1);
       desierta &= nuevo.estado() != Estado.GANADORA;
       jdbc.sql("UPDATE seleccion.resultado SET puntaje_total = :total, posicion = :posicion, id_criterio = :criterio WHERE id_postulacion = :id")

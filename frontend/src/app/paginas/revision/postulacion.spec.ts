@@ -15,6 +15,7 @@ const POSTULACION: RevisionDePostulacion = {
   declarados: { carrera: 'Software', semestre: 6, porcentajeMalla: 62.5, calificacion: 9.35, horasDisponibles: 8, practicaLaboral: false },
   aval: null, faltaParaAdmitir: ['No hay aval favorable del docente'],
   requisitos: [{ id: 6, literal: 'f', descripcion: 'Contar con el aval', obligatorio: true, aplica: true, esAval: true, documentos: [], resultado: null, observacion: null, idDocumento: null, verificador: null, verificadoEn: null }],
+  correccion: null, correcciones: [],
   documentos: [
     { id: 3, tipo: 'Horario de clases', nombre: 'horario.pdf', tamano: 2048, estado: 'PENDIENTE', observacion: null, revisor: null, revisadoEn: null },
     { id: 4, tipo: 'Récord académico', nombre: 'record.pdf', tamano: 2048, estado: 'APROBADO', observacion: null, revisor: 'Ing. Jorge Salazar', revisadoEn: '2026-12-29T03:30:00Z' },
@@ -93,6 +94,41 @@ describe('RevisionPostulacion', () => {
     await turno();
     expect(html().querySelector('.titulo-estado')!.textContent).toContain('Admitida');
     expect(html().querySelector('app-admision .pie')).toBeNull();
+  });
+
+  it('corrige una admisión cerrada: exige el motivo y la resolución, y muestra a quiénes les cambia el resultado', async () => {
+    await abrir('COORDINADOR');
+    const requisito = { ...POSTULACION.requisitos[0], esAval: false, resultado: 'CUMPLE' as const };
+    pantalla.componentInstance['consulta'].datos.set({ ...POSTULACION, estado: 'GANADORA', requisitos: [requisito], correccion: { admision: true, enOrdenDeMerito: true, resultadosPublicados: true } });
+    await turno();
+    html().querySelector<HTMLButtonElement>('app-admision .hoja-cab .btn')!.click();
+    await turno();
+    expect(html().querySelectorAll('.lista .opcion')).toHaveLength(2);
+    html().querySelectorAll<HTMLInputElement>('app-admision .lista input[type=radio]')[1].click();
+    html().querySelectorAll<HTMLInputElement>('input[name=queda]')[1].click();
+    await turno();
+    const enviar = () => html().querySelector<HTMLButtonElement>('app-admision form .btn-primario')!.click();
+    enviar();
+    await turno();
+    expect([...html().querySelectorAll('app-admision form .error-campo')].map((e) => e.textContent)).toHaveLength(3);
+    const escribir = (id: string, valor: string) => { const e = html().querySelector<HTMLInputElement>(`#${id}`)!; e.value = valor; e.dispatchEvent(new Event('input')); };
+    escribir('motivo-corr', 'Se revisó otro récord.');
+    escribir('res-num', '12');
+    escribir('res-fec', '2027-01-20');
+    for (const d of html().querySelectorAll('dialog')) { d.showModal = () => d.setAttribute('open', ''); d.close = () => d.removeAttribute('open'); }
+    await turno();
+    enviar();
+    const previa = servidor.expectOne(`${RUTA}/correcciones/previa`);
+    expect(previa.request.body).toEqual({ requisitos: [{ id: 6, resultado: 'NO_CUMPLE', observacion: '', idDocumento: null }], admitida: false, motivo: 'Se revisó otro récord.',
+      resolucion: { organo: 'Consejo Directivo', numero: '12', fecha: '2027-01-20' } });
+    previa.flush([{ idPostulacion: 90, estudiante: 'Carlos Andrade', antes: 'Puesto 1, 30 puntos, ganador', ahora: null }, { idPostulacion: 91, estudiante: 'María Ríos', antes: 'Puesto 2, 28 puntos, no ganador', ahora: 'Puesto 1, 28 puntos, ganador' }]);
+    await turno();
+    expect(html().querySelector('.efectos')!.textContent).toContain('Ahora: Puesto 1, 28 puntos, ganador');
+    html().querySelector<HTMLButtonElement>('dialog[open] .btn-peligro')!.click();
+    servidor.expectOne(`${RUTA}/correcciones`).flush({ ...POSTULACION, estado: 'NO_ADMITIDA', requisitos: [requisito], correccion: { admision: false, enOrdenDeMerito: false, resultadosPublicados: true } });
+    await turno();
+    expect(html().querySelector('app-admision form')).toBeNull();
+    expect(html().querySelector('.titulo-estado')!.textContent).toContain('No admitida');
   });
 
   it('el docente registra su aval después de elegir una decisión', async () => {

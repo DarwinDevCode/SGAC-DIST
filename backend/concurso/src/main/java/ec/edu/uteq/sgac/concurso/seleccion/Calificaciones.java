@@ -113,14 +113,14 @@ public class Calificaciones {
     return completos;
   }
 
-  /** En la calificación única se conserva la fila y cambia quién la registró; en el promedio, cada integrante tiene la suya. */
+  /** En la calificación única se conserva la fila y cambia quién la registró; en el promedio, cada cargo tiene la suya y conserva a quien la puso. */
   void guardar(Situacion s, Componente c, Rubro r, List<Dato> completos) {
     BigDecimal puntos = Puntos.de(r, completos.stream().map(Dato::valor).toList());
-    var actual = jdbc.sql("SELECT id_calificacion FROM seleccion.calificacion WHERE id_postulacion = :id AND id_rubro = :rubro" + (c.modo() == Modo.PROMEDIO ? " AND id_integrante = :integrante" : ""))
+    var actual = jdbc.sql("SELECT id_calificacion FROM seleccion.calificacion WHERE id_postulacion = :id AND id_rubro = :rubro" + (c.modo() == Modo.PROMEDIO ? " AND " + ConsultaSeleccion.MISMO_CARGO : ""))
         .param("id", s.id()).param("rubro", r.id()).param("integrante", s.idIntegrante()).query(Integer.class).optional();
     int id = actual.isPresent()
-        ? jdbc.sql("UPDATE seleccion.calificacion SET puntos = :puntos, id_integrante = :integrante, registrada_en = now() WHERE id_calificacion = :id RETURNING id_calificacion")
-            .param("puntos", puntos).param("integrante", s.idIntegrante()).param("id", actual.get()).query(Integer.class).single()
+        ? jdbc.sql("UPDATE seleccion.calificacion SET puntos = :puntos, id_integrante = CASE WHEN :unica THEN :integrante ELSE id_integrante END, registrada_en = now() WHERE id_calificacion = :id RETURNING id_calificacion")
+            .param("puntos", puntos).param("unica", c.modo() == Modo.UNICA).param("integrante", s.idIntegrante()).param("id", actual.get()).query(Integer.class).single()
         : jdbc.sql("INSERT INTO seleccion.calificacion (id_postulacion, id_rubro, id_integrante, puntos) VALUES (:id, :rubro, :integrante, :puntos) RETURNING id_calificacion")
             .param("id", s.id()).param("rubro", r.id()).param("integrante", s.idIntegrante()).param("puntos", puntos).query(Integer.class).single();
     if (r.calculo() == Calculo.DIRECTO) return;

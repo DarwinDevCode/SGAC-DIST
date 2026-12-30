@@ -7,6 +7,7 @@ import { ApiSeleccion } from '../../api/seleccion';
 import type { DocumentoDelPostulante, EvaluacionDePostulacion } from '../../api/tipos';
 import { descargar } from '../../ui/archivos';
 import { Confirmacion } from '../../ui/confirmacion';
+import { Correcciones } from '../../ui/correcciones';
 import { ErrorEnvio, Espera } from '../../ui/espera';
 import { Icono } from '../../ui/icono';
 import { Insignia } from '../../ui/insignia';
@@ -17,7 +18,7 @@ import { Calificar } from './calificar';
 /** Calificación de un postulante por la comisión: méritos, oposición o inasistencia (CU-24, CU-26, CU-30). */
 @Component({
   selector: 'app-evaluacion',
-  imports: [RouterLink, DatePipe, DecimalPipe, Insignia, Icono, Espera, ErrorEnvio, Calificar],
+  imports: [RouterLink, DatePipe, DecimalPipe, Insignia, Icono, Espera, ErrorEnvio, Calificar, Correcciones],
   template: `
     @if (consulta.datos(); as e) {
       <nav class="migas" aria-label="Ubicación"><a routerLink="/seleccion">Selección</a> / <a [routerLink]="['/seleccion/asignaturas', e.idOferta]">{{ e.asignatura }}</a> / <span aria-current="page">{{ e.estudiante }}</span></nav>
@@ -33,16 +34,7 @@ import { Calificar } from './calificar';
               @if (c.componente.modo === 'PROMEDIO' && !e.impideInasistencia) { <button type="button" class="btn btn-secundario" [disabled]="envio.enviando()" (click)="noSePresento(e)">No se presentó</button> }
             </app-calificar>
           }
-          @if (e.correcciones.length) {
-            <section class="hoja" aria-labelledby="t-cor"><div class="hoja-cab"><h2 id="t-cor">Correcciones</h2></div>
-              <ul class="lista">
-                @for (x of e.correcciones; track $index) {
-                  <li><div class="crece"><p class="fuerte">{{ x.detalle }}</p><p>Antes: {{ x.valorAnterior }}</p><p>Ahora: {{ x.valorNuevo }}</p>
-                    <p class="texto-sec pequeno">{{ x.motivo }}</p>
-                    <p class="texto-sec pequeno">{{ x.autor }}, {{ x.corregidaEn | date: 'dd/MM/yyyy, HH:mm' : '-0500' }}@if (x.resolucion) { · {{ x.resolucion }} }</p></div></li>
-                }
-              </ul></section>
-          }
+          <app-correcciones [correcciones]="e.correcciones" />
         </div>
         <div class="pila contenido-max">
           @if (e.citacion; as x) {

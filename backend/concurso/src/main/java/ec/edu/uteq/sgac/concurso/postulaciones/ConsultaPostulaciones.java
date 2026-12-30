@@ -124,16 +124,16 @@ public class ConsultaPostulaciones {
          WHERE d.id_postulacion = :id AND d.vigente ORDER BY t.orden, t.nombre""").param("id", id)
         .query((r, i) -> new Documento(r.getInt(1), r.getString(2), r.getString(3), r.getLong(4), EstadoDocumento.valueOf(r.getString(5)), r.getString(6),
             r.getBoolean(9) ? new Correccion(r.getInt(7), List.of((String[]) r.getArray(8).getArray())) : null)).list();
-    // La auditoría ya guarda cada cambio con su fecha (RNF-003). El resultado cuenta desde que se publicó: lo que la comisión cambió antes no se muestra
+    // La auditoría ya guarda cada cambio con su fecha (RNF-003). El resultado cuenta desde que se publicó: de lo anterior solo se muestra el que se publicó
     var historial = jdbc.sql("""
-        SELECT estado, fecha FROM (
-          SELECT DISTINCT ON (fecha) id_auditoria, estado, fecha FROM (
-            SELECT id_auditoria, valor_nuevo->>'estado' AS estado, CASE WHEN valor_nuevo->>'estado' IN ('GANADORA', 'NO_GANADORA', 'DESIERTA') THEN greatest(ocurrido_en, publicada.en) ELSE ocurrido_en END AS fecha
-              FROM soporte.auditoria CROSS JOIN (SELECT max(ocurrido_en) AS en FROM soporte.auditoria
-                                                  WHERE tabla = 'seleccion.convocatoria' AND id_registro = :convocatoria::text AND valor_nuevo->>'estado' = 'RESULTADOS_PUBLICADOS') publicada
-             WHERE tabla = 'seleccion.postulacion' AND id_registro = :id::text AND jsonb_exists(valor_nuevo, 'estado')) cambio
-           ORDER BY fecha, id_auditoria DESC) visible ORDER BY id_auditoria DESC""")
-        .param("id", id).param("convocatoria", f.idConvocatoria()).query(Cambio.class).stream().filter(h -> RESULTADOS.contains(f.estado()) || !RESULTADOS.contains(h.estado())).toList();
+        SELECT estado, CASE WHEN es_resultado THEN greatest(ocurrido_en, publicada_en) ELSE ocurrido_en END AS fecha FROM (
+          SELECT id_auditoria, ocurrido_en, valor_nuevo->>'estado' AS estado, valor_nuevo->>'estado' IN ('GANADORA', 'NO_GANADORA', 'DESIERTA') AS es_resultado, publicada_en,
+                 max(id_auditoria) FILTER (WHERE ocurrido_en <= publicada_en) OVER () AS ultimo_antes_de_publicar
+            FROM soporte.auditoria CROSS JOIN (SELECT max(ocurrido_en) AS publicada_en FROM soporte.auditoria
+                                                WHERE tabla = 'seleccion.convocatoria' AND id_registro = :convocatoria::text AND valor_nuevo->>'estado' = 'RESULTADOS_PUBLICADOS') publicacion
+           WHERE tabla = 'seleccion.postulacion' AND id_registro = :id::text AND jsonb_exists(valor_nuevo, 'estado')) cambio
+         WHERE NOT es_resultado OR ocurrido_en > publicada_en OR id_auditoria = ultimo_antes_de_publicar ORDER BY id_auditoria DESC""")
+        .param("id", id).param("convocatoria", f.idConvocatoria()).query(Cambio.class).list();
     var citacion = jdbc.sql("SELECT tema, fecha_hora, lugar FROM seleccion.oposicion WHERE id_postulacion = :id").param("id", id).query(Citacion.class).optional().orElse(null);
     return new Detalle(f.id(), f.estado(), f.motivoEstado(), f.enviadaEn(), f.idConvocatoria(), f.convocatoria(), f.inscripcionHasta(), f.asignatura(), f.docente(),
         new Declarados(f.carrera(), f.semestre(), f.porcentajeMalla(), f.calificacion(), f.horasDisponibles(), f.practicaLaboral()), documentos, historial, f.puedeDesistir(), citacion,

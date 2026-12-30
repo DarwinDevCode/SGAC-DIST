@@ -5,7 +5,7 @@ import { Envio } from '../../api/consulta';
 import { ApiSeleccion } from '../../api/seleccion';
 import type { DatosDeRubro, EvaluacionDeComponente, EvaluacionDePostulacion, OrdenDeMerito, RubroDeEvaluacion } from '../../api/tipos';
 import { Campo } from '../../ui/campo';
-import { CamposResolucion, resolucionNueva } from '../../ui/campos-resolucion';
+import { CamposResolucion, faltaEnResolucion, resolucionNueva } from '../../ui/campos-resolucion';
 import { Dialogo } from '../../ui/dialogo';
 import { ErrorEnvio } from '../../ui/espera';
 import { Icono } from '../../ui/icono';
@@ -165,13 +165,9 @@ export class Calificar {
   }
 
   protected revisar(): void {
-    const r = this.resolucion;
-    const publicados = this.postulacion().resultadosPublicados;
     const faltan = {
       ...(!this.motivo.trim() && { motivo: 'Escribe el motivo de la corrección.' }),
-      ...(publicados && !r.organo.trim() && { 'resolucion.organo': 'Escribe el órgano que la emitió.' }),
-      ...(publicados && !r.numero.trim() && { 'resolucion.numero': 'Escribe el número de la resolución.' }),
-      ...(publicados && !r.fecha && { 'resolucion.fecha': 'Indica la fecha de la resolución.' }),
+      ...(this.postulacion().resultadosPublicados && faltaEnResolucion(this.resolucion)),
     };
     if (this.envio.rechazar(faltan)) return;
     this.confirmacion.limpiar();

@@ -5,6 +5,13 @@ import { Campo } from './campo';
 
 export const resolucionNueva = (): ResolucionPorRegistrar => ({ organo: 'Consejo Directivo', numero: '', fecha: null });
 
+/** Lo que falta escribir, con los mismos textos del servidor. */
+export const faltaEnResolucion = (r: ResolucionPorRegistrar): Record<string, string> => ({
+  ...(!r.organo.trim() && { 'resolucion.organo': 'Escribe el órgano que la emitió.' }),
+  ...(!r.numero.trim() && { 'resolucion.numero': 'Escribe el número de la resolución.' }),
+  ...(!r.fecha && { 'resolucion.fecha': 'Indica la fecha de la resolución.' }),
+});
+
 /** Referencia de la resolución que respalda un acto: órgano, número y fecha. Escribe sobre el objeto que recibe. */
 @Component({
   selector: 'app-campos-resolucion',

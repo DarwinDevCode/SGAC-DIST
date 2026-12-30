@@ -420,6 +420,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/revision/postulaciones/{id}/correcciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["corregirAdmision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revision/postulaciones/{id}/correcciones/previa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["previaDeCorreccion_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/revision/postulaciones/{id}/documentos": {
         parameters: {
             query?: never;
@@ -747,6 +779,13 @@ export interface components {
             /** Format: date-time */
             fecha: string;
         };
+        CambioDeResultado: {
+            ahora: string | null;
+            antes: string;
+            estudiante: string;
+            /** Format: int32 */
+            idPostulacion: number;
+        };
         CargoDeComision: {
             /** Format: int32 */
             cantidad: number;
@@ -853,6 +892,7 @@ export interface components {
             /** Format: date */
             oposicionPrevista: string | null;
             periodo: string;
+            prorrogable: boolean;
             /** Format: date-time */
             publicadaEn: string | null;
             /** Format: int32 */
@@ -873,6 +913,12 @@ export interface components {
             id: number;
             nombre: string;
         };
+        CorreccionDeAdmision: {
+            admitida: boolean | null;
+            motivo: string | null;
+            requisitos: components["schemas"]["RequisitoVerificado"][];
+            resolucion: components["schemas"]["Resolucion"];
+        };
         CorreccionDeCalificacion: {
             desempates: components["schemas"]["Desempate"][];
             /** Format: int32 */
@@ -892,10 +938,14 @@ export interface components {
             revision: number;
         };
         CorreccionDeDocumento: {
-            prorrogable: boolean;
             formatos: string[];
             /** Format: int32 */
             tamanoMaximoKb: number;
+        };
+        CorreccionPosible: {
+            admision: boolean;
+            enOrdenDeMerito: boolean;
+            resultadosPublicados: boolean;
         };
         CorreccionRegistrada: {
             autor: string;
@@ -1386,6 +1436,8 @@ export interface components {
             asignatura: string;
             aval: components["schemas"]["AvalDelDocente"];
             convocatoria: string;
+            correccion: components["schemas"]["CorreccionPosible"];
+            correcciones: components["schemas"]["CorreccionRegistrada"][];
             correo: string;
             declarados: components["schemas"]["DatosDeclarados"];
             docente: string | null;
@@ -2208,6 +2260,58 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["RevisionDePostulacion"];
+                };
+            };
+        };
+    };
+    corregirAdmision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorreccionDeAdmision"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RevisionDePostulacion"];
+                };
+            };
+        };
+    };
+    previaDeCorreccion_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorreccionDeAdmision"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CambioDeResultado"][];
                 };
             };
         };

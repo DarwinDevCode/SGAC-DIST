@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -34,6 +35,9 @@ public class ConsultaSeleccion {
   static final String EN_CONCURSO = "p.estado IN ('ADMITIDA', 'CALIFICADA', 'NO_SE_PRESENTO', 'GANADORA', 'NO_GANADORA', 'DESIERTA')";
   /** Solo quien integra hoy la comisión; usa el parámetro «usuario». */
   static final String INTEGRA = "EXISTS (SELECT 1 FROM seleccion.integrante_comision i WHERE i.id_convocatoria = c.id_convocatoria AND i.id_usuario = :usuario AND i.hasta IS NULL)";
+
+  /** Un reemplazo ocupa el mismo cargo que la persona a quien reemplaza; usa el parámetro «integrante». */
+  static final String MISMO_CARGO = "seleccion.fn_puesto(id_integrante) = seleccion.fn_puesto(:integrante)";
 
   @Schema(name = "ConvocatoriaPorCalificar")
   public record Convocatoria(int id, String nombre, String carrera, List<Asignatura> asignaturas) {}
@@ -80,7 +84,7 @@ public class ConsultaSeleccion {
   @Schema(name = "EvaluacionDeComponente")
   public record EvaluacionDeComponente(Componente componente, Puntaje puntaje, List<Calificacion> calificaciones, @Schema(nullable = true) String impedimento, boolean corregible) {}
 
-  /** @param propia de quien consulta, que la puede cambiar mientras no se cierre la asignatura */
+  /** @param propia de quien consulta o de la persona a quien reemplazó */
   @Schema(name = "CalificacionRegistrada")
   public record Calificacion(String integrante, String cargo, OffsetDateTime registradaEn, BigDecimal puntaje, boolean propia, List<RubroCalificado> rubros) {}
 
@@ -126,14 +130,22 @@ public class ConsultaSeleccion {
 
   @Transactional(readOnly = true)
   public Oferta oferta(int id) {
+    return oferta(id, INTEGRA).orElseThrow(() -> ReglaException.noEncontrado("La asignatura no existe o no integras su comisión."));
+  }
+
+  /** Para quien ya comprobó por otra vía que puede verla. */
+  Oferta ofertaSinComprobar(int id) {
+    return oferta(id, "true").orElseThrow();
+  }
+
+  private Optional<Oferta> oferta(int id, String condicion) {
     return jdbc.sql("""
         SELECT o.id_oferta, c.id_convocatoria, c.nombre, a.nombre, o.cupos, o.estado, c.inscripcion_hasta, soporte.fn_fecha_local() > c.inscripcion_hasta, n.puntaje_minimo, n.dias_citacion,
                n.minutos_exposicion + n.minutos_preguntas, n.id_version
           FROM seleccion.oferta o JOIN seleccion.convocatoria c USING (id_convocatoria) JOIN academico.asignatura a USING (id_asignatura) JOIN normativa.version_normativa n USING (id_version)
-         WHERE o.id_oferta = :id AND\s""" + INTEGRA).param("id", id).param("usuario", usuario())
+         WHERE o.id_oferta = :id AND\s""" + condicion).param("id", id).param("usuario", usuario())
         .query((f, i) -> new Oferta(f.getInt(1), f.getInt(2), f.getString(3), f.getString(4), f.getInt(5), EstadoOferta.valueOf(f.getString(6)), f.getObject(7, LocalDate.class), f.getBoolean(8),
-            f.getBigDecimal(9), f.getInt(10), f.getInt(11), modelo.deVersion(f.getInt(12)), faltantes(f.getInt(2)))).optional()
-        .orElseThrow(() -> ReglaException.noEncontrado("La asignatura no existe o no integras su comisión."));
+            f.getBigDecimal(9), f.getInt(10), f.getInt(11), modelo.deVersion(f.getInt(12)), faltantes(f.getInt(2)))).optional();
   }
 
   /** En orden de inscripción, que es el de la oposición (RN-07). */
@@ -168,7 +180,7 @@ public class ConsultaSeleccion {
           JOIN normativa.tipo_documento t USING (id_tipo_documento) JOIN soporte.archivo a USING (id_archivo) WHERE d.id_postulacion = :id AND d.vigente ORDER BY t.orden, t.nombre""")
         .param("id", id).query(Documento.class).list();
     Citacion citacion = citacion(id);
-    Map<Integer, List<Calificacion>> calificaciones = calificaciones(id);
+    Map<Integer, List<Calificacion>> calificaciones = calificaciones(id, s.idIntegrante());
     var puntajes = puntajes(List.of(id));
     var componentes = modelo.deVersion(s.idVersion()).stream()
         .map(c -> new EvaluacionDeComponente(c, puntaje(puntajes, id, c.id()), calificaciones.getOrDefault(c.id(), List.of()), impedimento(s, c, citacion),
@@ -178,7 +190,8 @@ public class ConsultaSeleccion {
         impideInasistencia(s, citacion), publicados(s.idConvocatoria()), correcciones(id));
   }
 
-  private List<Correccion> correcciones(int id) {
+  /** Las registradas en una postulación, de la más reciente a la más antigua. */
+  public List<Correccion> correcciones(int id) {
     return jdbc.sql("""
         SELECT x.corregida_en, concat_ws(' ', u.titulo, u.nombres, u.apellidos) AS autor, x.detalle, x.valor_anterior, x.valor_nuevo, x.motivo, r.organo || ' ' || r.numero AS resolucion
           FROM seleccion.correccion x JOIN seguridad.usuario u ON u.id_usuario = x.id_autor LEFT JOIN soporte.resolucion r USING (id_resolucion)
@@ -253,24 +266,24 @@ public class ConsultaSeleccion {
     return jdbc.sql("SELECT regexp_replace(e, '^[A-Z]+-[0-9]+: ', '') FROM seleccion.fn_errores_comision(:id) e").param("id", idConvocatoria).query(String.class).list();
   }
 
-  private Map<Integer, List<Calificacion>> calificaciones(int id) {
+  private Map<Integer, List<Calificacion>> calificaciones(int id, int integrante) {
     record FilaDato(int idCalificacion, String descripcion, BigDecimal valor, Integer idDocumento) {}
-    record Fila(int idCalificacion, int idComponente, int idIntegrante, int idUsuario, boolean activo, String integrante, String cargo, OffsetDateTime registradaEn, int idRubro, BigDecimal puntos) {}
+    record Fila(int idCalificacion, int idComponente, int idIntegrante, boolean propia, String integrante, String cargo, OffsetDateTime registradaEn, int idRubro, BigDecimal puntos) {}
     Map<Integer, List<Dato>> datos = jdbc.sql("""
         SELECT d.id_calificacion, d.descripcion, d.valor, d.id_documento FROM seleccion.dato_calificacion d JOIN seleccion.calificacion x USING (id_calificacion)
          WHERE x.id_postulacion = :id ORDER BY d.id_calificacion, d.orden""").param("id", id).query(FilaDato.class).stream()
         .collect(Collectors.groupingBy(FilaDato::idCalificacion, Collectors.mapping(d -> new Dato(d.descripcion(), d.valor(), d.idDocumento()), Collectors.toList())));
     Map<Integer, Map<Integer, List<Fila>>> filas = jdbc.sql("""
-        SELECT x.id_calificacion, r.id_componente, x.id_integrante, i.id_usuario, i.hasta IS NULL AS activo, concat_ws(' ', u.titulo, u.nombres, u.apellidos) AS integrante, k.nombre AS cargo,
+        SELECT x.id_calificacion, r.id_componente, x.id_integrante, seleccion.fn_puesto(x.id_integrante) = seleccion.fn_puesto(:integrante) AS propia, concat_ws(' ', u.titulo, u.nombres, u.apellidos) AS integrante, k.nombre AS cargo,
                x.registrada_en, x.id_rubro, x.puntos
           FROM seleccion.calificacion x JOIN normativa.rubro r USING (id_rubro) JOIN seleccion.integrante_comision i USING (id_integrante) JOIN seguridad.usuario u USING (id_usuario)
-          JOIN normativa.cargo_comision k USING (id_cargo) WHERE x.id_postulacion = :id ORDER BY k.id_cargo, x.id_integrante, r.literal""").param("id", id).query(Fila.class).stream()
+          JOIN normativa.cargo_comision k USING (id_cargo) WHERE x.id_postulacion = :id ORDER BY k.id_cargo, x.id_integrante, r.literal""").param("id", id).param("integrante", integrante).query(Fila.class).stream()
         .collect(Collectors.groupingBy(Fila::idComponente, Collectors.groupingBy(Fila::idIntegrante, LinkedHashMap::new, Collectors.toList())));
     Map<Integer, List<Calificacion>> resultado = new LinkedHashMap<>();
     filas.forEach((componente, porIntegrante) -> resultado.put(componente, porIntegrante.values().stream().map(g -> {
       Fila f = g.getFirst();
       return new Calificacion(f.integrante(), f.cargo(), g.stream().map(Fila::registradaEn).max(OffsetDateTime::compareTo).orElseThrow(),
-          g.stream().map(Fila::puntos).reduce(BigDecimal.ZERO, BigDecimal::add), f.activo() && f.idUsuario() == usuario(),
+          g.stream().map(Fila::puntos).reduce(BigDecimal.ZERO, BigDecimal::add), f.propia(),
           g.stream().map(x -> new RubroCalificado(x.idRubro(), x.puntos(), datos.getOrDefault(x.idCalificacion(), List.of()))).toList());
     }).toList()));
     return resultado;
