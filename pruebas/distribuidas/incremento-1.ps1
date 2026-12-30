@@ -51,7 +51,7 @@ try {
   Invoke-Compose stop acceso
   $r = Invoke-Api GET '/api/v1/periodos'
   Assert-Que 'Responde 503 con un mensaje claro' ($r.Estado -eq 503 -and $r.Cuerpo.detail -match 'no está disponible') $r.Estado
-  Assert-Que "Responde sin hacer esperar ($($r.Segundos) s)" ($r.Segundos -lt 8)
+  Assert-Que "Responde sin hacer esperar ($($r.Segundos) s)" ($r.Segundos -lt 5)
   Invoke-Compose start acceso
   Assert-Que 'Al reanudarlo, la misma sesión sigue sirviendo' (Wait-Hasta { (Invoke-Api GET '/api/v1/periodos').Estado -eq 200 } 60)
 

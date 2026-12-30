@@ -63,6 +63,8 @@ services:
       <<: *observabilidad
       SGAC_JWT_CLAVE_PUBLICA: file:/llaves/publica.pem
     volumes: ["clave-publica:/llaves:ro"]
+    # El nombre de un servicio detenido no se encuentra: sin este límite, Docker tarda cuatro segundos en decirlo
+    dns_opt: ["timeout:1", "attempts:1"]
     networks: [entrada, servicios]
     depends_on:
       llaves: { condition: service_completed_successfully }
