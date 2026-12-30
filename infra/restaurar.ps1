@@ -8,6 +8,7 @@ $Copia = (Resolve-Path $Copia).ProviderPath
 Set-Location (Split-Path $PSScriptRoot)
 $inicio = Get-Date
 $bases = 'acceso', 'concurso', 'ayudantias', 'avisos'
+$conArchivos = 'concurso', 'ayudantias'
 
 function Invoke-Paso([string]$Que, [string[]]$Parametros) {
   $ErrorActionPreference = 'Continue'
@@ -18,7 +19,7 @@ function Invoke-Paso([string]$Que, [string[]]$Parametros) {
 # Antes de tocar nada se comprueba que la copia esté completa
 $huellas = @{}
 Get-Content "$Copia\huellas.txt" | ForEach-Object { $h, $n = $_ -split '  ', 2; $huellas[$n] = $h }
-foreach ($archivo in @($bases | ForEach-Object { "$_.dump" }) + 'archivos.tar') {
+foreach ($archivo in @($bases | ForEach-Object { "$_.dump" }) + @($conArchivos | ForEach-Object { "archivos-$_.tar" })) {
   if (-not $huellas[$archivo] -or (Get-FileHash "$Copia\$archivo").Hash -ne $huellas[$archivo]) { throw "La copia está incompleta o dañada: $archivo" }
 }
 if (-not $SinPreguntar) {
@@ -33,7 +34,9 @@ foreach ($base in $bases) {
   Invoke-Paso "Restaurar $base" @('exec', '-T', "bd-$base", 'pg_restore', '-U', 'propietario', '-d', 'postgres', '--clean', '--if-exists', '--create', '--exit-on-error', '/tmp/copia.dump')
   Invoke-Paso 'La limpieza' @('exec', '-T', '-u', 'root', "bd-$base", 'rm', '-f', '/tmp/copia.dump')
 }
-Invoke-Paso 'Restaurar los archivos' @('run', '--rm', '-T', '--no-deps', '-v', "$($Copia):/copia:ro", '--entrypoint', 'sh', 'concurso', '-c', 'find /archivos -mindepth 1 -delete && tar -C /archivos -xf /copia/archivos.tar')
+foreach ($servicio in $conArchivos) {
+  Invoke-Paso "Restaurar los archivos de $servicio" @('run', '--rm', '-T', '--no-deps', '-v', "$($Copia):/copia:ro", '--entrypoint', 'sh', $servicio, '-c', "find /archivos -mindepth 1 -delete && tar -C /archivos -xf /copia/archivos-$servicio.tar")
+}
 # Los eventos que esperaban en las colas son posteriores a la copia
 docker compose exec -T rabbitmq rabbitmqctl list_queues -q name | Where-Object { $_ -match '^[a-z.-]+$' -and $_ -ne 'name' } | ForEach-Object {
   Invoke-Paso 'Vaciar las colas' @('exec', '-T', 'rabbitmq', 'rabbitmqctl', 'purge_queue', $_)

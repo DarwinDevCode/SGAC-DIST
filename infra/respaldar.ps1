@@ -23,9 +23,11 @@ foreach ($base in 'avisos', 'ayudantias', 'concurso', 'acceso') {
   Invoke-Paso "La copia de $base" @('cp', "bd-$($base):/tmp/copia.dump", "$parcial\$base.dump")
   Invoke-Paso 'La limpieza' @('exec', '-T', "bd-$base", 'rm', '/tmp/copia.dump')
 }
-Invoke-Paso 'La copia de los archivos' @('exec', '-T', 'concurso', 'tar', '-C', '/archivos', '-cf', '/tmp/archivos.tar', '.')
-Invoke-Paso 'La copia de los archivos' @('cp', '--index', '1', 'concurso:/tmp/archivos.tar', "$parcial\archivos.tar")
-Invoke-Paso 'La limpieza' @('exec', '-T', 'concurso', 'rm', '/tmp/archivos.tar')
+foreach ($servicio in 'concurso', 'ayudantias') {
+  Invoke-Paso "La copia de los archivos de $servicio" @('exec', '-T', $servicio, 'tar', '-C', '/archivos', '-cf', '/tmp/archivos.tar', '.')
+  Invoke-Paso "La copia de los archivos de $servicio" @('cp', '--index', '1', "$($servicio):/tmp/archivos.tar", "$parcial\archivos-$servicio.tar")
+  Invoke-Paso 'La limpieza' @('exec', '-T', $servicio, 'rm', '/tmp/archivos.tar')
+}
 
 Get-ChildItem $parcial -File | ForEach-Object { "$((Get-FileHash $_.FullName).Hash.ToLower())  $($_.Name)" } | Set-Content "$parcial\huellas.txt" -Encoding ascii
 # Toma su nombre definitivo cuando está completa

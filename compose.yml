@@ -129,7 +129,8 @@ services:
       RABBITMQ_CLAVE: ${RABBITMQ_CLAVE:?Ejecuta infra/preparar.ps1}
       <<: *observabilidad
       SGAC_JWT_CLAVE_PUBLICA: file:/llaves/publica.pem
-    volumes: ["clave-publica:/llaves:ro"]
+    tmpfs: []
+    volumes: ["clave-publica:/llaves:ro", "archivos-ayudantias:/archivos", "/tmp"]
     networks: [servicios, datos-ayudantias]
     depends_on:
       llaves: { condition: service_completed_successfully }
@@ -300,6 +301,7 @@ volumes:
   datos-concurso-replica:
   archivos-concurso:
   datos-ayudantias:
+  archivos-ayudantias:
   datos-avisos:
   datos-rabbitmq:
   datos-observabilidad:

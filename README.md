@@ -94,7 +94,7 @@ docker compose exec rabbitmq rabbitmqctl purge_queue sgac.avisos.descartes
 | `backend/gateway` | Única entrada a la API: rutas, límites y *circuit breaker* |
 | `backend/acceso` | Sesión, cuentas, roles y catálogos |
 | `backend/concurso` | Reglamento, convocatorias, postulaciones, revisión, calificación, actas y resultados. También vigila los demás servicios. Funciona con dos instancias |
-| `backend/ayudantias` | Ayudantías designadas y su seguimiento. Por ahora recibe los resultados publicados |
+| `backend/ayudantias` | Ayudantías designadas, planificación, actividades, horas e informes de labores |
 | `backend/avisos` | Avisos a los usuarios y su bandeja |
 | `frontend` | Cliente web en Angular |
 | `contratos` | Descripción de la API y ejemplos de los eventos. Las pruebas comprueban que el código los cumple |
@@ -112,6 +112,7 @@ pruebas\distribuidas\incremento-3.ps1
 pruebas\distribuidas\incremento-4.ps1
 pruebas\distribuidas\incremento-5.ps1
 pruebas\distribuidas\incremento-6.ps1       # en un ambiente aparte: designaciones a la vez y con Concurso detenido
+pruebas\distribuidas\incremento-7.ps1       # en un ambiente aparte: seguimiento con los demás servicios detenidos
 pruebas\distribuidas\respaldo.ps1            # en un ambiente aparte: copia, borra y restaura
 pruebas\distribuidas\replica.ps1             # en un ambiente aparte: detiene la base del concurso y promueve la réplica
 ```

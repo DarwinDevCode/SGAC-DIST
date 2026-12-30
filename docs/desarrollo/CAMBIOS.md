@@ -58,6 +58,12 @@ Los documentos de las fases A y B quedaron congelados el 28/12/2026. Cuando una 
 | 29/12/2026 | El nuevo docente empieza después de la fecha en que empezó el actual, incluso en una fecha futura. El motivo del cambio lo ve solo el coordinador | El modelo de datos no admite dos responsables el mismo día; el motivo puede ser personal | DIS-01 CU-33 |
 | 29/12/2026 | La designación no genera un aviso | RF-018 y RF-026 no lo piden (OM-7); el estudiante la ve en «Mis ayudantías» | DIS-01 CU-31 |
 | 29/12/2026 | Si el resultado se corrige después de designar, la ayudantía no se termina sola: se indica al coordinador. El nuevo ganador puede designarse cuando haya un cupo libre. Pendiente de confirmar con el tutor | La ERS no dice qué pasa en ese caso y terminarla quitaría horas ya cumplidas | DIS-01 CU-30 y CU-31 |
+| 29/12/2026 | Planificación: se guarda la semana completa, también las pasadas. Las horas de la semana no superan las asignadas. Una actividad planificada que ya se registró no cambia | RF-028 pide planificar por semana y no fija plazo. Guardar completa evita semanas a medias | — |
+| 29/12/2026 | Actividades: la evidencia es opcional (PDF, JPG o PNG, 5 MB, hasta 5 por actividad; se configura). No se borran. El docente puede observar una ya aprobada, salvo que su informe esté aprobado | RF-029 no exige evidencia ni indica formatos. Observar es la forma de corregir una aprobación equivocada sin perder el registro | — |
+| 29/12/2026 | Informe de labores: se envía cuando termina el período, según la periodicidad de la versión normativa. Incluye todas las actividades aprobadas del período, también las que se aprueban mientras espera revisión. Resumen y novedades van en un solo texto | RF-032: lista exactamente las actividades aprobadas | — |
+| 29/12/2026 | Aviso al ayudante solo cuando se revisa el informe (evento `informe.revisado`), no por cada actividad | RF-018 solo menciona el informe | B1 §eventos |
+| 29/12/2026 | Al cambiar de docente, lo pendiente de revisión pasa al nuevo y el anterior deja de ver la ayudantía | RNF-019: cada docente accede a sus ayudantes actuales | — |
+| 29/12/2026 | Ayudantías guarda sus evidencias en su propio volumen y entran en el respaldo | Cada servicio es dueño de sus archivos, igual que de su base | — |
 
 ## Piezas distribuidas: qué necesita el SGAC en producción
 

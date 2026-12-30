@@ -37,7 +37,7 @@ try {
   $huellas = Get-Huellas
   & "$raiz\infra\respaldar.ps1" -Destino $copias
   $copia = (Get-ChildItem $copias -Directory | Select-Object -Last 1).FullName
-  Assert-Que 'La copia tiene las cuatro bases, los archivos y sus huellas' (@(Get-ChildItem $copia -File).Count -eq 6)
+  Assert-Que 'La copia tiene las cuatro bases, los archivos y sus huellas' (@(Get-ChildItem $copia -File).Count -eq 7)
   Assert-Que 'El sistema siguió atendiendo' ((Invoke-Api GET '/api/v1/postulaciones').Estado -eq 200)
 
   Write-Host 'Se pierden todos los datos y se restaura la copia'
