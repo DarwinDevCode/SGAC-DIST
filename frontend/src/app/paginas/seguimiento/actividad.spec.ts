@@ -75,4 +75,12 @@ describe('PaginaActividad', () => {
     boton('Aprobar')!.click();
     expect(servidor.expectOne('/api/v1/ayudantias/actividades/revision').request.body).toEqual({ actividades: [{ id: 9, revision: 3 }], decision: 'APROBADA', observacion: null });
   });
+
+  it('una actividad aprobada ya no se observa', async () => {
+    const { servidor, turno, boton } = await abrir('docente', { id: '9' });
+    servidor.expectOne('/api/v1/ayudantias/actividades/9').flush({ ...OBSERVADA, estado: 'APROBADA', observacion: null, editable: false });
+    await turno();
+    expect(boton('Aprobar')).toBeUndefined();
+    expect(boton('Observar')).toBeUndefined();
+  });
 });

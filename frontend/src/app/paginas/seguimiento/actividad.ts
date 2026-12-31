@@ -60,13 +60,14 @@ import { Observar } from './observar';
           </section>
         </div>
       }
-      @if (docente && a.estado !== 'OBSERVADA') {
+      @if (docente && a.estado === 'PENDIENTE') {
         <div class="acciones">
           @if (!observando()) { <app-error-envio [error]="envio.error()" /> }
           <div class="fila">
-            @if (a.estado === 'PENDIENTE') { <button type="button" class="btn btn-primario" [disabled]="envio.enviando()" (click)="revisar(a, 'APROBADA')">Aprobar</button> }
+            <button type="button" class="btn btn-primario" [disabled]="envio.enviando()" (click)="revisar(a, 'APROBADA')">Aprobar</button>
             <button type="button" class="btn btn-secundario" [disabled]="envio.enviando()" (click)="envio.limpiar(); observando.set(true)">Observar</button>
           </div>
+          <p class="texto-sec">Una actividad aprobada ya no se puede cambiar.</p>
         </div>
         <app-observar titulo="Observar la actividad" [abierto]="observando()" [envio]="envio" (observar)="revisar(a, 'OBSERVADA', $event)" (cerrar)="observando.set(false)" />
       }

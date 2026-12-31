@@ -1,6 +1,7 @@
 package ec.edu.uteq.sgac.ayudantias;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ec.edu.uteq.sgac.comun.eventos.Topologia;
 import ec.edu.uteq.sgac.comun.pruebas.Contratos;
@@ -124,8 +125,9 @@ class SeguimientoTest extends PruebaDeAyudantias {
     assertThat(conArchivos(HttpMethod.PUT, RUTA + "/actividades/" + c, ayudante, corregida, List.of()).estado()).as("con una lectura anterior").isEqualTo(409);
     var aprobada = con(actividad(LUNES, "08:00", "12:00"), "revision", 1);
     assertThat(conArchivos(HttpMethod.PUT, RUTA + "/actividades/" + a, ayudante, aprobada, List.of()).detalle()).isEqualTo("El docente ya aprobó esta actividad.");
-    assertThat(revisar(responsable, "OBSERVADA", "La hora no coincide.", a).estado()).as("lo aprobado se corrige observándolo").isEqualTo(204);
-    assertThat(obtener(ruta + "/avance", responsable).cuerpo().get("aprobadas").asDouble()).isEqualTo(1.5);
+    assertThat(revisar(responsable, "OBSERVADA", "La hora no coincide.", a).detalle()).as("lo aprobado es definitivo").endsWith("ya está aprobada y no puede cambiar.");
+    assertThatThrownBy(() -> sql("UPDATE ayudantia.actividad SET estado = 'OBSERVADA', observacion = 'x' WHERE id_actividad = %d", a)).as("tampoco en la base").hasMessageContaining("no pasa de APROBADA a OBSERVADA");
+    assertThat(obtener(ruta + "/avance", responsable).cuerpo().get("aprobadas").asDouble()).as("RN-21: las horas validadas no bajan").isEqualTo(3.5);
     assertThat(PROPIETARIO.sql("SELECT count(*) FROM soporte.auditoria WHERE tabla = 'ayudantia.actividad' AND id_registro = :id::text AND id_usuario = :docente").param("id", b).param("docente", docente)
         .query(Integer.class).single()).as("cada una queda en la auditoría con quien la revisó").isEqualTo(1);
   }
@@ -169,13 +171,12 @@ class SeguimientoTest extends PruebaDeAyudantias {
 
     assertThat(revisarInforme(informe, "OBSERVADO", "").error("observacion")).isNotEmpty();
     assertThat(revisarInforme(informe, "OBSERVADO", "Agrega las novedades.").estado()).isEqualTo(200);
-    revisar(responsable, "OBSERVADA", "No corresponde.", a);
-    assertThat(actividades(informe)).containsExactly(b);
+    int tardia = nueva(LUNES.plusDays(2), "08:00", "10:00");
     int revision = obtener(RUTA + "/informes/" + informe, ayudante).cuerpo().get("revision").asInt();
     assertThat(reemplazar(RUTA + "/informes/" + informe, ayudante, Map.of("resumen", "Con novedades.", "revision", revision)).cuerpo().get("estado").asString()).isEqualTo("ENVIADO");
     assertThat(revisarInforme(informe, "APROBADO", null).cuerpo().get("revisor").asString()).endsWith("Apellido" + docente);
-    assertThat(revisar(responsable, "OBSERVADA", "Tarde.", b).detalle()).startsWith("El informe que incluye el");
-    assertThat(actividades(informe)).as("aprobado, ya no cambia").containsExactly(b);
+    assertThat(revisar(responsable, "APROBADA", null, tardia).detalle()).startsWith("El informe que incluye el");
+    assertThat(actividades(informe)).as("aprobado, ya no cambia").containsExactly(a, b);
 
     var eventos = PROPIETARIO.sql("SELECT datos->>'datos' FROM soporte.evento WHERE tipo = :tipo AND id_entidad = :id ORDER BY id_evento").param("tipo", Topologia.INFORME_REVISADO).param("id", informe)
         .query(String.class).list().stream().map(json::readTree).toList();

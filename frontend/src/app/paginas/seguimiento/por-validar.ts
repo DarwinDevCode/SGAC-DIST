@@ -12,7 +12,7 @@ import { Paginacion } from '../../ui/paginacion';
   selector: 'app-por-validar',
   imports: [RouterLink, DatePipe, DecimalPipe, ErrorEnvio, Espera, Paginacion],
   template: `
-    <div class="encabezado-vista"><div><h1>Actividades por validar</h1></div></div>
+    <div class="encabezado-vista"><div><h1>Actividades por validar</h1><p class="subtitulo">Una actividad aprobada ya no se puede cambiar.</p></div></div>
     @if (consulta.datos(); as d) {
       @if (d.total) {
         <div class="hoja">

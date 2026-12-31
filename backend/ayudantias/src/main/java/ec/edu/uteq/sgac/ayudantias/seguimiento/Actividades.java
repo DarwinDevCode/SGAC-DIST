@@ -55,7 +55,7 @@ public class Actividades {
   @Schema(name = "RevisionDeActividades")
   public record Revision(List<Revisada> actividades, @Schema(allowableValues = {"APROBADA", "OBSERVADA"}) Estado decision, @Schema(nullable = true) String observacion) {}
 
-  private record Guardada(int id, int idAyudantia, LocalDate fecha, Estado estado, int revision, Integer idInforme) {}
+  private record Guardada(int id, int idAyudantia, LocalDate fecha, Estado estado, int revision) {}
 
   private final JdbcClient jdbc;
   private final AyudantiaPropia ayudantias;
@@ -119,7 +119,7 @@ public class Actividades {
     adjuntar(id, nuevos);
   }
 
-  /** Aprueba u observa una o varias. Si una no puede revisarse, no se guarda ninguna; cada una queda en la auditoría por separado (OM-9). */
+  /** Aprueba u observa una o varias que esperan la validación. Lo aprobado es definitivo: son horas validadas (RN-21). Si una no puede revisarse, no se guarda ninguna; cada una queda en la auditoría por separado (OM-9). */
   @Transactional
   public void revisar(Revision r) {
     boolean observa = r.decision() == Estado.OBSERVADA;
@@ -134,15 +134,15 @@ public class Actividades {
     if (propias != ids.size()) throw ReglaException.noEncontrado("La actividad no existe o ya no está a tu cargo.");
     for (var x : r.actividades()) {
       Guardada g = guardada(x.id());
-      boolean permitido = g.estado() == Estado.PENDIENTE || observa && g.estado() == Estado.APROBADA;
-      if (!permitido || g.revision() != x.revision()) throw ReglaException.conflicto("La actividad del " + Horario.fecha(g.fecha()) + " cambió mientras la revisabas. Vuelve a abrirla.");
+      if (g.estado() == Estado.APROBADA) throw ReglaException.conflicto("La actividad del " + Horario.fecha(g.fecha()) + " ya está aprobada y no puede cambiar.");
+      if (g.estado() != Estado.PENDIENTE || g.revision() != x.revision()) throw ReglaException.conflicto("La actividad del " + Horario.fecha(g.fecha()) + " cambió mientras la revisabas. Vuelve a abrirla.");
       if (!observa) exigirContable(g);
       // Un informe lista exactamente las actividades aprobadas de su período (RF-032): aprobado, ya no cambia
       record Informe(int id, boolean aprobado) {}
       Optional<Informe> informe = jdbc.sql("SELECT id_informe AS id, estado = 'APROBADO' AS aprobado FROM ayudantia.informe_labores WHERE id_ayudantia = :ayudantia AND :fecha BETWEEN desde AND hasta")
           .param("ayudantia", g.idAyudantia()).param("fecha", g.fecha()).query(Informe.class).optional();
-      if (informe.filter(Informe::aprobado).isPresent() && (!observa || g.idInforme() != null)) {
-        throw ReglaException.conflicto("El informe que incluye el " + Horario.fecha(g.fecha()) + " ya está aprobado. Obsérvalo primero para poder cambiar sus actividades.");
+      if (!observa && informe.filter(Informe::aprobado).isPresent()) {
+        throw ReglaException.conflicto("El informe que incluye el " + Horario.fecha(g.fecha()) + " ya está aprobado. Obsérvalo primero para poder aprobarla.");
       }
       jdbc.sql("""
           UPDATE ayudantia.actividad SET estado = :estado, observacion = :observacion, id_docente = :docente, revisada_en = now(), id_informe = :informe, revision = revision + 1
@@ -207,7 +207,7 @@ public class Actividades {
   }
 
   private Guardada guardada(int id) {
-    return jdbc.sql("SELECT id_actividad AS id, id_ayudantia, fecha, estado, revision, id_informe FROM ayudantia.actividad WHERE id_actividad = :id").param("id", id).query(Guardada.class).single();
+    return jdbc.sql("SELECT id_actividad AS id, id_ayudantia, fecha, estado, revision FROM ayudantia.actividad WHERE id_actividad = :id").param("id", id).query(Guardada.class).single();
   }
 
   private static String opcional(String texto) {
