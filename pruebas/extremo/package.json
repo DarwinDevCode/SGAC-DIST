@@ -1,0 +1,13 @@
+{
+  "name": "sgac-pruebas-de-extremo-a-extremo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Recorridos del SGAC en un navegador real, solo con el teclado, con revisión de accesibilidad",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "axe-core": "4.14.1"
+  }
+}
