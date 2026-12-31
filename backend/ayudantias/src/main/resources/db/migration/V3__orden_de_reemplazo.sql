@@ -1,4 +1,4 @@
--- El reemplazo sigue el orden de la calificación final (RN-17, RF-036). Queda escrito por qué se pasó al siguiente (C-6).
+-- El reemplazo sigue el orden de la calificación final (RN-17, RF-036). Queda escrito por qué se pasó al siguiente (C-7).
 CREATE TABLE ayudantia.candidato_descartado (
   id_ayudantia      integer NOT NULL,
   id_postulacion    integer NOT NULL,
