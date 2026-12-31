@@ -59,6 +59,8 @@ Verificación final del 30/12/2026.
 
 Las pruebas del servidor recorren el **95,4 % de las líneas**; ningún módulo baja del 89 %. La meta era 80 %. El detalle, con las ramas, está en [MEDICIONES](MEDICIONES.md#cobertura-de-las-pruebas-30122026).
 
+Después de corregir el reemplazo y las actividades, se repitieron desde otro clon limpio 13 de los 15 guiones (213 comprobaciones) y los recorridos, sin fallas. Los de volumen y carga no se repitieron: miden partes que no cambiaron.
+
 En la primera pasada desde el clon, la prueba de la réplica se detuvo al preparar su ambiente por un error del propio guion. Se corrigió y se repitió completa, sin fallas. No se encontraron contraseñas en los cambios.
 
 ## Requisitos no funcionales
