@@ -2,7 +2,7 @@
 
 **Versión 2.0 · 30/12/2026 · Autor: Darwin Joel Sánchez Vera**
 
-Describe el sistema construido. Reemplaza a la propuesta DIS-03 v1.2 del 24/12/2026, que planteaba un monolito modular. **Está pendiente de revisión por el tutor y el docente.**
+Describe el sistema construido. Reemplaza a la propuesta DIS-03 v1.2 del 24/12/2026, que planteaba un monolito modular. **Está pendiente de revisión: no ha sido aprobada por el tutor ni por el docente.** También está en [PDF](DIS-03_Arquitectura_v2.0.pdf), con el formato de los demás entregables.
 
 | Versión | Fecha | Cambio |
 |---|---|---|
@@ -143,11 +143,11 @@ sequenceDiagram
   Y-->>CO: Ayudantía activa
 ```
 
-Después de publicar, el coordinador puede designar aunque Concurso esté detenido: Ayudantías ya tiene los ganadores, su orden y las condiciones del reglamento.
+Después de publicar, el coordinador puede designar aunque Concurso esté detenido: Ayudantías ya tiene los ganadores, su orden y las condiciones del reglamento. Por lo mismo, un reemplazo se resuelve sin Concurso: Ayudantías sigue el orden de la calificación final (RN-17).
 
 ## 7. Datos y consistencia
 
-Ninguna operación escribe en dos servicios, por eso no hay transacciones distribuidas. Las reglas que no admiten excepciones se comprueban en una sola base y una sola transacción: una postulación por convocatoria, un solo cierre por asignatura, no designar a más personas que cupos, una ayudantía activa por período.
+Ninguna operación escribe en dos servicios, por eso no hay transacciones distribuidas. Las reglas que no admiten excepciones se comprueban en una sola base y una sola transacción: una postulación por convocatoria, un solo cierre por asignatura, no designar a más personas que cupos, una ayudantía activa por período y el orden de los reemplazos.
 
 Lo que un servicio necesita de otro lo guarda como copia de solo lectura. Puede ir unos segundos atrasada:
 
@@ -233,6 +233,7 @@ La instalación, el certificado, el respaldo y qué hacer ante cada alerta está
 | Nginx | 1.30 |
 | openhtmltopdf | 1.5.8 |
 | Pruebas: Testcontainers, ArchUnit, k6 | 2.0, 1.5, 2.4 |
+| Pruebas: JaCoCo, Playwright, axe-core | 0.8.16, 1.66.1, 4.14.1 |
 
 Las alternativas descartadas y las licencias están en [ADR-010](desarrollo/adr/ADR-010-stack-y-versiones.md). Todas las piezas son libres.
 
@@ -247,8 +248,8 @@ Las alternativas descartadas y las licencias están en [ADR-010](desarrollo/adr/
 | RNF-020: dos instancias rinden 1,6 veces una | **Sin comprobar.** En un solo equipo se midió 1,21, 1,38 y 1,78, según la corrida. Hay un procedimiento para medirlo en el servidor |
 | RNF-021: listados en menos de 2 s con diez años de datos | El más lento, 0,3 s |
 | RNF-022: publicar 350 resultados en menos de 3 s | 0,12 s |
-| RNF-024: WCAG 2.1 AA | 23 pantallas sin fallas en la revisión automática |
-| RNF-026: migraciones reversibles | Las 12 se revierten y se vuelven a aplicar |
+| RNF-024: WCAG 2.1 AA | 29 pantallas sin fallas en la revisión automática |
+| RNF-026: migraciones reversibles | Las 14 se revierten y se vuelven a aplicar |
 
 Cómo se obtuvo cada cifra está en [MEDICIONES](desarrollo/MEDICIONES.md).
 

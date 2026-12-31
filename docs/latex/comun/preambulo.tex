@@ -1,0 +1,159 @@
+% Formato común de todos los documentos.
+% Antes de incluirlo, cada documento define \CodigoDoc, \NombreDocumento, \TituloCorto y \VersionDoc.
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-tabla,es-noshorthands,es-noindentfirst,es-nosectiondot]{babel}
+\usepackage{lmodern}
+\usepackage[babel=true]{microtype}
+\usepackage[a4paper,top=2.8cm,bottom=2.5cm,left=2.5cm,right=2.5cm,headheight=16pt]{geometry}
+\usepackage{xcolor}
+\usepackage{graphicx,float}
+\usepackage{array,booktabs,tabularx,xltabular}
+\usepackage{ragged2e,enumitem,titlesec,fancyhdr,lastpage,caption,etoolbox,needspace}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\urlstyle{same}
+\hypersetup{pdftitle={\CodigoDoc. \NombreDocumento},pdfauthor={\Autor},pdfsubject={\ProyectoNombre}}
+
+% Títulos
+\titleformat{\section}{\normalfont\Large\bfseries}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries}{\thesubsection.}{0.6em}{}
+\titlespacing*{\section}{0pt}{18pt}{6pt}
+\titlespacing*{\subsection}{0pt}{12pt}{4pt}
+\setcounter{tocdepth}{2}
+\pretocmd{\section}{\Needspace*{13\baselineskip}}{}{}
+\pretocmd{\subsection}{\Needspace*{8\baselineskip}}{}{}
+\addto\captionsspanish{\renewcommand{\contentsname}{Contenido}}
+
+\makeatletter
+\patchcmd{\l@section}{1.0em}{0.2em}{}{}
+\patchcmd{\l@section}{1.5em}{2em}{}{}
+\renewcommand{\l@subsection}{\@dottedtocline{2}{2em}{2.7em}}
+\makeatother
+
+% Párrafos y listas
+\setlength{\parindent}{1.25em}
+\setlength{\parskip}{3pt plus 1pt}
+\linespread{1.05}
+\setlist{itemsep=2pt,topsep=4pt,parsep=0pt,beginpenalty=10000}
+\setlist[itemize,1]{label=\textbullet,leftmargin=1.5em}
+\setlist[enumerate,1]{leftmargin=1.8em}
+\emergencystretch=2em
+\widowpenalty=10000 \clubpenalty=10000
+\captionsetup{font=small,labelfont=bf,labelsep=period,skip=5pt,justification=centering}
+\captionsetup[table]{position=above}
+
+% Tablas
+% Solo tres líneas por tabla: superior, bajo el encabezado e inferior.
+% Dentro del cuerpo, \midrule separa las filas con un espacio.
+\let\reglacabecera\midrule
+\renewcommand{\midrule}{\addlinespace[4pt]}
+\setlength{\LTpre}{14pt}
+\setlength{\LTpost}{10pt}
+\newcommand{\celda}{\RaggedRight\hyphenpenalty=5000\exhyphenpenalty=5000\arraybackslash}
+\newcolumntype{L}[1]{>{\celda}p{#1}}
+\newcolumntype{Y}{>{\celda}X}
+\newcolumntype{Z}[1]{>{\hsize=#1\hsize\linewidth=\hsize\celda}X}% columna flexible con proporción; las proporciones deben sumar el número de columnas flexibles
+\newcommand{\encabezado}[1]{\textbf{#1}}
+% \tabla{título}{etiqueta}{fila de encabezado}: se usa al inicio de cada xltabular
+\newcommand{\tabla}[3]{\caption{#1}\label{#2}\\\toprule #3\\\reglacabecera\endfirsthead
+  \toprule #3\\\reglacabecera\endhead
+  \bottomrule\endfoot\endlastfoot}
+% \grupo{columnas}{título}: fila que agrupa las siguientes
+\newcommand{\grupo}[2]{\addlinespace[3pt]\multicolumn{#1}{l}{\textbf{\textit{#2}}}\\*[2pt]}
+
+% Encabezado y pie de página
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\itshape \ProyectoCorto}
+\fancyhead[R]{\small\itshape \CodigoDoc{} · \TituloCorto}
+\fancyfoot[C]{\small Página \thepage{} de \pageref*{LastPage}}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% Requisitos
+\newcommand{\prI}{Imprescindible\newline Versión 1}
+\newcommand{\prM}{Importante\newline Versión 1}
+\newcommand{\prC}{Complementaria\newline Versión 2}
+\newenvironment{tablarequisitos}[2]{%
+  \small\setlength{\tabcolsep}{4pt}%
+  \xltabular{\linewidth}{L{1.65cm}Z{1.08}L{2.5cm}L{2.15cm}Z{0.92}}
+  \tabla{#1}{#2}{\encabezado{ID} & \encabezado{Requisito} & \encabezado{Prioridad} & \encabezado{Fuente} & \encabezado{Criterio de aceptación}}
+}{\endxltabular}
+\newcommand{\req}[6]{\textbf{\mbox{#1}} & \textbf{#2}\newline #3 & #4 & #5 & #6\\\midrule}
+\newcommand{\reqfin}[6]{\textbf{\mbox{#1}} & \textbf{#2}\newline #3 & #4 & #5 & #6\\*\bottomrule}
+
+% Fichas de casos de uso
+\newenvironment{fichacu}[2]{%
+  \par\Needspace*{12\baselineskip}%
+  \small\setlength{\tabcolsep}{5pt}%
+  \xltabular{\linewidth}{L{3.6cm}Y}
+  \toprule
+  \multicolumn{2}{l}{\textbf{\mbox{#1}. #2}}\\\reglacabecera
+  \endfirsthead
+  \toprule
+  \multicolumn{2}{l}{\textbf{\mbox{#1}. #2} (continuación)}\\\reglacabecera
+  \endhead
+  \bottomrule\endfoot
+  \endlastfoot
+}{\endxltabular}
+\newcommand{\campo}[2]{\midrule\textbf{#1} & #2\\}
+\newcommand{\campofin}[2]{\midrule\textbf{#1} & #2\\*\bottomrule}
+\makeatletter
+\newenvironment{pasos}{\ifvmode\vspace*{-7pt}\fi\@minipagetrue\begin{enumerate}[leftmargin=1.5em,label=\arabic*.,itemsep=1pt,topsep=0pt,partopsep=0pt]}{\end{enumerate}}
+\makeatother
+
+% Figuras
+\newcommand{\figura}[4]{% archivo, título, etiqueta, ancho
+  \begin{figure}[H]\centering
+  \includegraphics[width=#4\linewidth,height=0.78\textheight,keepaspectratio]{#1}
+  \caption{#2}\label{#3}\end{figure}}
+\newcommand{\pantalla}[5]{% archivo, título, etiqueta, ancho máximo, alto máximo
+  \begin{figure}[H]\centering
+  {\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.4pt}\fbox{\includegraphics[width=\dimexpr#4\linewidth-0.8pt\relax,height=#5\textheight,keepaspectratio]{#1}}}
+  \caption{#2}\label{#3}\end{figure}}
+
+% Portada
+\newcommand{\portada}{%
+  \begin{titlepage}
+  \centering
+  \vspace*{0.5cm}
+  {\Large\bfseries UNIVERSIDAD TÉCNICA ESTATAL DE QUEVEDO\par}\vspace{10pt}
+  {\large FACULTAD DE CIENCIAS DE LA COMPUTACIÓN\par}\vspace{6pt}
+  {\large CARRERA DE INGENIERÍA DE SOFTWARE\par}
+  \vfill
+  {\large\begin{minipage}{0.86\linewidth}\centering\ProyectoNombre\end{minipage}\par}
+  \vspace{1.6cm}
+  \rule{\linewidth}{0.8pt}\par\vspace{14pt}
+  {\LARGE\bfseries\begin{minipage}{0.92\linewidth}\centering\NombreDocumento\end{minipage}\par}
+  \vspace{14pt}\rule{\linewidth}{0.8pt}\par
+  \vspace{10pt}
+  {\large \CodigoDoc{} · Versión \VersionDoc\par}
+  \vfill
+  {\renewcommand{\arraystretch}{1.35}
+  \begin{tabular}{@{}>{\bfseries}l@{\hspace{1em}}p{10cm}@{}}
+    Autor: & \Autor\\
+    Tutor laboral: & \TutorLaboral\\
+    Tutora de prácticas: & \TutoraPracticas\\
+    Contexto: & Prácticas laborales (\PeriodoPracticas) y proyecto de la asignatura Aplicaciones Distribuidas\\
+  \end{tabular}\par}
+  \vfill
+  Quevedo, Los Ríos, Ecuador\par\vspace{4pt}
+  \FechaDoc\par
+  \vspace*{0.5cm}
+  \end{titlepage}
+  \setcounter{page}{2}
+}
+% \versiones{filas}: control de versiones, siempre después de la portada
+\newcommand{\versiones}[1]{%
+  \section*{Control de versiones}
+  {\small
+  \noindent\begin{tabularx}{\linewidth}{L{1.8cm}L{2.4cm}Y}
+  \toprule
+  \encabezado{Versión} & \encabezado{Fecha} & \encabezado{Descripción}\\\reglacabecera
+  #1\\
+  \bottomrule
+  \end{tabularx}}\par\vspace{6pt}
+  {\setlength{\parskip}{1pt}\tableofcontents}
+  \clearpage}

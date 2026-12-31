@@ -1,0 +1,90 @@
+% Figuras del documento, en blanco y negro
+\tikzset{
+  figura/.style={font=\sffamily\footnotesize, execute at begin node={\hyphenpenalty=10000 \exhyphenpenalty=10000 }, >={Latex[length=2.2mm]}, line width=0.5pt},
+  pieza/.style={draw, rounded corners=2pt, align=center, inner sep=5pt, minimum height=1cm},
+  datos/.style={draw, cylinder, shape border rotate=90, aspect=0.18, align=center, inner sep=3pt, minimum height=1.05cm, fill=black!6},
+  externo/.style={pieza, rounded corners=8pt, fill=black!6},
+  zona/.style={draw, dashed, rounded corners=3pt, inner sep=9pt},
+  nota/.style={font=\sffamily\scriptsize, fill=white, inner sep=1.5pt, align=center},
+}
+% \dibujo{título}{etiqueta}{contenido}
+\newcommand{\dibujo}[3]{\begin{figure}[H]\centering\begin{tikzpicture}[figura]#3\end{tikzpicture}\caption{#1}\label{#2}\end{figure}}
+
+\newcommand{\figcontexto}{\dibujo{Diagrama de contexto}{fig:contexto}{
+  \node[externo, text width=5.6cm] (p) {\textbf{Personas}\\Estudiante, ayudante, docente, comisión, coordinador, decano, gestor normativo y administrador};
+  \node[pieza, text width=4.6cm, right=3cm of p] (s) {\textbf{SGAC}\\Gestión de las ayudantías de cátedra};
+  \draw[->] (p) -- node[nota] {HTTPS} (s);
+}}
+
+\newcommand{\figcontenedores}{\dibujo{Diagrama de contenedores}{fig:contenedores}{
+  \node[externo, text width=4.4cm] (n) {\textbf{Navegador}\\Aplicación en Angular};
+  \node[pieza, text width=4.4cm, below=0.95cm of n] (w) {\textbf{Web}\\Nginx: HTTPS y archivos};
+  \node[pieza, text width=4.4cm, below=0.75cm of w] (g) {\textbf{\textit{Gateway}}\\Entrada única a la API};
+  \node[pieza, text width=2.6cm, below left=1.3cm and 2.45cm of g.south] (a) {\textbf{Acceso}\\Cuentas y catálogos};
+  \node[pieza, text width=2.6cm, right=0.75cm of a] (c) {\textbf{Concurso}\\2 instancias};
+  \node[pieza, text width=2.6cm, right=0.75cm of c] (y) {\textbf{Ayudantías}\\Seguimiento y cierre};
+  \node[pieza, text width=2.6cm, right=0.75cm of y] (v) {\textbf{Avisos}\\Bandeja y alertas};
+  \foreach \s/\t in {a/acceso, c/concurso, y/ayudantías, v/avisos} {\node[datos, text width=2cm, below=0.9cm of \s] (d\s) {Base de\\\t}; \draw[->] (\s) -- (d\s);}
+  \node[datos, text width=2cm, dashed, below=0.9cm of dc] (r) {Réplica\\(opcional)};
+  \draw[->, dashed] (dc) -- node[nota] {replicación} (r);
+  \draw[->] (n) -- node[nota] {HTTPS} (w);
+  \draw[->] (w) -- (g);
+  \coordinate (h) at ($(g.south)+(0,-0.6)$);
+  \draw (g.south) -- (h);
+  \foreach \s in {a,c,y,v} \draw[->] (h) -| (\s.north);
+  \draw[->, dashed] (c.south west) ++(0.12,0) |- node[nota, pos=0.25, rotate=90] {solo lectura} (r.west);
+}}
+
+\newcommand{\figeventos}{\dibujo{Servicios que envían y reciben eventos}{fig:eventos}{
+  \node[pieza, text width=2.6cm] (c) {\textbf{Concurso}};
+  \node[pieza, text width=2.6cm, above=0.45cm of c] (a) {\textbf{Acceso}};
+  \node[pieza, text width=2.6cm, below=0.45cm of c] (y) {\textbf{Ayudantías}};
+  \node[pieza, fill=black!6, text width=3.2cm, right=2.1cm of c] (q) {\textbf{RabbitMQ}\\\texttt{sgac.eventos}};
+  \node[pieza, text width=2.6cm, right=2.1cm of q] (y2) {\textbf{Ayudantías}};
+  \node[pieza, text width=2.6cm, above=0.45cm of y2] (c2) {\textbf{Concurso}};
+  \node[pieza, text width=2.6cm, below=0.45cm of y2] (v) {\textbf{Avisos}};
+  \foreach \s in {a,c,y} \draw[->, dashed] (\s.east) -- (q);
+  \foreach \s in {c2,y2,v} \draw[->, dashed] (q) -- (\s.west);
+  \node[nota, above=0.15cm of a] {Envían};
+  \node[nota, above=0.15cm of c2] {Reciben};
+}}
+
+\newcommand{\figsecuencia}{\dibujo{De la publicación de resultados a la designación}{fig:secuencia}{
+  \foreach \x/\n/\t in {0/co/Coordinador, 3.5/c/Concurso, 7/q/RabbitMQ, 10.2/v/Avisos, 13.45/y/Ayudantías} {
+    \node[pieza, minimum height=0.7cm, minimum width=2.1cm] at (\x,0) (\n) {\textbf{\t}};
+    \draw[dashed, line width=0.3pt] (\n.south) -- (\x,-10.6);}
+  \draw[->] (0,-1.1) -- node[nota, above] {Publicar con la resolución} (3.5,-1.1);
+  \node[nota, draw, fill=black!6, text width=3cm, inner sep=3pt] at (3.5,-2.05) {Una transacción: estado, auditoría y evento};
+  \draw[->, dashed] (3.5,-3) -- node[nota, above] {Publicado} (0,-3);
+  \draw[->] (3.5,-3.75) -- node[nota, above] {resultados.publicados} (7,-3.75);
+  \draw[->] (7,-4.5) -- node[nota, above] {Copia} (10.2,-4.5);
+  \node[nota, draw, fill=black!6, text width=2.3cm, inner sep=3pt] at (10.2,-5.25) {Un aviso por postulante};
+  \draw[->] (7,-6.2) -- node[nota, above, pos=0.3] {Copia} (13.45,-6.2);
+  \node[nota, draw, fill=black!6, text width=2.6cm, inner sep=3pt] at (13.45,-7.05) {Guarda ganadores, orden y condiciones};
+  \draw[->] (0,-8) -- node[nota, above] {Designar al ganador} (13.45,-8);
+  \node[nota, draw, fill=black!6, text width=2.6cm, inner sep=3pt] at (13.45,-8.95) {Comprueba cupo, horas y una activa por período};
+  \draw[->, dashed] (13.45,-10) -- node[nota, above] {Ayudantía activa} (0,-10);
+}}
+
+\newcommand{\figdespliegue}{\dibujo{Diagrama de despliegue}{fig:despliegue}{
+  \node[pieza, text width=3cm] (w) {\textbf{web}\\puerto 443};
+  \node[pieza, text width=3cm, below=1.35cm of w] (g) {\textbf{gateway}};
+  \node[pieza, text width=2.5cm, below left=1.2cm and 1.75cm of g.south] (c) {\textbf{concurso}\\2 instancias};
+  \node[pieza, text width=2.5cm, left=0.4cm of c] (a) {\textbf{acceso}};
+  \node[pieza, text width=2.5cm, right=0.4cm of c] (y) {\textbf{ayudantias}};
+  \node[pieza, text width=2.5cm, right=0.4cm of y] (v) {\textbf{avisos}};
+  \node[pieza, fill=black!6, text width=2.5cm] (q) at (v |- g) {\textbf{rabbitmq}};
+  \foreach \s/\t in {a/bd-acceso, c/bd-concurso, y/bd-ayudantias, v/bd-avisos} {\node[datos, text width=2.2cm, below=1.55cm of \s] (d\s) {\t}; \draw[->] (\s) -- (d\s);}
+  \node[datos, dashed, text width=2.2cm, below=0.6cm of dc] (r) {réplica\\(opcional)};
+  \draw[->, dashed] (dc) -- (r);
+  \draw[->] (w) -- (g);
+  \coordinate (h) at ($(g.south)+(0,-0.45)$);
+  \draw (g.south) -- (h);
+  \foreach \s in {a,c,y,v} \draw[->] (h) -| (\s.north);
+  \node[zona, fit=(w), label={[nota]right:Red de entrada}] (z1) {};
+  \node[zona, fit=(g)(a)(v)(q), label={[nota, anchor=north west, xshift=4pt, yshift=-3pt]north west:Red de servicios}] (z2) {};
+  \node[zona, fit=(da)(dv)(r), label={[nota, anchor=south west, xshift=4pt, yshift=3pt]south west:Una red por base}] (z3) {};
+  \node[draw, rounded corners=3pt, inner sep=9pt, fit=(z1)(z2)(z3), label={[nota, anchor=north west, xshift=4pt, yshift=-4pt]north west:\textbf{Un servidor con Docker Compose}}] (z) {};
+  \node[externo, text width=6cm, below=0.85cm of z] (b) {\textbf{Otro equipo}\\Respaldo diario};
+  \draw[->, dashed] (z) -- (b);
+}}

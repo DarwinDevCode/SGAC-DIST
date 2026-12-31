@@ -9,3 +9,4 @@ mvnw text eol=lf
 *.png binary
 *.woff2 binary
 *.jar binary
+*.pdf binary

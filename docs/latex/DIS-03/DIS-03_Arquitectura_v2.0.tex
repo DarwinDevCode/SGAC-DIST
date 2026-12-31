@@ -1,0 +1,237 @@
+\documentclass[11pt,a4paper]{article}
+\newcommand{\CodigoDoc}{DIS-03}
+\newcommand{\NombreDocumento}{Arquitectura del sistema}
+\newcommand{\TituloCorto}{Arquitectura}
+\newcommand{\VersionDoc}{2.0}
+\input{../comun/datos}
+\renewcommand{\FechaDoc}{30 de diciembre de 2026}
+\input{../comun/preambulo}
+\input{figuras}
+\newcommand{\evento}[1]{\texttt{#1}}
+\begin{document}
+\portada
+\versiones{1.0 & 09/12/2026 & Primera versión: propuesta de monolito modular con un procesador de tareas.\\\midrule
+  1.1 & 22/12/2026 & Se registran las tecnologías de la aplicación existente y se unifican la redacción y el formato.\\\midrule
+  1.2 & 24/12/2026 & Se incorpora la referencia al diseño de la base de datos (\mbox{BD-01} a \mbox{BD-09}).\\\midrule
+  2.0 & 30/12/2026 & Cuatro servicios con base propia, \textit{gateway} y mensajería. Describe lo implementado y su evidencia. \textbf{No ha sido aprobada por el tutor ni por el docente.}}
+
+\section{Introducción}
+
+\subsection{Propósito y alcance}
+El \SiglaSistema{} lleva las ayudantías de cátedra de la Facultad, desde la convocatoria hasta el certificado. Este documento explica en qué partes se divide, cómo se comunican, qué pasa cuando una falla y por qué se eligió así. Describe el sistema construido y reemplaza a la propuesta \mbox{DIS-03}~v1.2, que planteaba un monolito modular.
+
+\textbf{Estado: pendiente de revisión.} Esta versión no ha sido aprobada por el tutor ni por el docente de Aplicaciones Distribuidas.
+
+\subsection{Condiciones de partida}
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{xltabular}{\linewidth}{YY}
+\tabla{Condiciones que determinan la arquitectura}{tab:condiciones}{\encabezado{Condición} & \encabezado{Consecuencia}}
+Sin conexión con el SGA (\mbox{RES-01}) & Los datos académicos se registran en el propio sistema.\\\midrule
+Hasta 350 postulaciones por convocatoria y 100 personas a la vez (\mbox{RNF-013}) & El pico está en la inscripción: es la parte que tiene dos instancias.\\\midrule
+Documentos personales de estudiantes & Autorización por rol y ámbito, auditoría y archivos fuera del alcance público.\\\midrule
+El reglamento cambia & Reglas, puntajes, plazos y plantillas son datos con versión.\\\midrule
+Un servidor de la Facultad, sin licencias de pago (\mbox{RNF-016}) & Contenedores y software libre.\\\midrule
+Un desarrollador & Pocas piezas: cuatro servicios y no uno por capacidad.\\*\bottomrule
+\end{xltabular}}
+
+\section{Cambios respecto de la versión 1.2}
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{xltabular}{\linewidth}{L{1.8cm}L{2.7cm}L{3.3cm}Y}
+\tabla{Diferencias entre la propuesta y el sistema construido}{tab:cambios}{\encabezado{Aspecto} & \encabezado{Versión 1.2} & \encabezado{Versión 2.0} & \encabezado{Motivo}}
+Estilo & Monolito modular & Cuatro servicios de grano grueso & El sistema también se usa en Aplicaciones Distribuidas, que pide base por servicio, replicación y procesamiento distribuido (\mbox{ADR-001}).\\\midrule
+Datos & Una base & Una por servicio & Aislar permisos y fallos (\mbox{ADR-005}).\\\midrule
+Mensajes y tareas & Redis o Valkey & RabbitMQ & Confirmaciones, reintentos y cola de descartes (\mbox{ADR-003}).\\\midrule
+Sesión & En un almacén compartido & \textit{Token} firmado que cada servicio comprueba & Autorizar sin consultar a otro servicio (\mbox{ADR-004}).\\\midrule
+Correo & Opcional & No implementado & El servicio no está autorizado (S10).\\*\bottomrule
+\end{xltabular}}
+
+La división cuesta más operación que un monolito: más contenedores, copias de datos y retrasos de segundos entre servicios. Si el sistema solo se usara en la Facultad, el monolito seguiría siendo la opción más simple. La comparación completa, con su puntaje, está en el documento B1 de arquitectura del repositorio.
+
+\section{Vista de contexto}
+El \SiglaSistema{} no se conecta con ningún otro sistema (Figura~\ref{fig:contexto}). Las sesiones de los consejos, el sorteo, la exposición y las firmas ocurren fuera; el sistema registra sus resultados.
+
+\figcontexto
+
+\section{Vista de contenedores}
+La Figura~\ref{fig:contenedores} muestra las piezas que se ejecutan. Los servicios se avisan los cambios por RabbitMQ (Figura~\ref{fig:eventos}) y la Tabla~\ref{tab:contenedores} describe la responsabilidad de cada pieza.
+
+\figcontenedores
+\figeventos
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{xltabular}{\linewidth}{L{2.2cm}YL{4.6cm}}
+\tabla{Responsabilidades de los contenedores}{tab:contenedores}{\encabezado{Pieza} & \encabezado{Responsabilidad} & \encabezado{Requisitos}}
+Web & HTTPS, archivos de la aplicación y reenvío de \texttt{/api}. & \mbox{RNF-005}\\\midrule
+\textit{Gateway} & Entrada única: comprueba el \textit{token}, limita solicitudes, reparte entre instancias y corta las llamadas a un servicio caído. & \mbox{RNF-001}, \mbox{RNF-014}\\\midrule
+Acceso & Cuentas, sesión, roles con ámbito y catálogos académicos. & \mbox{RF-001} a \mbox{RF-008}, \mbox{RF-053}\\\midrule
+Concurso & Reglamento, convocatoria, postulación, selección y resultados. Vigila a los demás. & \mbox{RF-009} a \mbox{RF-017}, \mbox{RF-020} a \mbox{RF-026}, \mbox{RF-041}, \mbox{RF-050} a \mbox{RF-052}, \mbox{RF-054} a \mbox{RF-061}\\\midrule
+Ayudantías & Desde la designación hasta el certificado. & \mbox{RF-027} a \mbox{RF-040}, \mbox{RF-062}, \mbox{RF-063}\\\midrule
+Avisos & Bandeja de avisos y alertas. & \mbox{RF-018}\\\midrule
+RabbitMQ & Eventos entre servicios y cola de actas. & \mbox{RNF-018}, \mbox{RNF-022}\\\midrule
+Réplica & Copia al instante de la base del concurso. Opcional. & \mbox{RNF-014}, \mbox{RNF-015}\\*\bottomrule
+\end{xltabular}}
+
+El historial del estudiante (\mbox{RF-042}) reúne en pantalla la parte de Concurso y la de Ayudantías.
+
+\section{Vista de componentes}
+Todos los servicios tienen la misma organización: un paquete por asunto y, en cada uno, la entrada HTTP, las reglas y las consultas. La biblioteca \texttt{comun} tiene solo piezas técnicas (seguridad, errores, eventos, archivos y PDF) y ninguna regla del proceso. Una prueba de arquitectura comprueba en cada compilación que un paquete no use a otro que no le corresponde.
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{xltabular}{\linewidth}{L{2.6cm}Y}
+\tabla{Paquetes principales de cada servicio}{tab:paquetes}{\encabezado{Servicio} & \encabezado{Paquetes}}
+Acceso & Sesión, cuentas y catálogos.\\\midrule
+Concurso & Normativa, convocatorias, modificaciones, postulaciones, revisión, comisión, selección, resultados, actas, historial y vigilancia.\\\midrule
+Ayudantías & Designación, seguimiento, cierre y reportes.\\\midrule
+Avisos & Avisos y eventos.\\*\bottomrule
+\end{xltabular}}
+
+\section{Comunicación}
+
+\subsection{Directa}
+La API es REST, en \texttt{/api/v1}, con errores en el formato RFC~9457. Los contratos están en la carpeta \texttt{contratos} del repositorio y una prueba falla si el código se aparta de ellos. Entre servicios hay solo dos llamadas (Tabla~\ref{tab:llamadas}), con 2~segundos de espera y \textit{circuit breaker}.
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{xltabular}{\linewidth}{L{3.6cm}YL{3.8cm}}
+\tabla{Llamadas directas entre servicios}{tab:llamadas}{\encabezado{Llamada} & \encabezado{Cuándo} & \encabezado{Si falla}}
+Concurso o Ayudantías a Acceso & Llega una persona cuyo registro aún no se recibió. & Se rechaza esa operación.\\\midrule
+Acceso a Concurso & Se cambia la carrera de una asignatura y hay que saber si tiene ofertas. & Se rechaza ese cambio.\\*\bottomrule
+\end{xltabular}}
+
+\subsection{Por eventos}
+El servicio guarda el cambio y su evento en la misma transacción; después lo envía hasta que RabbitMQ lo confirma. Quien lo recibe anota su identificador, así que repetirlo no tiene efecto, y compara la \texttt{secuencia} para no aplicar uno antiguo sobre otro más reciente. Un mensaje que falla se reintenta y, si no se puede procesar, pasa a una cola de descartes que genera una alerta.
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{xltabular}{\linewidth}{YL{2.3cm}L{4.4cm}}
+\tabla{Eventos entre servicios}{tab:eventos}{\encabezado{Evento} & \encabezado{De} & \encabezado{Para}}
+\evento{cuenta.actualizada}, \evento{catalogo.actualizado} & Acceso & Concurso y Ayudantías; las cuentas, también a Avisos\\\midrule
+\evento{convocatoria.modificada}, \evento{postulacion.estado-cambiado}, \evento{documento.observado}, \evento{oposicion.citada} & Concurso & Avisos\\\midrule
+\evento{resultados.publicados}, \evento{resultado.corregido} & Concurso & Ayudantías y Avisos\\\midrule
+\evento{plantilla.actualizada} & Concurso & Ayudantías\\\midrule
+\evento{oferta.carrera-anterior} & Concurso & Avisos\\\midrule
+\evento{informe.revisado}, \evento{incumplimiento.registrado} & Ayudantías & Avisos\\\midrule
+\evento{ayudantia.terminada} & Ayudantías & Concurso y Avisos\\*\bottomrule
+\end{xltabular}}
+
+\subsection{Flujo de la publicación a la designación}
+Después de publicar, el coordinador puede designar aunque Concurso esté detenido: Ayudantías ya tiene los ganadores, su orden y las condiciones del reglamento (Figura~\ref{fig:secuencia}). Por lo mismo, un reemplazo se resuelve sin Concurso: Ayudantías sigue el orden de la calificación final (\mbox{RN-17}).
+
+\figsecuencia
+
+\section{Datos y consistencia}
+Ninguna operación escribe en dos servicios, por eso no hay transacciones distribuidas. Las reglas que no admiten excepciones se comprueban en una sola base y una sola transacción: una postulación por convocatoria, un solo cierre por asignatura, no designar a más personas que cupos, una ayudantía activa por período y el orden de los reemplazos.
+
+Lo que un servicio necesita de otro lo guarda como copia de solo lectura. Puede ir unos segundos atrasada:
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{xltabular}{\linewidth}{L{5cm}Y}
+\tabla{Efecto de una copia atrasada}{tab:copias}{\encabezado{Copia atrasada} & \encabezado{Efecto}}
+Nombre, rol o carrera & Se ve el valor anterior por un momento.\\\midrule
+Resultado recién publicado & La designación aparece unos segundos después.\\\midrule
+Pérdida de una ayudantía & El estudiante podría alcanzar a postular; se vuelve a comprobar al admitir.\\*\bottomrule
+\end{xltabular}}
+
+En términos de CAP, cada servicio prefiere la consistencia en sus datos propios (sin su base no guarda) y la disponibilidad en las copias (sigue con el último dato). En operación normal, los datos propios priorizan la consistencia y los avisos, la rapidez de respuesta.
+
+El modelo completo está en los documentos \mbox{BD-01} a \mbox{BD-10}; su reparto entre servicios, en el documento B1 de diseño de datos del repositorio.
+
+\section{Tolerancia a fallos}
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{xltabular}{\linewidth}{L{2.4cm}L{3.1cm}YL{2.9cm}}
+\tabla{Qué se detiene y qué continúa con cada falla}{tab:fallos}{\encabezado{Falla} & \encabezado{Se detiene} & \encabezado{Continúa} & \encabezado{Prueba}}
+Avisos & La bandeja & Todo el proceso. Los avisos llegan después. & \texttt{incremento-4}\\\midrule
+RabbitMQ & El envío de cambios entre servicios & Todas las operaciones. & \texttt{incremento-1} y~\texttt{2}\\\midrule
+Acceso & Nuevos ingresos & Las sesiones abiertas, hasta 15 minutos. & \texttt{incremento-7}\\\midrule
+Una instancia de Concurso & Nada & La otra atiende; 200 consultas sin errores. & \texttt{incremento-3}\\\midrule
+Todo Concurso & Convocatorias y selección & Ingreso y ayudantías, con designación, certificados y reportes. & \texttt{incremento-6} a~\texttt{9}\\\midrule
+Ayudantías & Seguimiento & Convocatorias y postulaciones. & \texttt{incremento-6}\\\midrule
+Base del concurso & Guardar en Concurso & Consultar en la réplica. Se guarda de nuevo al promoverla. & \texttt{replica}\\\midrule
+Web, \textit{gateway} o el servidor & Todo & Nada: es el punto único de fallo aceptado con un solo equipo. & Ninguna\\*\bottomrule
+\end{xltabular}}
+
+El \textit{gateway} espera 3~segundos (30 en las cargas de archivos). Repite una consulta solo si se cortó la conexión y pasa un envío a la otra instancia solo si nunca llegó a la primera: así nada se registra dos veces.
+
+\section{Seguridad y protección de datos}
+\begin{itemize}
+  \item \textbf{Autenticación}: contraseñas con Argon2 y bloqueo de 15 minutos tras 5 intentos. El mensaje de ingreso fallido es siempre el mismo.
+  \item \textbf{Sesión}: \textit{token} de 15 minutos firmado por Acceso. Los demás servicios solo tienen la clave pública. La renovación va en una \textit{cookie} que el código de la página no puede leer.
+  \item \textbf{Autorización}: cada servicio comprueba el rol y el ámbito en cada solicitud. Lo ajeno responde 404. Integrar una comisión o ser ayudante no viaja en el \textit{token}: se consulta en la base.
+  \item \textbf{Archivos}: cada uno se comprueba por su contenido, se guarda con un nombre generado y se descarga solo a través del servicio.
+  \item \textbf{Auditoría}: cada cambio queda con el valor anterior y el nuevo, quién lo hizo y desde dónde.
+  \item \textbf{Red}: solo Web publica puertos. Cada base tiene su red, su usuario y su contraseña.
+  \item \textbf{Contraseñas del sistema}: están en el archivo \texttt{.env}, fuera del repositorio.
+\end{itemize}
+
+\section{Vista de despliegue}
+Todo el sistema se define en un archivo de Docker Compose y se ejecuta en un servidor (Figura~\ref{fig:despliegue}). La instalación, el certificado, el respaldo y qué hacer ante cada alerta están en el manual de despliegue.
+
+\figdespliegue
+
+\Needspace*{20\baselineskip}
+\section{Tecnologías}
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{xltabular}{\linewidth}{L{7cm}Y}
+\tabla{Tecnologías y versiones}{tab:tecnologias}{\encabezado{Pieza} & \encabezado{Versión}}
+Java, Spring Boot y Spring Cloud & 21, 4.1.4 y 2025.1.6\\\midrule
+PostgreSQL y Flyway & 18.7 y la incluida en Spring Boot\\\midrule
+RabbitMQ & 4.4.2\\\midrule
+Angular & 21.2\\\midrule
+Nginx & 1.30\\\midrule
+openhtmltopdf & 1.5.8\\\midrule
+Pruebas: Testcontainers, ArchUnit y k6 & 2.0, 1.5 y 2.4\\\midrule
+Pruebas: JaCoCo, Playwright y axe-core & 0.8.16, 1.66.1 y 4.14.1\\*\bottomrule
+\end{xltabular}}
+
+Todas las piezas son libres. Las alternativas descartadas y las licencias están en \mbox{ADR-010}.
+
+\section{Requisitos no funcionales}
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{xltabular}{\linewidth}{L{1.6cm}YL{6.2cm}}
+\tabla{Resultado de los requisitos medidos}{tab:rnf}{\encabezado{Requisito} & \encabezado{Meta} & \encabezado{Resultado}}
+\mbox{RNF-012} & 95\,\% de las consultas en menos de 300~ms con 50 personas & 20~ms\\\midrule
+\mbox{RNF-013} & 350 postulaciones y 100 personas a la vez & Sin errores\\\midrule
+\mbox{RNF-014} & Seguir sin una instancia & 200 consultas sin errores\\\midrule
+\mbox{RNF-015} & Restaurar un respaldo & Menos de un minuto con pocos datos\\\midrule
+\mbox{RNF-020} & Dos instancias rinden 1,6 veces una & \textbf{Sin comprobar.} En un solo equipo se midió 1,21, 1,38 y 1,78, según la corrida. Hay un procedimiento para medirlo en el servidor\\\midrule
+\mbox{RNF-021} & Listados en menos de 2~s con diez años de datos & El más lento, 0,3~s\\\midrule
+\mbox{RNF-022} & Publicar 350 resultados en menos de 3~s & 0,12~s\\\midrule
+\mbox{RNF-024} & WCAG 2.1 AA & 29 pantallas sin fallas en la revisión automática\\\midrule
+\mbox{RNF-026} & Migraciones reversibles & Las 14 se revierten y se vuelven a aplicar\\*\bottomrule
+\end{xltabular}}
+
+Las cifras se obtuvieron en un portátil. El documento de mediciones del repositorio explica cómo se obtuvo cada una.
+
+\section{Limitaciones conocidas}\label{sec:limitaciones}
+\begin{enumerate}
+  \item \textbf{Un solo servidor.} Las réplicas protegen de la caída de un proceso, no del equipo. Si el servidor falla, hay que restaurar el respaldo en otro.
+  \item \textbf{Sin correo.} Los avisos solo se ven dentro del sistema (S10) y la contraseña olvidada la restablece el administrador.
+  \item \textbf{Nadie vigila a Concurso.} Es quien vigila a los demás; si se detienen sus dos instancias no llega ninguna alerta.
+  \item \textbf{Archivos en el disco del servidor.} Para repartir Concurso entre varios equipos haría falta un almacenamiento compartido.
+  \item \textbf{Límite de solicitudes por instancia del \textit{gateway}.} Con más de un \textit{gateway}, cada uno contaría por separado.
+  \item \textbf{Rendimiento medido en un portátil.} Las cifras del servidor serán distintas.
+  \item \textbf{Sin probar} en Firefox, con un lector de pantalla ni en un servidor Linux.
+  \item \textbf{Retención de datos.} No hay borrado automático: falta que la Facultad defina el plazo.
+\end{enumerate}
+
+\section{Evolución posible}
+\begin{itemize}
+  \item \textbf{Correo.} Un consumidor nuevo en Avisos, sin tocar los demás servicios.
+  \item \textbf{SGA.} Concurso y Ayudantías reciben los catálogos por eventos y no saben cómo se registraron. Si se autoriza una integración, solo cambia Acceso (\mbox{RNF-023}).
+  \item \textbf{Ayudantías de investigación.} Otra versión del reglamento cubre las reglas; el seguimiento necesitaría cambios.
+  \item \textbf{Más carga.} Aumentar las instancias de Concurso con la variable \texttt{SGAC\_\allowbreak CONCURSO\_\allowbreak INSTANCIAS}.
+\end{itemize}
+
+\section{Documentos relacionados}
+Están en el repositorio del sistema, \url{https://github.com/DarwinDevCode/SGAC-DIST}, en la carpeta \texttt{docs}:
+\begin{itemize}
+  \item decisiones de arquitectura (\mbox{ADR-001} a \mbox{ADR-011}) y cambios posteriores;
+  \item matriz de trazabilidad entre requisitos, componentes y pruebas;
+  \item mediciones, guía de demostración e informe final;
+  \item manuales de usuario y de despliegue.
+\end{itemize}
+
+\end{document}
