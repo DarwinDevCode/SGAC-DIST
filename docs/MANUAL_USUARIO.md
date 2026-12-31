@@ -41,7 +41,7 @@ Aparece **Mis ayudantías** en el menú cuando te designan.
 |---|---|
 | Planificación | Planificas las actividades de la semana. Puedes copiar la semana anterior |
 | Actividades | **Registrar actividad**, con su evidencia si la tienes. Si tu docente la observa, ábrela y pulsa **Corregir** |
-| Informes | Al terminar cada período, **Escribir informe**. Se listan solas las actividades aprobadas |
+| Informes | Al terminar cada período, **Escribir informe**. Se listan solas las actividades aprobadas. Cuando tu docente lo aprueba, ya no puedes registrar actividades con fecha en ese período |
 | Horas | Tu avance. Solo cuentan las horas que aprobó tu docente. Desde ahí descargas el **Reporte de horas** |
 | Cierre | Tus incumplimientos, el informe final y, cuando el Decano lo autoriza, **Descargar certificado** |
 
@@ -50,7 +50,7 @@ Aparece **Mis ayudantías** en el menú cuando te designan.
 - **Postulaciones.** Abre la de tu asignatura, consulta sus datos y documentos y registra tu aval, favorable o no.
 - **Mis ayudantes.** Abre una ayudantía para ver su planificación, actividades, informes y horas.
 - **Actividades por validar.** Aprueba una o varias a la vez. Para pedir un cambio, ábrela y pulsa **Observar** con el motivo. Una actividad aprobada ya no se puede cambiar.
-- **Informes.** Aprueba el informe de labores u obsérvalo.
+- **Informes.** Aprueba el informe de labores u obsérvalo. Antes de aprobarlo, valida todas las actividades de ese período: un informe aprobado ya no se puede cambiar.
 - **Cierre**, en cada ayudantía. Registra un incumplimiento o, al terminar el período, el informe final. Sin informe final favorable no hay certificado.
 
 ## Comisión de selección

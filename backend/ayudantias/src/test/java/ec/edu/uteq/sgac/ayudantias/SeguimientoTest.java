@@ -9,9 +9,11 @@ import ec.edu.uteq.sgac.comun.pruebas.LlavesDePrueba;
 import java.nio.charset.StandardCharsets;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.format.TextStyle;
 import java.time.temporal.TemporalAdjusters;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.IntStream;
@@ -174,9 +176,9 @@ class SeguimientoTest extends PruebaDeAyudantias {
     int tardia = nueva(LUNES.plusDays(2), "08:00", "10:00");
     int revision = obtener(RUTA + "/informes/" + informe, ayudante).cuerpo().get("revision").asInt();
     assertThat(reemplazar(RUTA + "/informes/" + informe, ayudante, Map.of("resumen", "Con novedades.", "revision", revision)).cuerpo().get("estado").asString()).isEqualTo("ENVIADO");
+    revisar(responsable, "OBSERVADA", "No corresponde a la asignatura.", tardia);
     assertThat(revisarInforme(informe, "APROBADO", null).cuerpo().get("revisor").asString()).endsWith("Apellido" + docente);
-    assertThat(revisar(responsable, "APROBADA", null, tardia).detalle()).startsWith("El informe que incluye el");
-    assertThat(actividades(informe)).as("aprobado, ya no cambia").containsExactly(a, b);
+    assertThat(actividades(informe)).containsExactly(a, b);
 
     var eventos = PROPIETARIO.sql("SELECT datos->>'datos' FROM soporte.evento WHERE tipo = :tipo AND id_entidad = :id ORDER BY id_evento").param("tipo", Topologia.INFORME_REVISADO).param("id", informe)
         .query(String.class).list().stream().map(json::readTree).toList();
@@ -184,6 +186,33 @@ class SeguimientoTest extends PruebaDeAyudantias {
     assertThat(eventos.getFirst().get("destinatarios").toString()).isEqualTo("[" + estudiante + "]");
     String ejemplo = "eventos/informe.revisado.v1.json";
     Contratos.comprobarEvento(ejemplo, ((ObjectNode) json.readTree(Contratos.leer(ejemplo))).set("datos", eventos.getFirst()).toString());
+  }
+
+  @Test
+  @DisplayName("RF-033: el informe no se aprueba con actividades pendientes y, aprobado, es definitivo")
+  void informeAprobado() {
+    int a = nueva(LUNES, "08:00", "10:00");
+    int b = nueva(LUNES.plusDays(1), "08:00", "10:00");
+    int c = nueva(LUNES.plusDays(2), "08:00", "10:00");
+    int informe = enviar(ruta + "/informes", ayudante, Map.of("desde", MES.toString(), "resumen", "Se dieron tutorías.")).cuerpo().get("id").asInt();
+    assertThat(revisarInforme(informe, "APROBADO", null).detalle()).isEqualTo("Valida primero las 3 actividades pendientes de este período.");
+    revisar(responsable, "APROBADA", null, a);
+    revisar(responsable, "OBSERVADA", "Falta la hoja firmada.", b);
+    assertThat(revisarInforme(informe, "APROBADO", null).detalle()).isEqualTo("Valida primero la actividad pendiente de este período.");
+    int d = nueva(LUNES.plusDays(3), "08:00", "10:00");
+    assertThat(actividades(informe)).as("enviado y sin aprobar, se sigue registrando y validando").containsExactly(a);
+    revisar(responsable, "APROBADA", null, c, d);
+    if (!HOY.equals(HOY.withDayOfMonth(1))) nueva(HOY.withDayOfMonth(1), "08:00", "10:00");
+    assertThat(revisarInforme(informe, "APROBADO", null).estado()).as("lo observado y lo de otro período no lo impiden").isEqualTo(200);
+
+    assertThat(revisarInforme(informe, "OBSERVADO", "Agrega las novedades.").detalle()).isEqualTo("El informe ya está aprobado y no puede cambiar.");
+    assertThatThrownBy(() -> sql("UPDATE ayudantia.informe_labores SET estado = 'OBSERVADO', observacion = 'x' WHERE id_informe = %d", informe)).as("tampoco en la base").hasMessageContaining("no pasa de APROBADO a OBSERVADO");
+    String aviso = "El informe de " + MES.getMonth().getDisplayName(TextStyle.FULL, Locale.of("es")) + " ya está aprobado: registra la actividad con su fecha real o consulta con tu docente.";
+    assertThat(registrar(actividad(LUNES.plusDays(4), "08:00", "10:00")).error("fecha")).isEqualTo(aviso);
+    int revision = obtener(RUTA + "/actividades/" + b, ayudante).cuerpo().get("revision").asInt();
+    assertThat(conArchivos(HttpMethod.PUT, RUTA + "/actividades/" + b, ayudante, con(actividad(LUNES.plusDays(1), "08:00", "09:00"), "revision", revision), List.of()).error("fecha")).as("al corregir una observada").isEqualTo(aviso);
+    assertThat(conArchivos(HttpMethod.PUT, RUTA + "/actividades/" + b, ayudante, con(actividad(HOY, "00:00", "00:30"), "revision", revision), List.of()).estado()).as("con otra fecha sí").isEqualTo(200);
+    assertThat(actividades(informe)).containsExactly(a, c, d);
   }
 
   @Test

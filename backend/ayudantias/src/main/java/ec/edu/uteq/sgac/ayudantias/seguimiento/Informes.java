@@ -12,9 +12,11 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.format.TextStyle;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -151,19 +153,29 @@ public class Informes {
         .param("resumen", c.resumen().strip()).param("id", id).update();
   }
 
-  /** Un informe aprobado puede observarse después: es la forma de corregirlo. */
+  /** Lo aprobado es definitivo. Por eso antes no puede quedar ninguna actividad del período esperando la validación: después ya no sumaría. */
   @Transactional
   public void revisar(int id, Revision r) {
     Detalle d = bloquear(id, r.revision());
     boolean observa = r.decision() == Estado.OBSERVADO;
     if (r.decision() == null || r.decision() == Estado.ENVIADO) throw ReglaException.conflicto("Elige si apruebas u observas el informe.");
-    if (d.estado() != Estado.ENVIADO && !(observa && d.estado() == Estado.APROBADO)) throw ReglaException.conflicto("El ayudante aún no reenvía el informe.");
+    if (d.estado() == Estado.APROBADO) throw ReglaException.conflicto("El informe ya está aprobado y no puede cambiar.");
+    if (d.estado() != Estado.ENVIADO) throw ReglaException.conflicto("El ayudante aún no reenvía el informe.");
+    if (!observa) exigirSinPendientes(d);
     if (observa) new Errores().texto(r.observacion(), Actividades.OBSERVACION_MAXIMO, "observacion", "Escribe la observación para el ayudante.").lanzar();
     jdbc.sql("UPDATE ayudantia.informe_labores SET estado = :estado, observacion = :observacion, id_docente = :docente, revisado_en = now(), revision = revision + 1 WHERE id_informe = :id")
         .param("estado", r.decision().name()).param("observacion", observa ? r.observacion().strip() : null).param("docente", UsuarioActual.obligatorio().id()).param("id", id).update();
     int estudiante = ayudantias.obtener(d.idAyudantia()).idEstudiante();
     bandeja.registrar(Topologia.INFORME_REVISADO, "ayudantia.informe_labores", id,
         Map.of("idInforme", id, "idAyudantia", d.idAyudantia(), "asignatura", d.asignatura(), "desde", d.desde(), "hasta", d.hasta(), "decision", r.decision(), "destinatarios", List.of(estudiante)));
+  }
+
+  /** Las observadas no lo impiden: el docente ya las validó y le toca al ayudante. */
+  private void exigirSinPendientes(Detalle d) {
+    int pendientes = jdbc.sql("SELECT count(*) FROM ayudantia.actividad WHERE id_ayudantia = :id AND estado = 'PENDIENTE' AND fecha BETWEEN :desde AND :hasta")
+        .param("id", d.idAyudantia()).param("desde", d.desde()).param("hasta", d.hasta()).query(Integer.class).single();
+    if (pendientes == 1) throw ReglaException.conflicto("Valida primero la actividad pendiente de este período.");
+    if (pendientes > 1) throw ReglaException.conflicto("Valida primero las " + pendientes + " actividades pendientes de este período.");
   }
 
   private Detalle bloquear(int id, int revision) {
@@ -173,6 +185,11 @@ public class Informes {
     Detalle d = obtener(id);
     if (d.revision() != revision) throw ReglaException.conflicto("El informe cambió mientras lo tenías abierto. Vuelve a abrirlo.");
     return d;
+  }
+
+  /** «de enero» si los informes son mensuales; si no, sus fechas. */
+  static String enTexto(String periodicidad, LocalDate desde, LocalDate hasta) {
+    return periodicidad.equals("MENSUAL") ? "de " + desde.getMonth().getDisplayName(TextStyle.FULL, Locale.of("es")) : "del " + Horario.fecha(desde) + " al " + Horario.fecha(hasta);
   }
 
   /** Los períodos siguen el calendario; el primero y el último se recortan a la ayudantía. */

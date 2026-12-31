@@ -49,7 +49,7 @@ import { Observar } from './observar';
       </section>
       <section class="hoja" aria-labelledby="t-inc">
         <div class="hoja-cab"><h2 id="t-inc">Actividades incluidas</h2><p class="texto-sec">{{ f.horas | number: '1.0-2' }} horas</p></div>
-        @if (f.sinAprobar && f.estado !== 'APROBADO') { <p class="nota">{{ f.sinAprobar === 1 ? 'Hay 1 actividad del período sin aprobar.' : 'Hay ' + f.sinAprobar + ' actividades del período sin aprobar.' }} No se cuenta mientras no se apruebe.</p> }
+        @if (f.sinAprobar && f.estado !== 'APROBADO') { <p class="nota">{{ f.sinAprobar === 1 ? 'Hay 1 actividad del período sin aprobar.' : 'Hay ' + f.sinAprobar + ' actividades del período sin aprobar.' }} {{ f.sinAprobar === 1 ? 'No se cuenta mientras no se apruebe.' : 'No se cuentan mientras no se aprueben.' }}</p> }
         @if (f.actividades.length) {
           <div class="tabla-contenedor">
             <table class="tabla tabla-tarjetas">
@@ -65,13 +65,14 @@ import { Observar } from './observar';
           </div>
         } @else { <div class="vacio"><p>No hay actividades validadas en este período.</p></div> }
       </section>
-      @if (docente && f.estado !== 'OBSERVADO') {
+      @if (docente && f.estado === 'ENVIADO') {
         <div>
           @if (!observando()) { <app-error-envio [error]="envio.error()" /> }
           <div class="fila">
-            @if (f.estado === 'ENVIADO') { <button type="button" class="btn btn-primario" [disabled]="envio.enviando()" (click)="revisar(f, 'APROBADO')">Aprobar informe</button> }
+            <button type="button" class="btn btn-primario" [disabled]="envio.enviando()" (click)="revisar(f, 'APROBADO')">Aprobar informe</button>
             <button type="button" class="btn btn-secundario" [disabled]="envio.enviando()" (click)="envio.limpiar(); observando.set(true)">Observar</button>
           </div>
+          <p class="texto-sec">Un informe aprobado ya no se puede cambiar.</p>
         </div>
         <app-observar titulo="Observar el informe" [abierto]="observando()" [envio]="envio" (observar)="revisar(f, 'OBSERVADO', $event)" (cerrar)="observando.set(false)" />
       }

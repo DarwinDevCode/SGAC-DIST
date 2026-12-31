@@ -142,7 +142,7 @@ public class Actividades {
       Optional<Informe> informe = jdbc.sql("SELECT id_informe AS id, estado = 'APROBADO' AS aprobado FROM ayudantia.informe_labores WHERE id_ayudantia = :ayudantia AND :fecha BETWEEN desde AND hasta")
           .param("ayudantia", g.idAyudantia()).param("fecha", g.fecha()).query(Informe.class).optional();
       if (!observa && informe.filter(Informe::aprobado).isPresent()) {
-        throw ReglaException.conflicto("El informe que incluye el " + Horario.fecha(g.fecha()) + " ya está aprobado. Obsérvalo primero para poder aprobarla.");
+        throw ReglaException.conflicto("El informe que incluye el " + Horario.fecha(g.fecha()) + " ya está aprobado: esta actividad ya no puede sumarse.");
       }
       jdbc.sql("""
           UPDATE ayudantia.actividad SET estado = :estado, observacion = :observacion, id_docente = :docente, revisada_en = now(), id_informe = :informe, revision = revision + 1
@@ -173,6 +173,12 @@ public class Actividades {
         .si(d.descripcion() != null && d.descripcion().strip().length() > DESCRIPCION_MAXIMO, "descripcion", "Usa como máximo " + DESCRIPCION_MAXIMO + " caracteres.")
         .si(d.numAsistentes() != null && (d.numAsistentes() < 0 || d.numAsistentes() > ASISTENTES_MAXIMO), "numAsistentes", "Escribe un número entre 0 y " + ASISTENTES_MAXIMO + ".")
         .si(evidencias > cantidad, "archivos", "Adjunta como máximo " + cantidad + " archivos.");
+    if (fechaValida) {
+      record Informe(LocalDate desde, LocalDate hasta) {}
+      jdbc.sql("SELECT desde, hasta FROM ayudantia.informe_labores WHERE id_ayudantia = :ayudantia AND estado = 'APROBADO' AND :fecha BETWEEN desde AND hasta").param("ayudantia", a.id())
+          .param("fecha", d.fecha()).query(Informe.class).optional().ifPresent(i -> errores.si(true, "fecha",
+              "El informe " + Informes.enTexto(a.periodicidad(), i.desde(), i.hasta()) + " ya está aprobado: registra la actividad con su fecha real o consulta con tu docente."));
+    }
     if (fechaValida && horasValidas) {
       record Otra(LocalTime inicio, LocalTime fin) {}
       jdbc.sql("""

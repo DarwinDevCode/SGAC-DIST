@@ -84,8 +84,11 @@ Los documentos de las fases A y B quedaron congelados el 28/12/2026. Cuando una 
 | 30/12/2026 | Las disposiciones transitorias no se registran en el sistema: el modelo no tiene dónde guardarlas. Una reforma nunca alcanza a una convocatoria publicada | RN-23, segunda parte. Agregarlas cambia el modelo de datos; está como pregunta | RN-23 |
 | 30/12/2026 | Un candidato que ya tiene el máximo de ayudantías del período no está disponible: el sistema pasa al siguiente sin que haya que registrarlo. Quien no acepta conserva su lugar para otro cupo que quede libre después | RN-13 y RN-17. El rechazo es de ese cupo, no de los siguientes | DIS-01 CU-32 |
 | 30/12/2026 | El registro de que un candidato no acepta se puede deshacer mientras el cupo siga libre. Ambos pasos quedan en la auditoría | Un registro equivocado le quitaría su turno a un estudiante | DIS-01 CU-32 |
-| 30/12/2026 | **Cambio C-7 del modelo de datos:** tabla `candidato_descartado` en Ayudantías, con el motivo, el documento y quién lo registró (migración V3) | El modelo no tenía dónde guardarlo (BD-10 lo señalaba). Lo exige la corrección anterior | BD-07 |
+| 30/12/2026 | **Cambio C-7 del modelo de datos:** tabla `candidato_descartado` en Ayudantías, con el motivo, el documento y quién lo registró (migración V3) | El modelo no tenía dónde guardarlo (BD-10 lo señalaba). Lo exige la corrección anterior. Aprobado por el responsable el 31/12/2026 | BD-07 |
 | 30/12/2026 | Se agregan JaCoCo (cobertura del servidor) y Playwright con axe-core (recorridos en el navegador), solo para las pruebas | Aprobadas por el responsable. No llegan al sistema instalado | ADR-010 |
+| 31/12/2026 | Un informe de labores aprobado ya no cambia (migración V5). El docente no puede aprobarlo mientras haya actividades de ese período esperando la validación y, una vez aprobado, no se registran actividades con fecha en ese período. Si está enviado y sin aprobar, se sigue registrando y validando | El paso de Aprobado a Observado no está en la tabla de estados de la ERS (RF-033). Corrección del responsable | DIS-01 CU-35, CU-39 |
+| 31/12/2026 | Una actividad **observada** no impide aprobar el informe: el docente ya la revisó. Después de aprobarlo, el ayudante solo puede corregirla con una fecha de otro período | Si lo impidiera, el docente dependería de que el ayudante la corrija | DIS-01 CU-39 |
+| 31/12/2026 | Se agrega `@vitest/coverage-v8` (cobertura de las pantallas), solo para las pruebas | Aprobada por el responsable. No llega al sistema instalado | ADR-010 |
 | 30/12/2026 | Los guiones de reversión de la primera migración de Concurso y Ayudantías también quitan la extensión `btree_gist` | RNF-026. La comprobación mostró que quedaba instalada | — |
 
 ## Piezas distribuidas: qué necesita el SGAC en producción
@@ -117,6 +120,7 @@ No detienen el desarrollo. Mientras no haya respuesta, se aplica lo indicado.
 | Si la comisión ya cerró una asignatura, ¿se puede admitir a alguien que no había sido admitido? No tiene méritos ni oposición calificados | No se puede. Sí se puede corregir su verificación |
 | ¿El ayudante puede ver los incumplimientos que registra su docente? | Los ve |
 | ¿Cómo se corrige una actividad aprobada por error? | No se corrige: lo aprobado es definitivo |
+| ¿Cómo se corrige un informe aprobado por error? | No se corrige: lo aprobado es definitivo |
 | Quien perdió la ayudantía, ¿lleva informe final y puede certificar las horas validadas hasta ese día? | No lleva informe final ni certificado |
 | ¿Qué formato debe tener el certificado y quién lo firma? | Se usa un formato propio con un código; no lleva firma |
 | Si después de designar a un ayudante se corrige el resultado y deja de ser ganador, ¿qué pasa con su ayudantía? | Sigue activa y se le indica al coordinador |

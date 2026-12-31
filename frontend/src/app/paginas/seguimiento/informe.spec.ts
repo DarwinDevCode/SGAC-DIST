@@ -63,4 +63,19 @@ describe('PaginaInforme', () => {
     expect(html.querySelector('dialog')).toBeNull();
     expect(html.querySelector('.franja')!.textContent).toContain('Agrega las novedades.');
   });
+
+  it('el docente ve por qué no puede aprobarlo y, una vez aprobado, ya no puede cambiarlo', async () => {
+    const { html, servidor, turno, boton } = await abrir('docente', { id: '12' });
+    servidor.expectOne('/api/v1/ayudantias/informes/12').flush(INFORME);
+    await turno();
+    boton('Aprobar informe')!.click();
+    servidor.expectOne('/api/v1/ayudantias/informes/12/revision').flush({ status: 409, detail: 'Valida primero la actividad pendiente de este período.' }, { status: 409, statusText: 'Conflict' });
+    await turno();
+    expect(html.textContent).toContain('Valida primero la actividad pendiente de este período.');
+    boton('Aprobar informe')!.click();
+    servidor.expectOne('/api/v1/ayudantias/informes/12/revision').flush({ ...INFORME, estado: 'APROBADO', sinAprobar: 0, revision: 1 });
+    await turno();
+    expect(boton('Aprobar informe')).toBeUndefined();
+    expect(boton('Observar')).toBeUndefined();
+  });
 });
