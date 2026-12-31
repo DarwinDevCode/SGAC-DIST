@@ -27,7 +27,7 @@ Los incrementos 1 a 5 están aprobados por el responsable del proyecto. No hubo 
 
 **Diferencias con el plan**
 
-- **La cobertura de las pantallas no llega a la meta:** 71,4 % de las líneas, frente al 80 %. Quedan por debajo el marco, el acceso, el administrador, el gestor normativo, `comun`, el historial, `api`, el coordinador y el seguimiento.
+- **La cobertura de las pantallas no llega a la meta:** 71,5 % de las líneas, frente al 80 %. Quedan por debajo el marco, el acceso, el administrador, el gestor normativo, `comun`, el historial, `api`, el coordinador y el seguimiento.
 - **RNF-023 sin una interfaz aparte.** Concurso y Ayudantías reciben los datos académicos por eventos y no saben de dónde salieron, que es lo que el requisito busca.
 - Las demás decisiones posteriores al diseño están en [CAMBIOS](CAMBIOS.md).
 
@@ -53,11 +53,11 @@ Verificación final del 30/12/2026.
 | Nivel | Cantidad | Resultado |
 |---|---:|---|
 | Servidor: unitarias, de integración con PostgreSQL y RabbitMQ reales, de contrato y de arquitectura | 248 | Pasan |
-| Pantallas | 94 | Pasan |
+| Pantallas | 96 | Pasan |
 | Distribuidas, de recuperación, migraciones, volumen y carga: 15 guiones, desde un clon limpio | 243 comprobaciones | Pasan |
 | Extremo a extremo en Chrome y Edge, a 1280 y 360 píxeles | 3 recorridos en 4 combinaciones, 29 pantallas | Pasan |
 
-Las pruebas del servidor recorren el **95,6 % de las líneas**; ningún módulo baja del 90 %. La meta era 80 %. Las de pantallas recorren el **71,4 %**, por debajo de la meta. El detalle, por partes y con las ramas, está en [MEDICIONES](MEDICIONES.md#cobertura-de-las-pruebas-31122026).
+Las pruebas del servidor recorren el **95,6 % de las líneas**; ningún módulo baja del 90 %. La meta era 80 %. Las de pantallas recorren el **71,5 %**, por debajo de la meta. El detalle, por partes y con las ramas, está en [MEDICIONES](MEDICIONES.md#cobertura-de-las-pruebas-31122026).
 
 El 31/12/2026, después de corregir el reemplazo, las actividades y los informes de labores, se repitieron desde otro clon limpio 13 de los 15 guiones (213 comprobaciones) y los recorridos, sin fallas. Los de volumen y carga no se repitieron: miden partes que no cambiaron.
 
@@ -96,7 +96,7 @@ La [guía de demostración](../DEMOSTRACION.md) permite repetirlas en 20 minutos
 **De la Facultad y el tutor**
 
 1. Número, fecha y vigencia de la resolución que aprueba el reglamento. **Sin ella no se publica ninguna convocatoria real.**
-2. Las [16 preguntas para el tutor](CAMBIOS.md#preguntas-para-el-tutor). Cada una tiene una respuesta provisional en funcionamiento.
+2. Las [17 preguntas para el tutor](CAMBIOS.md#preguntas-para-el-tutor). Cada una tiene una respuesta provisional en funcionamiento.
 3. El servidor, su nombre y su certificado.
 4. Autorización del servicio de correo, si se quiere RF-019.
 5. Plazo de conservación de los datos personales.

@@ -8,7 +8,7 @@ import { PaginaActividad } from './actividad';
 const OBSERVADA: Actividad = {
   id: 9, idAyudantia: 4, estudiante: 'María Ríos', asignatura: 'Base de Datos I', fecha: '2027-01-11', horaInicio: '08:00', horaFin: '10:00', horas: 2, idTipoActividad: 1, tipo: 'Acompañamiento tutorial',
   tema: 'Normalización', modalidad: 'PRESENCIAL', descripcion: null, numAsistentes: 12, estado: 'OBSERVADA', observacion: 'Falta la hoja firmada.', revisor: 'Ing. Laura Paredes', revisadaEn: '2027-01-12T15:00:00Z',
-  registradaEn: '2027-01-11T16:00:00Z', revision: 3, editable: true, evidencias: [{ id: 21, nombre: 'hoja.pdf', tamano: 2048 }, { id: 22, nombre: 'foto.jpg', tamano: 4096 }],
+  registradaEn: '2027-01-11T16:00:00Z', revision: 3, cierre: null, editable: true, evidencias: [{ id: 21, nombre: 'hoja.pdf', tamano: 2048 }, { id: 22, nombre: 'foto.jpg', tamano: 4096 }],
 };
 
 describe('PaginaActividad', () => {
@@ -82,5 +82,13 @@ describe('PaginaActividad', () => {
     await turno();
     expect(boton('Aprobar')).toBeUndefined();
     expect(boton('Observar')).toBeUndefined();
+  });
+
+  it('una observada de un período con el informe aprobado queda cerrada', async () => {
+    const { html, servidor, turno, boton } = await abrir('estudiante', { id: '9' });
+    servidor.expectOne('/api/v1/ayudantias/actividades/9').flush({ ...OBSERVADA, editable: false, cierre: 'El informe de enero ya está aprobado: esta actividad quedó observada y no se suma.' });
+    await turno();
+    expect(html.textContent).toContain('El informe de enero ya está aprobado: esta actividad quedó observada y no se suma.');
+    expect(boton('Corregir')).toBeUndefined();
   });
 });

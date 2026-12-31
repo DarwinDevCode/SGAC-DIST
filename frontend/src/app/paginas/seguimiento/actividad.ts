@@ -31,6 +31,7 @@ import { Observar } from './observar';
         @if (a.editable && !editando()) { <button type="button" class="btn" [class.btn-primario]="a.estado === 'OBSERVADA'" [class.btn-secundario]="a.estado !== 'OBSERVADA'" (click)="editando.set(true)">Corregir</button> }
       </div>
       @if (a.observacion) { <div class="franja tono-aviso"><app-icono nombre="message-square-warning" /><div><p class="fuerte">{{ a.estado === 'PENDIENTE' ? 'Observación anterior' : 'Observación' }}</p><p>{{ a.observacion }}</p></div></div> }
+      @if (a.cierre) { <div class="franja tono-aviso"><app-icono nombre="triangle-alert" /><p>{{ a.cierre }}</p></div> }
       @if (editando()) { <app-form-actividad [ayudantia]="a.idAyudantia" [actividad]="a" (guardada)="corregida($event)" (cancelada)="editando.set(false)" /> }
       @else {
         <div class="rejilla-mitades">

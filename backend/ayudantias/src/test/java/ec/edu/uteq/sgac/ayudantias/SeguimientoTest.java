@@ -177,7 +177,7 @@ class SeguimientoTest extends PruebaDeAyudantias {
     int revision = obtener(RUTA + "/informes/" + informe, ayudante).cuerpo().get("revision").asInt();
     assertThat(reemplazar(RUTA + "/informes/" + informe, ayudante, Map.of("resumen", "Con novedades.", "revision", revision)).cuerpo().get("estado").asString()).isEqualTo("ENVIADO");
     revisar(responsable, "OBSERVADA", "No corresponde a la asignatura.", tardia);
-    assertThat(revisarInforme(informe, "APROBADO", null).cuerpo().get("revisor").asString()).endsWith("Apellido" + docente);
+    assertThat(revisarInforme(informe, "APROBADO", null, 1).cuerpo().get("revisor").asString()).endsWith("Apellido" + docente);
     assertThat(actividades(informe)).containsExactly(a, b);
 
     var eventos = PROPIETARIO.sql("SELECT datos->>'datos' FROM soporte.evento WHERE tipo = :tipo AND id_entidad = :id ORDER BY id_evento").param("tipo", Topologia.INFORME_REVISADO).param("id", informe)
@@ -203,15 +203,28 @@ class SeguimientoTest extends PruebaDeAyudantias {
     assertThat(actividades(informe)).as("enviado y sin aprobar, se sigue registrando y validando").containsExactly(a);
     revisar(responsable, "APROBADA", null, c, d);
     if (!HOY.equals(HOY.withDayOfMonth(1))) nueva(HOY.withDayOfMonth(1), "08:00", "10:00");
-    assertThat(revisarInforme(informe, "APROBADO", null).estado()).as("lo observado y lo de otro período no lo impiden").isEqualTo(200);
+    assertThat(obtener(RUTA + "/informes/" + informe, responsable).cuerpo().get("observadas").asInt()).isEqualTo(1);
+    assertThat(revisarInforme(informe, "APROBADO", null).detalle()).as("sin confirmarlo").isEqualTo("Hay 1 actividad observada en este período. Si apruebas ahora, no se sumará.");
+    int e = nueva(LUNES.plusDays(4), "08:00", "10:00");
+    revisar(responsable, "OBSERVADA", "Falta la hoja firmada.", e);
+    assertThat(revisarInforme(informe, "APROBADO", null, 1).detalle()).as("confirmó menos de las que hay").isEqualTo("Hay 2 actividades observadas en este período. Si apruebas ahora, no se sumarán.");
+    assertThat(obtener(RUTA + "/actividades/" + b, ayudante).cuerpo().get("editable").asBoolean()).as("antes de aprobar el informe se puede corregir").isTrue();
+    assertThat(revisarInforme(informe, "APROBADO", null, 2).estado()).as("lo de otro período no lo impide").isEqualTo(200);
 
     assertThat(revisarInforme(informe, "OBSERVADO", "Agrega las novedades.").detalle()).isEqualTo("El informe ya está aprobado y no puede cambiar.");
     assertThatThrownBy(() -> sql("UPDATE ayudantia.informe_labores SET estado = 'OBSERVADO', observacion = 'x' WHERE id_informe = %d", informe)).as("tampoco en la base").hasMessageContaining("no pasa de APROBADO a OBSERVADO");
-    String aviso = "El informe de " + MES.getMonth().getDisplayName(TextStyle.FULL, Locale.of("es")) + " ya está aprobado: registra la actividad con su fecha real o consulta con tu docente.";
-    assertThat(registrar(actividad(LUNES.plusDays(4), "08:00", "10:00")).error("fecha")).isEqualTo(aviso);
-    int revision = obtener(RUTA + "/actividades/" + b, ayudante).cuerpo().get("revision").asInt();
-    assertThat(conArchivos(HttpMethod.PUT, RUTA + "/actividades/" + b, ayudante, con(actividad(LUNES.plusDays(1), "08:00", "09:00"), "revision", revision), List.of()).error("fecha")).as("al corregir una observada").isEqualTo(aviso);
-    assertThat(conArchivos(HttpMethod.PUT, RUTA + "/actividades/" + b, ayudante, con(actividad(HOY, "00:00", "00:30"), "revision", revision), List.of()).estado()).as("con otra fecha sí").isEqualTo(200);
+    String aprobado = "El informe de " + MES.getMonth().getDisplayName(TextStyle.FULL, Locale.of("es")) + " ya está aprobado: ";
+    assertThat(registrar(actividad(LUNES.plusDays(4), "15:00", "16:00")).error("fecha")).isEqualTo(aprobado + "registra la actividad con su fecha real o consulta con tu docente.");
+    var cerrada = obtener(RUTA + "/actividades/" + b, ayudante).cuerpo();
+    String cierre = aprobado + "esta actividad quedó observada y no se suma.";
+    assertThat(cerrada.get("cierre").asString()).isEqualTo(cierre);
+    assertThat(cerrada.get("editable").asBoolean()).isFalse();
+    for (LocalDate fecha : List.of(LUNES.plusDays(1), HOY)) {
+      var datos = con(actividad(fecha, "00:00", "00:30"), "revision", cerrada.get("revision").asInt());
+      var r = conArchivos(HttpMethod.PUT, RUTA + "/actividades/" + b, ayudante, datos, List.of());
+      assertThat(List.of(r.estado(), r.detalle())).as("no se corrige, tampoco con otra fecha").containsExactly(409, cierre);
+    }
+    assertThat(obtener(ruta + "/avance", ayudante).cuerpo().get("aprobadas").asDouble()).as("solo suman las aprobadas").isEqualTo(6);
     assertThat(actividades(informe)).containsExactly(a, c, d);
   }
 
@@ -294,8 +307,13 @@ class SeguimientoTest extends PruebaDeAyudantias {
   }
 
   private Respuesta revisarInforme(int informe, String decision, String observacion) {
+    return revisarInforme(informe, decision, observacion, null);
+  }
+
+  private Respuesta revisarInforme(int informe, String decision, String observacion, Integer observadas) {
     var d = new HashMap<String, Object>(Map.of("decision", decision, "revision", obtener(RUTA + "/informes/" + informe, responsable).cuerpo().get("revision").asInt()));
     d.put("observacion", observacion);
+    d.put("observadas", observadas);
     return enviar(RUTA + "/informes/" + informe + "/revision", responsable, d);
   }
 

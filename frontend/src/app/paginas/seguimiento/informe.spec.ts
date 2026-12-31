@@ -3,11 +3,12 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import type { Informe } from '../../api/tipos';
+import { Confirmacion } from '../../ui/confirmacion';
 import { PaginaInforme } from './informe';
 
 const INFORME: Informe = {
   id: 12, idAyudantia: 4, estudiante: 'María Ríos', asignatura: 'Base de Datos I', desde: '2027-01-01', hasta: '2027-01-31', resumen: 'Se dieron tutorías.', estado: 'ENVIADO', observacion: null, revisor: null, revisadoEn: null,
-  enviadoEn: '2027-02-01T15:00:00Z', horas: 2, sinAprobar: 1, revision: 0, editable: false,
+  enviadoEn: '2027-02-01T15:00:00Z', horas: 2, sinAprobar: 1, observadas: 0, revision: 0, editable: false,
   actividades: [{ id: 9, idAyudantia: 4, estudiante: 'María Ríos', asignatura: 'Base de Datos I', fecha: '2027-01-11', horaInicio: '08:00', horaFin: '10:00', horas: 2, tipo: 'Tutoría', tema: 'Normalización', modalidad: 'PRESENCIAL', estado: 'APROBADA', evidencias: 1, revision: 1 }],
 };
 
@@ -57,7 +58,7 @@ describe('PaginaInforme', () => {
     texto.dispatchEvent(new Event('input'));
     dialogo.querySelector<HTMLButtonElement>('.btn-primario')!.click();
     const envio = servidor.expectOne('/api/v1/ayudantias/informes/12/revision');
-    expect(envio.request.body).toEqual({ decision: 'OBSERVADO', observacion: 'Agrega las novedades.', revision: 0 });
+    expect(envio.request.body).toEqual({ decision: 'OBSERVADO', observacion: 'Agrega las novedades.', observadas: null, revision: 0 });
     envio.flush({ ...INFORME, estado: 'OBSERVADO', observacion: 'Agrega las novedades.', revision: 1 });
     await turno();
     expect(html.querySelector('dialog')).toBeNull();
@@ -71,11 +72,31 @@ describe('PaginaInforme', () => {
     boton('Aprobar informe')!.click();
     servidor.expectOne('/api/v1/ayudantias/informes/12/revision').flush({ status: 409, detail: 'Valida primero la actividad pendiente de este período.' }, { status: 409, statusText: 'Conflict' });
     await turno();
+    servidor.expectOne('/api/v1/ayudantias/informes/12').flush({ ...INFORME, sinAprobar: 0 });
+    await turno();
     expect(html.textContent).toContain('Valida primero la actividad pendiente de este período.');
     boton('Aprobar informe')!.click();
     servidor.expectOne('/api/v1/ayudantias/informes/12/revision').flush({ ...INFORME, estado: 'APROBADO', sinAprobar: 0, revision: 1 });
     await turno();
     expect(boton('Aprobar informe')).toBeUndefined();
     expect(boton('Observar')).toBeUndefined();
+  });
+
+  it('si hay observadas, el docente confirma que no se sumarán', async () => {
+    const { servidor, turno, boton } = await abrir('docente', { id: '12' });
+    servidor.expectOne('/api/v1/ayudantias/informes/12').flush({ ...INFORME, sinAprobar: 2, observadas: 2 });
+    await turno();
+    const pedir = vi.spyOn(TestBed.inject(Confirmacion), 'pedir').mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    boton('Aprobar informe')!.click();
+    await turno();
+    expect(pedir.mock.calls[0][0].mensaje).toBe('Hay 2 actividades observadas en este período. Si apruebas ahora, no se sumarán.');
+    servidor.expectNone('/api/v1/ayudantias/informes/12/revision');
+    boton('Aprobar informe')!.click();
+    await turno();
+    const envio = servidor.expectOne('/api/v1/ayudantias/informes/12/revision');
+    expect(envio.request.body).toEqual({ decision: 'APROBADO', observacion: null, observadas: 2, revision: 0 });
+    envio.flush({ ...INFORME, estado: 'APROBADO', sinAprobar: 2, observadas: 2, revision: 1 });
+    await turno();
+    expect(boton('Aprobar informe')).toBeUndefined();
   });
 });

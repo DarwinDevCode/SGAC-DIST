@@ -41,6 +41,9 @@
           "asignatura" : {
             "type" : "string"
           },
+          "cierre" : {
+            "type" : [ "string", "null" ]
+          },
           "descripcion" : {
             "type" : [ "string", "null" ]
           },
@@ -116,7 +119,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "asignatura", "descripcion", "editable", "estado", "estudiante", "evidencias", "fecha", "horaFin", "horaInicio", "horas", "id", "idAyudantia", "idTipoActividad", "modalidad", "numAsistentes", "observacion", "registradaEn", "revisadaEn", "revision", "revisor", "tema", "tipo" ],
+        "required" : [ "asignatura", "cierre", "descripcion", "editable", "estado", "estudiante", "evidencias", "fecha", "horaFin", "horaInicio", "horas", "id", "idAyudantia", "idTipoActividad", "modalidad", "numAsistentes", "observacion", "registradaEn", "revisadaEn", "revision", "revisor", "tema", "tipo" ],
         "type" : "object"
       },
       "ActividadRevisada" : {
@@ -737,6 +740,10 @@
           "observacion" : {
             "type" : [ "string", "null" ]
           },
+          "observadas" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
           "resumen" : {
             "type" : "string"
           },
@@ -756,7 +763,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "actividades", "asignatura", "desde", "editable", "enviadoEn", "estado", "estudiante", "hasta", "horas", "id", "idAyudantia", "observacion", "resumen", "revisadoEn", "revision", "revisor", "sinAprobar" ],
+        "required" : [ "actividades", "asignatura", "desde", "editable", "enviadoEn", "estado", "estudiante", "hasta", "horas", "id", "idAyudantia", "observacion", "observadas", "resumen", "revisadoEn", "revision", "revisor", "sinAprobar" ],
         "type" : "object"
       },
       "InformeFinal" : {
@@ -1365,12 +1372,16 @@
           "observacion" : {
             "type" : [ "string", "null" ]
           },
+          "observadas" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
           "revision" : {
             "format" : "int32",
             "type" : "integer"
           }
         },
-        "required" : [ "decision", "observacion", "revision" ],
+        "required" : [ "decision", "observacion", "observadas", "revision" ],
         "type" : "object"
       },
       "SemanaDeAvance" : {

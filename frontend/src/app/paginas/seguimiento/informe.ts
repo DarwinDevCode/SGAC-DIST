@@ -6,6 +6,7 @@ import { ApiAyudantias } from '../../api/ayudantias';
 import { Consulta, Envio } from '../../api/consulta';
 import type { Informe } from '../../api/tipos';
 import { Campo } from '../../ui/campo';
+import { Confirmacion } from '../../ui/confirmacion';
 import { ErrorEnvio, Espera } from '../../ui/espera';
 import { Icono } from '../../ui/icono';
 import { Insignia } from '../../ui/insignia';
@@ -69,7 +70,7 @@ import { Observar } from './observar';
         <div>
           @if (!observando()) { <app-error-envio [error]="envio.error()" /> }
           <div class="fila">
-            <button type="button" class="btn btn-primario" [disabled]="envio.enviando()" (click)="revisar(f, 'APROBADO')">Aprobar informe</button>
+            <button type="button" class="btn btn-primario" [disabled]="envio.enviando()" (click)="aprobar(f)">Aprobar informe</button>
             <button type="button" class="btn btn-secundario" [disabled]="envio.enviando()" (click)="envio.limpiar(); observando.set(true)">Observar</button>
           </div>
           <p class="texto-sec">Un informe aprobado ya no se puede cambiar.</p>
@@ -94,6 +95,7 @@ export class PaginaInforme {
   readonly desde = input('', { transform: textoDeRuta });
   private readonly api = inject(ApiAyudantias);
   private readonly mensajes = inject(Mensajes);
+  private readonly confirmacion = inject(Confirmacion);
   private readonly router = inject(Router);
   protected readonly docente = this.router.url.startsWith('/docente/');
   protected readonly consulta = new Consulta(() => this.api.informe(this.id()));
@@ -119,8 +121,18 @@ export class PaginaInforme {
   protected corregir(f: Informe): void {
     void this.envio.hacer(this.api.corregirInforme(f.id, this.resumen, f.revision), (g) => { this.consulta.datos.set(g); this.mensajes.exito('Informe enviado.'); });
   }
-  protected revisar(f: Informe, decision: 'APROBADO' | 'OBSERVADO', observacion: string | null = null): void {
-    void this.envio.hacer(this.api.revisarInforme(f.id, { decision, observacion, revision: f.revision }), (g) => {
+  /** Con actividades por validar no se pregunta: el servidor explica qué falta. */
+  protected async aprobar(f: Informe): Promise<void> {
+    const pregunta = f.observadas > 0 && f.sinAprobar === f.observadas;
+    if (pregunta && !(await this.confirmacion.pedir({
+      titulo: 'Aprobar el informe', confirmar: 'Aprobar informe',
+      mensaje: f.observadas === 1 ? 'Hay 1 actividad observada en este período. Si apruebas ahora, no se sumará.' : `Hay ${f.observadas} actividades observadas en este período. Si apruebas ahora, no se sumarán.`,
+    }))) return;
+    await this.revisar(f, 'APROBADO');
+    if (this.envio.error()) this.consulta.cargar(); // pudo cambiar la cantidad que se confirma
+  }
+  protected async revisar(f: Informe, decision: 'APROBADO' | 'OBSERVADO', observacion: string | null = null): Promise<void> {
+    await this.envio.hacer(this.api.revisarInforme(f.id, { decision, observacion, observadas: decision === 'APROBADO' ? f.observadas : null, revision: f.revision }), (g) => {
       this.observando.set(false);
       this.consulta.datos.set(g);
       this.mensajes.exito(decision === 'APROBADO' ? 'Informe aprobado.' : 'Informe observado.');

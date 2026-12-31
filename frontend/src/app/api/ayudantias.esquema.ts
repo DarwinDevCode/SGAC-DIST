@@ -518,6 +518,7 @@ export interface components {
         };
         Actividad: {
             asignatura: string;
+            cierre: string | null;
             descripcion: string | null;
             editable: boolean;
             estado: components["schemas"]["EstadoActividad"];
@@ -779,6 +780,8 @@ export interface components {
             /** Format: int32 */
             idAyudantia: number;
             observacion: string | null;
+            /** Format: int32 */
+            observadas: number;
             resumen: string;
             /** Format: date-time */
             revisadoEn: string | null;
@@ -1013,6 +1016,8 @@ export interface components {
             /** @enum {unknown} */
             decision: components["schemas"]["EstadoInforme"];
             observacion: string | null;
+            /** Format: int32 */
+            observadas: number | null;
             /** Format: int32 */
             revision: number;
         };

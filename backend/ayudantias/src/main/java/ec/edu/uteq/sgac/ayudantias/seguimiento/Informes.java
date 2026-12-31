@@ -12,11 +12,9 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
-import java.time.format.TextStyle;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -46,11 +44,15 @@ public class Informes {
   @Schema(name = "ResumenInforme")
   public record Resumen(int id, int idAyudantia, String estudiante, String asignatura, LocalDate desde, LocalDate hasta, Estado estado, OffsetDateTime enviadoEn, BigDecimal horas) {}
 
-  /** @param observacion la última del docente; se conserva mientras el informe corregido espera otra revisión */
+  /**
+   * @param observacion la última del docente; se conserva mientras el informe corregido espera otra revisión
+   * @param sinAprobar actividades del período que no suman, observadas o por validar
+   * @param observadas cuántas de ellas están observadas: si se aprueba el informe, quedan cerradas
+   */
   @Schema(name = "Informe")
   public record Detalle(int id, int idAyudantia, String estudiante, String asignatura, LocalDate desde, LocalDate hasta, Estado estado, String resumen, OffsetDateTime enviadoEn,
       @Schema(nullable = true) String observacion, @Schema(nullable = true) String revisor, @Schema(nullable = true) OffsetDateTime revisadoEn, BigDecimal horas,
-      List<ConsultaActividades.Resumen> actividades, int sinAprobar, boolean editable, int revision) {}
+      List<ConsultaActividades.Resumen> actividades, int sinAprobar, int observadas, boolean editable, int revision) {}
 
   @Schema(name = "NuevoInforme")
   public record NuevoInforme(LocalDate desde, String resumen) {}
@@ -58,11 +60,12 @@ public class Informes {
   @Schema(name = "CorreccionDeInforme")
   public record Correccion(String resumen, int revision) {}
 
+  /** @param observadas al aprobar, cuántas actividades observadas confirma el docente que no se sumarán */
   @Schema(name = "RevisionDeInforme")
-  public record Revision(@Schema(allowableValues = {"APROBADO", "OBSERVADO"}) Estado decision, @Schema(nullable = true) String observacion, int revision) {}
+  public record Revision(@Schema(allowableValues = {"APROBADO", "OBSERVADO"}) Estado decision, @Schema(nullable = true) String observacion, @Schema(nullable = true) Integer observadas, int revision) {}
 
   private record Fila(int id, int idAyudantia, String estudiante, String asignatura, LocalDate desde, LocalDate hasta, Estado estado, String resumen, OffsetDateTime enviadoEn, String observacion,
-      String revisor, OffsetDateTime revisadoEn, BigDecimal horas, int sinAprobar, int revision) {}
+      String revisor, OffsetDateTime revisadoEn, BigDecimal horas, int sinAprobar, int observadas, int revision) {}
 
   private static final String INFORMES = """
       \sFROM ayudantia.informe_labores i JOIN ayudantia.ayudantia a USING (id_ayudantia) JOIN seleccion.postulacion p USING (id_postulacion) JOIN seleccion.oferta o USING (id_oferta)
@@ -120,12 +123,13 @@ public class Informes {
   public Detalle obtener(int id) {
     Fila f = jdbc.sql(COLUMNAS + """
         , i.resumen, i.observacion, (SELECT concat_ws(' ', d.titulo, d.nombres, d.apellidos) FROM seguridad.usuario d WHERE d.id_usuario = i.id_docente) AS revisor, i.revisado_en, i.revision,
-          (SELECT count(*) FROM ayudantia.actividad x WHERE x.id_ayudantia = i.id_ayudantia AND x.fecha BETWEEN i.desde AND i.hasta AND x.estado <> 'APROBADA') AS sin_aprobar
+          (SELECT count(*) FROM ayudantia.actividad x WHERE x.id_ayudantia = i.id_ayudantia AND x.fecha BETWEEN i.desde AND i.hasta AND x.estado <> 'APROBADA') AS sin_aprobar,
+          (SELECT count(*) FROM ayudantia.actividad x WHERE x.id_ayudantia = i.id_ayudantia AND x.fecha BETWEEN i.desde AND i.hasta AND x.estado = 'OBSERVADA') AS observadas
         """ + INFORMES + Alcance.condicion() + " AND i.id_informe = :id").params(Alcance.valores()).param("id", id).query(Fila.class).optional()
         .orElseThrow(() -> ReglaException.noEncontrado("El informe no existe."));
     var actividades = jdbc.sql(ConsultaActividades.RESUMEN + ConsultaActividades.ACTIVIDADES + "x.id_informe = :id ORDER BY x.fecha, x.hora_inicio").param("id", id).query(ConsultaActividades.Resumen.class).list();
     return new Detalle(f.id(), f.idAyudantia(), f.estudiante(), f.asignatura(), f.desde(), f.hasta(), f.estado(), f.resumen(), f.enviadoEn(), f.observacion(), f.revisor(), f.revisadoEn(), f.horas(),
-        actividades, f.sinAprobar(), UsuarioActual.obligatorio().rol().equals(Roles.ESTUDIANTE) && f.estado() == Estado.OBSERVADO, f.revision());
+        actividades, f.sinAprobar(), f.observadas(), UsuarioActual.obligatorio().rol().equals(Roles.ESTUDIANTE) && f.estado() == Estado.OBSERVADO, f.revision());
   }
 
   /** Incluye las actividades aprobadas del período. Las que se aprueben mientras espera la revisión se agregan solas (RF-032). */
@@ -161,7 +165,7 @@ public class Informes {
     if (r.decision() == null || r.decision() == Estado.ENVIADO) throw ReglaException.conflicto("Elige si apruebas u observas el informe.");
     if (d.estado() == Estado.APROBADO) throw ReglaException.conflicto("El informe ya está aprobado y no puede cambiar.");
     if (d.estado() != Estado.ENVIADO) throw ReglaException.conflicto("El ayudante aún no reenvía el informe.");
-    if (!observa) exigirSinPendientes(d);
+    if (!observa) exigirRevisadas(d, r.observadas());
     if (observa) new Errores().texto(r.observacion(), Actividades.OBSERVACION_MAXIMO, "observacion", "Escribe la observación para el ayudante.").lanzar();
     jdbc.sql("UPDATE ayudantia.informe_labores SET estado = :estado, observacion = :observacion, id_docente = :docente, revisado_en = now(), revision = revision + 1 WHERE id_informe = :id")
         .param("estado", r.decision().name()).param("observacion", observa ? r.observacion().strip() : null).param("docente", UsuarioActual.obligatorio().id()).param("id", id).update();
@@ -170,12 +174,18 @@ public class Informes {
         Map.of("idInforme", id, "idAyudantia", d.idAyudantia(), "asignatura", d.asignatura(), "desde", d.desde(), "hasta", d.hasta(), "decision", r.decision(), "destinatarios", List.of(estudiante)));
   }
 
-  /** Las observadas no lo impiden: el docente ya las validó y le toca al ayudante. */
-  private void exigirSinPendientes(Detalle d) {
-    int pendientes = jdbc.sql("SELECT count(*) FROM ayudantia.actividad WHERE id_ayudantia = :id AND estado = 'PENDIENTE' AND fecha BETWEEN :desde AND :hasta")
-        .param("id", d.idAyudantia()).param("desde", d.desde()).param("hasta", d.hasta()).query(Integer.class).single();
+  /** Las observadas no lo impiden, pero quedan cerradas y sin sumar: el docente lo confirma sabiendo cuántas son. */
+  private static void exigirRevisadas(Detalle d, Integer confirmadas) {
+    int pendientes = d.sinAprobar() - d.observadas();
     if (pendientes == 1) throw ReglaException.conflicto("Valida primero la actividad pendiente de este período.");
     if (pendientes > 1) throw ReglaException.conflicto("Valida primero las " + pendientes + " actividades pendientes de este período.");
+    if (d.observadas() != (confirmadas == null ? 0 : confirmadas)) {
+      throw ReglaException.conflicto(switch (d.observadas()) {
+        case 0 -> "Ya no hay actividades observadas en este período. Vuelve a abrir el informe.";
+        case 1 -> "Hay 1 actividad observada en este período. Si apruebas ahora, no se sumará.";
+        default -> "Hay " + d.observadas() + " actividades observadas en este período. Si apruebas ahora, no se sumarán.";
+      });
+    }
   }
 
   private Detalle bloquear(int id, int revision) {
@@ -185,11 +195,6 @@ public class Informes {
     Detalle d = obtener(id);
     if (d.revision() != revision) throw ReglaException.conflicto("El informe cambió mientras lo tenías abierto. Vuelve a abrirlo.");
     return d;
-  }
-
-  /** «de enero» si los informes son mensuales; si no, sus fechas. */
-  static String enTexto(String periodicidad, LocalDate desde, LocalDate hasta) {
-    return periodicidad.equals("MENSUAL") ? "de " + desde.getMonth().getDisplayName(TextStyle.FULL, Locale.of("es")) : "del " + Horario.fecha(desde) + " al " + Horario.fecha(hasta);
   }
 
   /** Los períodos siguen el calendario; el primero y el último se recortan a la ayudantía. */

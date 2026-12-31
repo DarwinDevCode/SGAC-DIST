@@ -4,6 +4,9 @@ import ec.edu.uteq.sgac.ayudantias.designacion.Alcance;
 import ec.edu.uteq.sgac.comun.errores.ReglaException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.format.TextStyle;
+import java.util.Locale;
+import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
@@ -36,6 +39,15 @@ class AyudantiaPropia {
           LEFT JOIN ayudantia.terminacion z ON z.id_ayudantia = a.id_ayudantia LEFT JOIN ayudantia.certificado f ON f.id_ayudantia = a.id_ayudantia
          WHERE a.id_ayudantia = :id AND\s""" + Alcance.condicion()).params(Alcance.valores()).param("id", id).query(Datos.class).optional()
         .orElseThrow(() -> ReglaException.noEncontrado("La ayudantía no existe."));
+  }
+
+  /** El informe aprobado que incluye ese día, como «de enero» si son mensuales o con sus fechas si no. */
+  @Transactional(readOnly = true)
+  Optional<String> informeAprobado(Datos a, LocalDate fecha) {
+    record Informe(LocalDate desde, LocalDate hasta) {}
+    return jdbc.sql("SELECT desde, hasta FROM ayudantia.informe_labores WHERE id_ayudantia = :id AND estado = 'APROBADO' AND :fecha BETWEEN desde AND hasta").param("id", a.id()).param("fecha", fecha)
+        .query(Informe.class).optional().map(i -> a.periodicidad().equals("MENSUAL") ? "de " + i.desde().getMonth().getDisplayName(TextStyle.FULL, Locale.of("es"))
+            : "del " + Horario.fecha(i.desde()) + " al " + Horario.fecha(i.hasta()));
   }
 
   /** Ordena los cambios de una misma ayudantía: su planificación, sus actividades y sus informes dependen unos de otros. */

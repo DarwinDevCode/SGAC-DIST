@@ -37,13 +37,14 @@ public class ConsultaActividades {
 
   /**
    * @param observacion la última del docente; se conserva mientras la actividad corregida espera otra revisión
+   * @param cierre por qué una observada ya no puede corregirse, si el informe de su período está aprobado
    * @param editable si quien consulta puede corregirla
    */
   @Schema(name = "Actividad")
   public record Detalle(int id, int idAyudantia, String estudiante, String asignatura, LocalDate fecha, @Schema(type = "string") @JsonFormat(pattern = "HH:mm") LocalTime horaInicio,
       @Schema(type = "string") @JsonFormat(pattern = "HH:mm") LocalTime horaFin, BigDecimal horas, Modalidad modalidad, int idTipoActividad, String tipo, String tema,
       @Schema(nullable = true) String descripcion, @Schema(nullable = true) Integer numAsistentes, Estado estado, @Schema(nullable = true) String observacion, @Schema(nullable = true) String revisor,
-      @Schema(nullable = true) OffsetDateTime revisadaEn, OffsetDateTime registradaEn, List<Evidencia> evidencias, boolean editable, int revision) {}
+      @Schema(nullable = true) OffsetDateTime revisadaEn, OffsetDateTime registradaEn, List<Evidencia> evidencias, @Schema(nullable = true) String cierre, boolean editable, int revision) {}
 
   private record Fila(int id, int idAyudantia, String estudiante, String asignatura, LocalDate fecha, LocalTime horaInicio, LocalTime horaFin, BigDecimal horas, Modalidad modalidad, int idTipoActividad,
       String tipo, String tema, String descripcion, Integer numAsistentes, Estado estado, String observacion, String revisor, OffsetDateTime revisadaEn, OffsetDateTime registradaEn, boolean certificada, int revision) {}
@@ -106,9 +107,10 @@ public class ConsultaActividades {
         .orElseThrow(() -> ReglaException.noEncontrado("La actividad no existe."));
     var evidencias = jdbc.sql("SELECT id_archivo AS id, nombre_original AS nombre, tamano_bytes AS tamano FROM ayudantia.evidencia JOIN soporte.archivo USING (id_archivo) WHERE id_actividad = :id ORDER BY id_archivo")
         .param("id", id).query(Evidencia.class).list();
-    boolean editable = UsuarioActual.obligatorio().rol().equals(Roles.ESTUDIANTE) && f.estado() != Estado.APROBADA && !f.certificada();
+    String cierre = f.estado() != Estado.OBSERVADA ? null : ayudantias.informeAprobado(ayudantias.obtener(f.idAyudantia()), f.fecha()).map(Actividades::cerrada).orElse(null);
+    boolean editable = UsuarioActual.obligatorio().rol().equals(Roles.ESTUDIANTE) && f.estado() != Estado.APROBADA && cierre == null && !f.certificada();
     return new Detalle(f.id(), f.idAyudantia(), f.estudiante(), f.asignatura(), f.fecha(), f.horaInicio(), f.horaFin(), f.horas(), f.modalidad(), f.idTipoActividad(), f.tipo(), f.tema(),
-        f.descripcion(), f.numAsistentes(), f.estado(), f.observacion(), f.revisor(), f.revisadaEn(), f.registradaEn(), evidencias, editable, f.revision());
+        f.descripcion(), f.numAsistentes(), f.estado(), f.observacion(), f.revisor(), f.revisadaEn(), f.registradaEn(), evidencias, cierre, editable, f.revision());
   }
 
   @Transactional(readOnly = true)

@@ -103,6 +103,8 @@ public class Actividades {
     Guardada g = guardada(id);
     if (a.certificada()) throw ReglaException.conflicto("El certificado ya se emitió con las horas aprobadas.");
     if (g.estado() == Estado.APROBADA) throw ReglaException.conflicto("El docente ya aprobó esta actividad.");
+    // Cambiarle la fecha para poder corregirla obligaría a registrar un día que no es el real
+    ayudantias.informeAprobado(a, g.fecha()).ifPresent(i -> { throw ReglaException.conflicto(cerrada(i)); });
     if (d.revision() == null || d.revision() != g.revision()) throw ReglaException.conflicto("La actividad cambió mientras la editabas. Vuelve a abrirla.");
     var actuales = jdbc.sql("SELECT id_archivo FROM ayudantia.evidencia WHERE id_actividad = :id").param("id", id).query(Integer.class).list();
     var quitar = actuales.stream().filter(x -> d.conservar() == null || !d.conservar().contains(x)).toList();
@@ -158,6 +160,10 @@ public class Actividades {
     if (g.fecha().isAfter(a.fin())) throw ReglaException.conflicto("La ayudantía terminó el " + Horario.fecha(a.fin()) + ": la actividad del " + Horario.fecha(g.fecha()) + " no puede aprobarse.");
   }
 
+  static String cerrada(String informe) {
+    return "El informe " + informe + " ya está aprobado: esta actividad quedó observada y no se suma.";
+  }
+
   private void validar(AyudantiaPropia.Datos a, DatosActividad d, int id, int evidencias) {
     LocalDate hasta = a.hoy().isBefore(a.fin()) ? a.hoy() : a.fin();
     boolean fechaValida = d.fecha() != null && !d.fecha().isBefore(a.inicio()) && !d.fecha().isAfter(hasta);
@@ -174,10 +180,8 @@ public class Actividades {
         .si(d.numAsistentes() != null && (d.numAsistentes() < 0 || d.numAsistentes() > ASISTENTES_MAXIMO), "numAsistentes", "Escribe un número entre 0 y " + ASISTENTES_MAXIMO + ".")
         .si(evidencias > cantidad, "archivos", "Adjunta como máximo " + cantidad + " archivos.");
     if (fechaValida) {
-      record Informe(LocalDate desde, LocalDate hasta) {}
-      jdbc.sql("SELECT desde, hasta FROM ayudantia.informe_labores WHERE id_ayudantia = :ayudantia AND estado = 'APROBADO' AND :fecha BETWEEN desde AND hasta").param("ayudantia", a.id())
-          .param("fecha", d.fecha()).query(Informe.class).optional().ifPresent(i -> errores.si(true, "fecha",
-              "El informe " + Informes.enTexto(a.periodicidad(), i.desde(), i.hasta()) + " ya está aprobado: registra la actividad con su fecha real o consulta con tu docente."));
+      ayudantias.informeAprobado(a, d.fecha())
+          .ifPresent(i -> errores.si(true, "fecha", "El informe " + i + " ya está aprobado: registra la actividad con su fecha real o consulta con tu docente."));
     }
     if (fechaValida && horasValidas) {
       record Otra(LocalTime inicio, LocalTime fin) {}
