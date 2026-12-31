@@ -11,8 +11,8 @@ import { Espera } from '../../ui/espera';
   template: `
     @if (consulta.datos(); as d) {
       @if (d.semanas.length) {
-        <section class="hoja" aria-label="Horas por semana">
-          <div class="tabla-contenedor">
+        <section class="hoja">
+          <div class="tabla-contenedor" tabindex="0" role="region" aria-label="Horas por semana">
             <table class="tabla">
               <caption class="sr-only">Horas por semana</caption>
               <thead><tr><th scope="col">Semana del</th><th scope="col" class="num">Planificadas</th><th scope="col" class="num">Registradas</th><th scope="col" class="num">Validadas</th></tr></thead>

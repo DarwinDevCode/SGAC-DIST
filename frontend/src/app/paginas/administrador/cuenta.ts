@@ -60,7 +60,7 @@ const CAMPOS: { id: keyof EdicionCuenta; texto: string; tipo: string }[] = [
             @if (cuenta(); as p) {
               <section class="hoja" aria-labelledby="t-roles">
                 <div class="hoja-cab"><h2 id="t-roles">Roles</h2></div>
-                <div class="tabla-contenedor"><table class="tabla"><caption class="sr-only">Roles con su unidad o carrera</caption>
+                <div class="tabla-contenedor" tabindex="0" role="region" aria-label="Roles"><table class="tabla"><caption class="sr-only">Roles con su unidad o carrera</caption>
                   <thead><tr><th scope="col">Rol</th><th scope="col">Unidad o carrera</th><th scope="col" class="acciones"><span class="sr-only">Acción</span></th></tr></thead>
                   <tbody>
                     @for (r of p.roles; track r.idAsignacion) {

@@ -15,7 +15,7 @@ import { Sesion } from '../../sesion/sesion';
       </div>
       <section class="hoja contenido-max" aria-labelledby="t-roles">
         <div class="hoja-cab"><h2 id="t-roles">Mis roles</h2></div>
-        <div class="tabla-contenedor"><table class="tabla"><caption class="sr-only">Mis roles</caption>
+        <div class="tabla-contenedor" tabindex="0" role="region" aria-label="Mis roles"><table class="tabla"><caption class="sr-only">Mis roles</caption>
           <thead><tr><th scope="col">Rol</th><th scope="col">{{ activas().length ? 'Ámbito' : 'Unidad o carrera' }}</th></tr></thead>
           <tbody>
             @for (r of u.roles; track r.idAsignacion) { <tr><td>{{ r.nombreRol }}@if (u.roles.length > 1 && r.idAsignacion === u.idAsignacionActiva) { <span class="texto-sec"> (en uso)</span> }</td><td>{{ r.ambito ?? '—' }}</td></tr> }
