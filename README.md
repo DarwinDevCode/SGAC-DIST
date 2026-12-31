@@ -105,7 +105,7 @@ docker compose exec rabbitmq rabbitmqctl purge_queue sgac.avisos.descartes
 
 ```powershell
 cd backend; .\mvnw.cmd -T 2 verify          # Java 21; Docker encendido. La cobertura queda en backend\cobertura\target\reporte\index.html
-cd frontend; npm ci; npm test               # Node 22
+cd frontend; npm ci; npm test               # Node 22. Con npm run cobertura, el detalle queda en frontend\coverage
 pruebas\distribuidas\incremento-1.ps1       # con el sistema en marcha y datos ficticios
 pruebas\distribuidas\incremento-2.ps1
 pruebas\distribuidas\incremento-3.ps1

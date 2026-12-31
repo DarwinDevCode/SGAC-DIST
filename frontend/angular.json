@@ -79,7 +79,10 @@
           "builder": "@angular/build:unit-test",
           "options": {
             "tsConfig": "tsconfig.spec.json",
-            "buildTarget": "sgac:build:development"
+            "buildTarget": "sgac:build:development",
+            "coverageInclude": ["src/app/**/*.ts"],
+            "coverageExclude": ["src/app/**/*.spec.ts", "src/app/api/acceso.ts", "src/app/api/concurso.ts", "src/app/api/*.esquema.ts"],
+            "coverageReporters": ["html", "json-summary", "text-summary"]
           }
         }
       }

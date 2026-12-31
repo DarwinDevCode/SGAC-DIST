@@ -10,11 +10,12 @@ La preferencia es Java con Spring Boot, Angular y PostgreSQL. SGAC-FINAL usa Spr
 
 Java 21, **Spring Boot 4.1** con Spring Cloud 2025.1, PostgreSQL 18, RabbitMQ 4.4 y **Angular 21**. El detalle está en la sección 9 de [B1](../B1_arquitectura.md).
 
-Solo para las pruebas (agregadas el 30/12/2026, no llegan al sistema instalado):
+Solo para las pruebas (agregadas el 30 y el 31/12/2026, no llegan al sistema instalado):
 
 | Pieza | Versión | Licencia | Para qué |
 |---|---|---|---|
 | JaCoCo | 0.8.16 | EPL 2.0 | Medir la cobertura del servidor |
+| @vitest/coverage-v8 | 4.1.12 | MIT | Medir la cobertura de las pantallas |
 | Playwright | 1.66.1 | Apache 2.0 | Recorrer los flujos en Chrome y Edge, solo con el teclado |
 | axe-core | 4.14.1 | MPL 2.0 | Revisar la accesibilidad de cada pantalla durante esos recorridos |
 

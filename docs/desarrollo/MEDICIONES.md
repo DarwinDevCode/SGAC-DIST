@@ -63,23 +63,47 @@ Tres recorridos completos en un navegador real, usando solo el teclado: crear la
 
 La revisión encontró dos problemas, ya corregidos: el nombre accesible del enlace de la marca no coincidía con su texto visible, y a 360 píxeles la tabla de horas se desplazaba a lo ancho sin que el teclado pudiera llegar a ella.
 
-## Cobertura de las pruebas (30/12/2026)
+## Cobertura de las pruebas (31/12/2026)
 
-Medida con JaCoCo sobre las 247 pruebas del servidor. Se obtiene con `mvnw verify`, en `backend/cobertura/target/reporte`.
+Medida con JaCoCo sobre las 248 pruebas del servidor. Se obtiene con `mvnw verify`, en `backend/cobertura/target/reporte`.
 
 | Módulo | Líneas | Ramas |
 |---|---:|---:|
-| `comun` | 89,4 % | 73,3 % |
+| `comun` | 91,4 % | 76,0 % |
 | `gateway` | 96,0 % | 86,4 % |
 | `acceso` | 90,2 % | 75,1 % |
 | `concurso` | 97,9 % | 83,5 % |
-| `ayudantias` | 96,8 % | 78,7 % |
+| `ayudantias` | 96,7 % | 79,3 % |
 | `avisos` | 94,5 % | 73,9 % |
-| **Total** | **95,4 %** | **80,0 %** |
+| **Total** | **95,6 %** | **80,4 %** |
 
 **Meta del 80 %: se cumple por líneas en todos los módulos.** Por ramas, cuatro quedan por debajo: `comun`, `avisos`, `acceso` y `ayudantias`. No se escribieron pruebas para subir esa cifra. Lo que menos se recorre es la carga de datos ficticios, que solo comprueban las pruebas con el sistema en marcha, y las respuestas a errores poco frecuentes.
 
-La cobertura de las pantallas **no se midió**: hace falta `@vitest/coverage-v8`, que no está entre las dependencias aprobadas.
+### Pantallas
+
+Medida con `@vitest/coverage-v8` sobre las 94 pruebas de pantallas, con `npm run cobertura`. Cuenta todo el código, también el que ninguna prueba abre; quedan fuera los tipos generados desde los contratos.
+
+| Parte | Líneas | Ramas |
+|---|---:|---:|
+| `sesion` | 90,8 % | 85,1 % |
+| `paginas/estudiante` | 90,1 % | 81,2 % |
+| `paginas/cierre` | 89,0 % | 69,4 % |
+| `ui` | 86,8 % | 91,3 % |
+| `paginas/revision` | 84,3 % | 84,1 % |
+| `paginas/seleccion` | 81,8 % | 75,8 % |
+| `paginas/seguimiento` | 78,6 % | 74,1 % |
+| `paginas/coordinador` | 78,5 % | 67,2 % |
+| `api` | 76,4 % | 85,3 % |
+| `paginas/historial` | 66,7 % | 88,7 % |
+| `paginas/comun` | 62,6 % | 59,3 % |
+| `paginas/gestor` | 51,4 % | 39,7 % |
+| `paginas/acceso` | 46,9 % | 76,1 % |
+| `paginas/administrador` | 43,0 % | 32,2 % |
+| `marco` (cabecera y menú) | 7,4 % | 19,0 % |
+| Rutas y arranque | 1,5 % | — |
+| **Total** | **71,4 %** | **68,4 %** |
+
+**Las pantallas no llegan al 80 %.** Lo que menos se prueba es el marco, el administrador, el acceso y el gestor normativo: sobre todo listados y formularios sencillos, cuyas reglas comprueba el servidor. Los recorridos en el navegador pasan por el marco, crear la cuenta e iniciar sesión, pero no suman en esta medición. No se escribieron pruebas para subir la cifra.
 
 ## Verificación final (30/12/2026, desde un clon limpio)
 

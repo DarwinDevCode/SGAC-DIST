@@ -7,6 +7,7 @@
     "start": "ng serve",
     "build": "ng build",
     "test": "ng test --watch=false",
+    "cobertura": "ng test --watch=false --coverage",
     "tipos": "openapi-typescript ../contratos/acceso.openapi.json -o src/app/api/acceso.ts && openapi-typescript ../contratos/concurso.openapi.json -o src/app/api/concurso.ts && openapi-typescript ../contratos/avisos.openapi.json -o src/app/api/avisos.esquema.ts && openapi-typescript ../contratos/ayudantias.openapi.json -o src/app/api/ayudantias.esquema.ts"
   },
   "dependencies": {
@@ -24,6 +25,7 @@
     "@angular/build": "21.2.34",
     "@angular/cli": "21.2.34",
     "@angular/compiler-cli": "21.2.28",
+    "@vitest/coverage-v8": "4.1.12",
     "jsdom": "27.4.0",
     "openapi-typescript": "7.13.0",
     "typescript": "5.9.3",
