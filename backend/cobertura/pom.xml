@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>ec.edu.uteq.sgac</groupId>
+    <artifactId>sgac</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+  </parent>
+  <artifactId>cobertura</artifactId>
+  <packaging>pom</packaging>
+  <name>SGAC · Cobertura</name>
+  <description>Un solo reporte con lo que recorren las pruebas de todos los módulos: las de un servicio también ejercitan «comun»</description>
+
+  <dependencies>
+    <dependency><groupId>ec.edu.uteq.sgac</groupId><artifactId>comun</artifactId><version>${project.version}</version></dependency>
+    <dependency><groupId>ec.edu.uteq.sgac</groupId><artifactId>gateway</artifactId><version>${project.version}</version></dependency>
+    <dependency><groupId>ec.edu.uteq.sgac</groupId><artifactId>acceso</artifactId><version>${project.version}</version></dependency>
+    <dependency><groupId>ec.edu.uteq.sgac</groupId><artifactId>concurso</artifactId><version>${project.version}</version></dependency>
+    <dependency><groupId>ec.edu.uteq.sgac</groupId><artifactId>ayudantias</artifactId><version>${project.version}</version></dependency>
+    <dependency><groupId>ec.edu.uteq.sgac</groupId><artifactId>avisos</artifactId><version>${project.version}</version></dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.jacoco</groupId>
+        <artifactId>jacoco-maven-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>reunir</id>
+            <phase>verify</phase>
+            <goals><goal>report-aggregate</goal></goals>
+            <configuration>
+              <title>Cobertura del SGAC</title>
+              <outputDirectory>${project.build.directory}/reporte</outputDirectory>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

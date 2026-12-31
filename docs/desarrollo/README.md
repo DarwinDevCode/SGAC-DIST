@@ -6,7 +6,7 @@ Para conocer el sistema construido, empieza por la [arquitectura (DIS-03 v2.0)](
 |---|---|
 | [Informe final](INFORME_FINAL.md) | Qué se hizo, pruebas, pendientes y riesgos |
 | [Cambios](CAMBIOS.md) | Decisiones posteriores al diseño y preguntas para el tutor. **Prevalece sobre los documentos A y B** |
-| [Mediciones](MEDICIONES.md) | Rendimiento, recuperación y accesibilidad |
+| [Mediciones](MEDICIONES.md) | Rendimiento, recuperación, accesibilidad y cobertura |
 | [Decisiones de arquitectura](adr/README.md) | Once ADR |
 
 ## Análisis y diseño previos (fases A y B)

@@ -104,7 +104,7 @@ docker compose exec rabbitmq rabbitmqctl purge_queue sgac.avisos.descartes
 ## Pruebas
 
 ```powershell
-cd backend; .\mvnw.cmd -T 3 verify          # Java 21; Docker encendido
+cd backend; .\mvnw.cmd -T 2 verify          # Java 21; Docker encendido. La cobertura queda en backend\cobertura\target\reporte\index.html
 cd frontend; npm ci; npm test               # Node 22
 pruebas\distribuidas\incremento-1.ps1       # con el sistema en marcha y datos ficticios
 pruebas\distribuidas\incremento-2.ps1
@@ -118,6 +118,7 @@ pruebas\distribuidas\incremento-9.ps1       # en un ambiente aparte: reglamento 
 pruebas\distribuidas\respaldo.ps1            # en un ambiente aparte: copia, borra y restaura
 pruebas\distribuidas\replica.ps1             # en un ambiente aparte: detiene la base del concurso y promueve la réplica
 pruebas\distribuidas\migraciones.ps1         # en una base temporal: revierte cada migración y la vuelve a aplicar
+pruebas\extremo\extremo.ps1                 # en un ambiente aparte: recorridos en Chrome y Edge, con revisión de accesibilidad
 ```
 
 `pruebas\distribuidas\demostracion.ps1` recorre las situaciones principales paso a paso, con el sistema en marcha.

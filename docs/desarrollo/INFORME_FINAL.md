@@ -27,8 +27,7 @@ Los incrementos 1 a 5 están aprobados por el responsable del proyecto. No hubo 
 
 **Diferencias con el plan**
 
-- **Playwright no está en el repositorio.** El plan lo prevé, pero no figura en ADR-010 y falta aprobarlo. Los recorridos en navegador se hicieron con él, fuera del proyecto, y no se repiten solos.
-- **Cobertura del código sin medir.** La meta del 80 % necesita JaCoCo, que tampoco está entre las dependencias aprobadas.
+- **Cobertura de las pantallas sin medir.** La del servidor sí se midió. Para las pantallas hace falta `@vitest/coverage-v8`, que no está entre las dependencias aprobadas.
 - **RNF-023 sin una interfaz aparte.** Concurso y Ayudantías reciben los datos académicos por eventos y no saben de dónde salieron, que es lo que el requisito busca.
 - Las demás decisiones posteriores al diseño están en [CAMBIOS](CAMBIOS.md).
 
@@ -53,10 +52,12 @@ Verificación final del 30/12/2026.
 
 | Nivel | Cantidad | Resultado |
 |---|---:|---|
-| Servidor: unitarias, de integración con PostgreSQL y RabbitMQ reales, de contrato y de arquitectura | 245 | Pasan |
-| Pantallas | 90 | Pasan |
+| Servidor: unitarias, de integración con PostgreSQL y RabbitMQ reales, de contrato y de arquitectura | 247 | Pasan |
+| Pantallas | 93 | Pasan |
 | Distribuidas, de recuperación, migraciones, volumen y carga: 15 guiones, desde un clon limpio | 243 comprobaciones | Pasan |
-| Extremo a extremo en Chrome y Edge, a 1280 y 360 píxeles | 4 recorridos, 23 pantallas cada uno | Pasan |
+| Extremo a extremo en Chrome y Edge, a 1280 y 360 píxeles | 3 recorridos en 4 combinaciones, 29 pantallas | Pasan |
+
+Las pruebas del servidor recorren el **95,4 % de las líneas**; ningún módulo baja del 89 %. La meta era 80 %. El detalle, con las ramas, está en [MEDICIONES](MEDICIONES.md#cobertura-de-las-pruebas-30122026).
 
 En la primera pasada desde el clon, la prueba de la réplica se detuvo al preparar su ambiente por un error del propio guion. Se corrigió y se repitió completa, sin fallas. No se encontraron contraseñas en los cambios.
 
@@ -123,4 +124,4 @@ La [guía de demostración](../DEMOSTRACION.md) permite repetirlas en 20 minutos
 1. Presentar el sistema al tutor con las preguntas pendientes en la mano: varias se responden mejor viendo la pantalla.
 2. Instalarlo cuanto antes en el servidor real y repetir ahí `carga.ps1` y el ensayo de restauración.
 3. Hacer una convocatoria de prueba con una carrera antes de usarlo en toda la Facultad.
-4. Decidir si Playwright y JaCoCo se incorporan al proyecto, para que los recorridos y la cobertura se comprueben en cada cambio.
+4. Repetir `mvnw verify`, `npm test` y `pruebas\extremo\extremo.ps1` antes de instalar cada cambio.

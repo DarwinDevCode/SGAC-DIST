@@ -23,6 +23,8 @@
     <module>concurso</module>
     <module>ayudantias</module>
     <module>avisos</module>
+    <!-- Solo reúne la cobertura de los demás -->
+    <module>cobertura</module>
   </modules>
 
   <properties>
@@ -34,6 +36,9 @@
     <openhtmltopdf.version>1.5.8</openhtmltopdf.version>
     <archunit.version>1.5.1</archunit.version>
     <bouncycastle.version>1.82</bouncycastle.version>
+    <jacoco.version>0.8.16</jacoco.version>
+    <!-- JaCoCo lo completa; vacío si se ejecuta con -Djacoco.skip -->
+    <argLine/>
   </properties>
 
   <dependencyManagement>
@@ -93,10 +98,23 @@
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-surefire-plugin</artifactId>
           <configuration>
-            <argLine>-Dfile.encoding=UTF-8 -Duser.timezone=America/Guayaquil</argLine>
+            <argLine>@{argLine} -Dfile.encoding=UTF-8 -Duser.timezone=America/Guayaquil</argLine>
           </configuration>
         </plugin>
       </plugins>
     </pluginManagement>
+    <plugins>
+      <plugin>
+        <groupId>org.jacoco</groupId>
+        <artifactId>jacoco-maven-plugin</artifactId>
+        <version>${jacoco.version}</version>
+        <executions>
+          <execution>
+            <id>medir</id>
+            <goals><goal>prepare-agent</goal></goals>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
   </build>
 </project>

@@ -54,14 +54,32 @@ Límite conocido: con las 360.000 actividades a nombre de una sola docente, su l
 
 ## Uso y accesibilidad (30/12/2026)
 
-Dos recorridos completos en un navegador real, usando solo el teclado: crear la cuenta y postular, y registrar una actividad que después aprueba la docente. Se hicieron en Chrome y en Edge, a 1280 y a 360 píxeles de ancho.
+Tres recorridos completos en un navegador real, usando solo el teclado: crear la cuenta y postular; registrar una actividad que después aprueba la docente; y designar un reemplazo en el orden de la calificación final. Se hacen en Chrome y en Edge, a 1280 y a 360 píxeles de ancho, con `pruebas\extremo\extremo.ps1`.
 
 | Requisito | Resultado |
 |---|---|
 | RNF-010: Chrome y Edge, desde 360 píxeles | **Cumple** en los dos. Ninguna pantalla se desplaza a lo ancho. Firefox no está instalado en el equipo y queda sin comprobar |
-| RNF-024: WCAG 2.1, niveles A y AA | 23 pantallas por recorrido revisadas con axe-core, sin fallas. Una revisión automática no detecta todos los problemas: falta probar con un lector de pantalla |
+| RNF-024: WCAG 2.1, niveles A y AA | 29 pantallas revisadas con axe-core en cada navegador y tamaño, sin fallas. Una revisión automática no detecta todos los problemas: falta probar con un lector de pantalla |
 
-La revisión encontró que el nombre accesible del enlace de la marca no coincidía con su texto visible. Está corregido.
+La revisión encontró dos problemas, ya corregidos: el nombre accesible del enlace de la marca no coincidía con su texto visible, y a 360 píxeles la tabla de horas se desplazaba a lo ancho sin que el teclado pudiera llegar a ella.
+
+## Cobertura de las pruebas (30/12/2026)
+
+Medida con JaCoCo sobre las 247 pruebas del servidor. Se obtiene con `mvnw verify`, en `backend/cobertura/target/reporte`.
+
+| Módulo | Líneas | Ramas |
+|---|---:|---:|
+| `comun` | 89,4 % | 73,3 % |
+| `gateway` | 96,0 % | 86,4 % |
+| `acceso` | 90,2 % | 75,1 % |
+| `concurso` | 97,9 % | 83,5 % |
+| `ayudantias` | 96,8 % | 78,7 % |
+| `avisos` | 94,5 % | 73,9 % |
+| **Total** | **95,4 %** | **80,0 %** |
+
+**Meta del 80 %: se cumple por líneas en todos los módulos.** Por ramas, cuatro quedan por debajo: `comun`, `avisos`, `acceso` y `ayudantias`. No se escribieron pruebas para subir esa cifra. Lo que menos se recorre es la carga de datos ficticios, que solo comprueban las pruebas con el sistema en marcha, y las respuestas a errores poco frecuentes.
+
+La cobertura de las pantallas **no se midió**: hace falta `@vitest/coverage-v8`, que no está entre las dependencias aprobadas.
 
 ## Verificación final (30/12/2026, desde un clon limpio)
 

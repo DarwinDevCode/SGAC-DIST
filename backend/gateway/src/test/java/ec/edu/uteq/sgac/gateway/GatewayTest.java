@@ -22,7 +22,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-    "spring.http.clients.read-timeout=500ms", "sgac.gateway.limite-de-ingresos=5", "sgac.gateway.limite-por-usuario=30"})
+    "spring.http.clients.read-timeout=1s", "sgac.gateway.limite-de-ingresos=5", "sgac.gateway.limite-por-usuario=30"})
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class GatewayTest {
   private static final ServicioDePrueba ACCESO = new ServicioDePrueba();
@@ -134,7 +134,7 @@ class GatewayTest {
   @DisplayName("Tras muchas fallas el circuito se abre y el servicio deja de recibir solicitudes")
   void circuitoAbierto() {
     String token = LlavesDePrueba.token(70, "ADMINISTRADOR");
-    ACCESO.responder(200, "{}", 1500);
+    ACCESO.responder(200, "{}", 2500);
     java.util.stream.IntStream.range(0, 24).parallel().forEach(i -> pedir("POST", "/api/v1/periodos", token));
     ACCESO.responder(200, "{}", 0);
     int antes = ACCESO.recibidas();
