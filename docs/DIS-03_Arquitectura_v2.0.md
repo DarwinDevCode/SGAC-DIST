@@ -233,7 +233,7 @@ La instalación, el certificado, el respaldo y qué hacer ante cada alerta está
 | Nginx | 1.30 |
 | openhtmltopdf | 1.5.8 |
 | Pruebas: Testcontainers, ArchUnit, k6 | 2.0, 1.5, 2.4 |
-| Pruebas: JaCoCo, Playwright, axe-core | 0.8.16, 1.66.1, 4.14.1 |
+| Pruebas: JaCoCo, @vitest/coverage-v8, Playwright, axe-core | 0.8.16, 4.1.12, 1.66.1, 4.14.1 |
 
 Las alternativas descartadas y las licencias están en [ADR-010](desarrollo/adr/ADR-010-stack-y-versiones.md). Todas las piezas son libres.
 
@@ -249,7 +249,7 @@ Las alternativas descartadas y las licencias están en [ADR-010](desarrollo/adr/
 | RNF-021: listados en menos de 2 s con diez años de datos | El más lento, 0,3 s |
 | RNF-022: publicar 350 resultados en menos de 3 s | 0,12 s |
 | RNF-024: WCAG 2.1 AA | 29 pantallas sin fallas en la revisión automática |
-| RNF-026: migraciones reversibles | Las 14 se revierten y se vuelven a aplicar |
+| RNF-026: migraciones reversibles | Las 15 se revierten y se vuelven a aplicar |
 
 Cómo se obtuvo cada cifra está en [MEDICIONES](desarrollo/MEDICIONES.md).
 
