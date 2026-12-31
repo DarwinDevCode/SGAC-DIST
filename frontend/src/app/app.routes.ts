@@ -61,7 +61,7 @@ export const routes: Routes = [
           { path: 'ayudantias', title: 'Ayudantías · SGAC', loadComponent: () => import('./paginas/coordinador/ayudantias').then((m) => m.PaginaAyudantias) },
           { path: 'ayudantias/designar/:id', title: 'Designar ayudante · SGAC', loadComponent: () => import('./paginas/coordinador/designar').then((m) => m.Designar) },
           { path: 'ayudantias/:id', title: 'Ayudantía · SGAC', loadComponent: () => import('./paginas/comun/ayudantia').then((m) => m.PaginaAyudantia) },
-          { path: 'ayudantias/:id/reemplazo', title: 'Elegir reemplazo · SGAC', loadComponent: () => import('./paginas/cierre/reemplazo').then((m) => m.Reemplazo) },
+          { path: 'ayudantias/:id/reemplazo', title: 'Orden de reemplazo · SGAC', loadComponent: () => import('./paginas/cierre/reemplazo').then((m) => m.Reemplazo) },
           { path: 'ayudantias/:idReemplazada/reemplazo/:id', title: 'Designar reemplazo · SGAC', loadComponent: () => import('./paginas/coordinador/designar').then((m) => m.Designar) },
           { path: 'historial', title: 'Historial · SGAC', loadComponent: () => import('./paginas/historial/estudiantes').then((m) => m.EstudiantesConHistorial) },
           { path: 'historial/:id', title: 'Historial del estudiante · SGAC', loadComponent: () => import('./paginas/historial/historial').then((m) => m.HistorialDeEstudiante) },

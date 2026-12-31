@@ -162,6 +162,10 @@ abstract class PruebaDeAyudantias {
     return pedir(HttpMethod.PUT, ruta, token, cuerpo);
   }
 
+  protected Respuesta borrar(String ruta, String token) {
+    return pedir(HttpMethod.DELETE, ruta, token, null);
+  }
+
   record Archivo(String nombre, byte[] contenido) {}
 
   protected Respuesta conArchivos(HttpMethod metodo, String ruta, String token, Object datos, List<Archivo> archivos) {

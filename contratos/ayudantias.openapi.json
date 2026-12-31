@@ -291,6 +291,10 @@
       },
       "CandidatoDeReemplazo" : {
         "properties" : {
+          "descarte" : {
+            "$ref" : "#/components/schemas/Descarte",
+            "type" : "null"
+          },
           "estudiante" : {
             "type" : "string"
           },
@@ -307,9 +311,12 @@
           },
           "puntaje" : {
             "type" : "number"
+          },
+          "situacion" : {
+            "$ref" : "#/components/schemas/SituacionDeCandidato"
           }
         },
-        "required" : [ "estudiante", "idPostulacion", "impedimento", "posicion", "puntaje" ],
+        "required" : [ "descarte", "estudiante", "idPostulacion", "impedimento", "posicion", "puntaje", "situacion" ],
         "type" : "object"
       },
       "CausalDeTerminacion" : {
@@ -509,6 +516,25 @@
           }
         },
         "required" : [ "conservar", "descripcion", "fecha", "horaFin", "horaInicio", "idSesion", "idTipoActividad", "modalidad", "numAsistentes", "revision", "tema" ],
+        "type" : "object"
+      },
+      "Descarte" : {
+        "properties" : {
+          "motivo" : {
+            "type" : "string"
+          },
+          "registradoEn" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "registradoPor" : {
+            "type" : "string"
+          },
+          "respaldo" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "motivo", "registradoEn", "registradoPor", "respaldo" ],
         "type" : "object"
       },
       "Designacion" : {
@@ -816,6 +842,15 @@
           }
         },
         "required" : [ "detalle", "fecha", "idCausal", "resolucion" ],
+        "type" : "object"
+      },
+      "NuevoDescarte" : {
+        "properties" : {
+          "motivo" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "motivo" ],
         "type" : "object"
       },
       "NuevoIncumplimiento" : {
@@ -1148,9 +1183,12 @@
           },
           "estudiante" : {
             "type" : "string"
+          },
+          "impedimento" : {
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "asignatura", "candidatos", "convocatoria", "estudiante" ],
+        "required" : [ "asignatura", "candidatos", "convocatoria", "estudiante", "impedimento" ],
         "type" : "object"
       },
       "Resolucion" : {
@@ -1422,6 +1460,10 @@
         },
         "required" : [ "actividadPrevista", "fecha", "horaFin", "horaInicio", "id", "lugar", "registrada" ],
         "type" : "object"
+      },
+      "SituacionDeCandidato" : {
+        "enum" : [ "SIGUIENTE", "EN_ESPERA", "NO_DISPONIBLE", "DESCARTADO", "DESIGNADO" ],
+        "type" : "string"
       },
       "SituacionDeCertificado" : {
         "enum" : [ "POR_AUTORIZAR", "AUTORIZADO", "EMITIDO" ],
@@ -2581,6 +2623,129 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/PropuestaDeDesignacion"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Ayudantías" ]
+      }
+    },
+    "/api/v1/ayudantias/{id}/reemplazos/{idPostulacion}/descarte" : {
+      "delete" : {
+        "operationId" : "restituir",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "idPostulacion",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Reemplazos"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "Ayudantías" ]
+      },
+      "post" : {
+        "operationId" : "descartar",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "idPostulacion",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "archivo" : {
+                    "format" : "binary",
+                    "type" : "string"
+                  },
+                  "datos" : {
+                    "$ref" : "#/components/schemas/NuevoDescarte"
+                  }
+                },
+                "required" : [ "datos" ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Reemplazos"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "Ayudantías" ]
+      }
+    },
+    "/api/v1/ayudantias/{id}/reemplazos/{idPostulacion}/descarte/respaldo" : {
+      "get" : {
+        "operationId" : "respaldoDeDescarte",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "idPostulacion",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/octet-stream" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
                 }
               }
             },

@@ -70,7 +70,8 @@ import { Terminar } from './terminar';
                 <dt>Registrada por</dt><dd>{{ t.registradaPor }}, {{ t.registradaEn | date: 'dd/MM/yyyy' : '-0500' }}</dd>
                 @if (c.reemplazadaPor; as r) { <dt>Reemplazo</dt><dd>@if (enlaza()) { <a [routerLink]="['..', r.id]">{{ r.estudiante }}</a> } @else { {{ r.estudiante }} }</dd> }
               </dl>
-              @if (c.acciones.reemplazo) { <div><a class="btn btn-primario" routerLink="reemplazo">Elegir reemplazo</a></div> }
+              @if (c.acciones.reemplazo) { <div><a class="btn btn-primario" routerLink="reemplazo">Designar reemplazo</a></div> }
+              @else if (enlaza() && c.reemplazadaPor) { <div><a class="btn btn-secundario" routerLink="reemplazo">Ver orden de reemplazo</a></div> }
             </section>
           } @else if (c.acciones.terminacion) {
             <section class="seccion pila" aria-labelledby="t-ter"><h2 id="t-ter">Terminación</h2><p>Si la ayudantía termina antes de su período, registra la causa para liberar el cupo.</p>

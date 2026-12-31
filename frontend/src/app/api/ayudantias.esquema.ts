@@ -420,6 +420,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ayudantias/{id}/reemplazos/{idPostulacion}/descarte": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["descartar"];
+        delete: operations["restituir"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ayudantias/{id}/reemplazos/{idPostulacion}/descarte/respaldo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["respaldoDeDescarte"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ayudantias/{id}/reporte-de-horas": {
         parameters: {
             query?: never;
@@ -576,6 +608,7 @@ export interface components {
             hasta: string;
         };
         CandidatoDeReemplazo: {
+            descarte: components["schemas"]["Descarte"];
             estudiante: string;
             /** Format: int32 */
             idPostulacion: number;
@@ -583,6 +616,7 @@ export interface components {
             /** Format: int32 */
             posicion: number;
             puntaje: number;
+            situacion: components["schemas"]["SituacionDeCandidato"];
         };
         CausalDeTerminacion: {
             descripcion: string;
@@ -655,6 +689,13 @@ export interface components {
             /** Format: int32 */
             revision: number | null;
             tema: string;
+        };
+        Descarte: {
+            motivo: string;
+            /** Format: date-time */
+            registradoEn: string;
+            registradoPor: string;
+            respaldo: string | null;
         };
         Designacion: {
             /** Format: date */
@@ -779,6 +820,9 @@ export interface components {
             idCausal: number | null;
             resolucion: components["schemas"]["Resolucion"];
         };
+        NuevoDescarte: {
+            motivo: string | null;
+        };
         NuevoIncumplimiento: {
             descripcion: string;
             /** Format: date */
@@ -899,6 +943,7 @@ export interface components {
             candidatos: components["schemas"]["CandidatoDeReemplazo"][];
             convocatoria: string;
             estudiante: string;
+            impedimento: string | null;
         };
         Resolucion: {
             /** Format: date */
@@ -1006,6 +1051,8 @@ export interface components {
             lugar: string | null;
             registrada: boolean;
         };
+        /** @enum {string} */
+        SituacionDeCandidato: "SIGUIENTE" | "EN_ESPERA" | "NO_DISPONIBLE" | "DESCARTADO" | "DESIGNADO";
         /** @enum {string} */
         SituacionDeCertificado: "POR_AUTORIZAR" | "AUTORIZADO" | "EMITIDO";
         Terminacion: {
@@ -1798,6 +1845,83 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PropuestaDeDesignacion"];
+                };
+            };
+        };
+    };
+    descartar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                idPostulacion: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    archivo?: string;
+                    datos: components["schemas"]["NuevoDescarte"];
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Reemplazos"];
+                };
+            };
+        };
+    };
+    restituir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                idPostulacion: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Reemplazos"];
+                };
+            };
+        };
+    };
+    respaldoDeDescarte: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                idPostulacion: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
                 };
             };
         };

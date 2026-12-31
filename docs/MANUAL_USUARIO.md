@@ -49,7 +49,7 @@ Aparece **Mis ayudantías** en el menú cuando te designan.
 
 - **Postulaciones.** Abre la de tu asignatura, consulta sus datos y documentos y registra tu aval, favorable o no.
 - **Mis ayudantes.** Abre una ayudantía para ver su planificación, actividades, informes y horas.
-- **Actividades por validar.** Aprueba una o varias a la vez. Para pedir un cambio, ábrela y pulsa **Observar** con el motivo.
+- **Actividades por validar.** Aprueba una o varias a la vez. Para pedir un cambio, ábrela y pulsa **Observar** con el motivo. Una actividad aprobada ya no se puede cambiar.
 - **Informes.** Aprueba el informe de labores u obsérvalo.
 - **Cierre**, en cada ayudantía. Registra un incumplimiento o, al terminar el período, el informe final. Sin informe final favorable no hay certificado.
 
@@ -85,7 +85,7 @@ Para corregir una nota ya cerrada, pulsa **Corregir** y escribe el motivo. Antes
 | Designar a un ganador | **Ayudantías → Designar** |
 | Cambiar al docente responsable | En la ayudantía, **Cambiar docente** |
 | Terminar una ayudantía | En **Cierre**, **Registrar terminación**, con la causa y la resolución si es una pérdida |
-| Buscar un reemplazo | Después de terminarla, **Elegir reemplazo** muestra a los siguientes en orden de mérito |
+| Buscar un reemplazo | Después de terminarla, **Designar reemplazo** muestra a quién le toca según la calificación final. Si no acepta o no puede, pulsa **No acepta o no puede**, escribe el motivo y le tocará al siguiente |
 | Consultar a un estudiante | **Historial** reúne sus postulaciones, resultados y ayudantías en tu carrera |
 
 ## Decano

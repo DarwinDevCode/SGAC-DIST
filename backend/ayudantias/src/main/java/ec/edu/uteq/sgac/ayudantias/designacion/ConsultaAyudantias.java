@@ -46,13 +46,6 @@ public class ConsultaAyudantias {
       BigDecimal puntaje, List<Modalidad> modalidades, int idModalidad, BigDecimal horasSemanales, List<Persona> docentes, @Schema(nullable = true) Integer idDocente,
       LocalDate fechaInicio, @Schema(nullable = true) String reemplazaA, @Schema(nullable = true) String impedimento) {}
 
-  @Schema(name = "CandidatoDeReemplazo")
-  public record Candidato(int idPostulacion, String estudiante, int posicion, BigDecimal puntaje, @Schema(nullable = true) String impedimento) {}
-
-  /** @param estudiante quien dejó el cupo */
-  @Schema(name = "Reemplazos")
-  public record Reemplazos(String estudiante, String asignatura, String convocatoria, List<Candidato> candidatos) {}
-
   /** @param hasta primer día en que ya no es responsable, con el motivo del cambio */
   @Schema(name = "DocenteDeAyudantia")
   public record Docente(int idDocente, String nombre, LocalDate desde, @Schema(nullable = true) LocalDate hasta, @Schema(nullable = true) String motivo) {}
@@ -87,14 +80,10 @@ public class ConsultaAyudantias {
       p.estado = 'GANADORA' AND c.estado = 'RESULTADOS_PUBLICADOS' AND c.id_carrera = :ambito
        AND NOT EXISTS (SELECT 1 FROM ayudantia.ayudantia a WHERE a.id_postulacion = p.id_postulacion)
        AND t.fecha_fin >= soporte.fn_fecha_local()""";
-  /** Los demás del mismo concurso que alcanzaron el mínimo, si el cupo quedó libre y nadie lo ocupa (RN-17). */
-  private static final String CANDIDATOS = " FROM seleccion.postulacion p" + CONCURSO + """
-      p.estado = 'NO_GANADORA' AND c.estado = 'RESULTADOS_PUBLICADOS' AND c.id_carrera = :ambito
-       AND NOT EXISTS (SELECT 1 FROM ayudantia.ayudantia a WHERE a.id_postulacion = p.id_postulacion)
-       AND (SELECT puntaje_total FROM seleccion.resultado r WHERE r.id_postulacion = p.id_postulacion) >= (SELECT puntaje_minimo FROM normativa.version_normativa n WHERE n.id_version = c.id_version)
-       AND t.fecha_fin >= soporte.fn_fecha_local()
-       AND EXISTS (SELECT 1 FROM ayudantia.ayudantia b JOIN seleccion.postulacion q USING (id_postulacion) WHERE b.id_ayudantia = :reemplaza AND q.id_oferta = p.id_oferta
-                      AND b.estado IN ('FINALIZADA_ANTICIPADA', 'TERMINADA_PERDIDA') AND NOT EXISTS (SELECT 1 FROM ayudantia.ayudantia x WHERE x.id_reemplaza_a = b.id_ayudantia))""";
+  /** A quien le toca el cupo que dejó una ayudantía, si le toca a alguien (RN-17). */
+  private static final String REEMPLAZO = " FROM seleccion.postulacion p" + CONCURSO + """
+      p.id_postulacion = ayudantia.fn_siguiente_reemplazo(:reemplaza) AND c.estado = 'RESULTADOS_PUBLICADOS' AND c.id_carrera = :ambito
+       AND t.fecha_fin >= soporte.fn_fecha_local()""";
   private static final String DOCENTE_ACTUAL = "(SELECT concat_ws(' ', d.titulo, d.nombres, d.apellidos)" + Alcance.DOCENTE_ACTUAL;
   /** Lo que el docente tiene por revisar (CU-36 y CU-39). */
   private static final String POR_REVISAR = """
@@ -133,19 +122,6 @@ public class ConsultaAyudantias {
     return propuesta(GANADORES, Alcance.valores(), idPostulacion, null);
   }
 
-  /** Quienes pueden ocupar el cupo que dejó una ayudantía, por orden de mérito (CU-32; RF-036). */
-  @Transactional(readOnly = true)
-  public Reemplazos reemplazos(int id) {
-    Detalle d = obtener(id);
-    if (d.estado() != Estado.FINALIZADA_ANTICIPADA && d.estado() != Estado.TERMINADA_PERDIDA) throw ReglaException.conflicto("Solo se reemplaza a quien terminó antes de tiempo.");
-    record Fila(int idPostulacion, String estudiante, int posicion, BigDecimal puntaje, int idOferta, int cupos, int idEstudiante, int idPeriodo, int maximo) {}
-    var filas = jdbc.sql("SELECT p.id_postulacion, u.nombres || ' ' || u.apellidos AS estudiante, (SELECT posicion FROM seleccion.resultado r WHERE r.id_postulacion = p.id_postulacion) AS posicion, " + PUNTAJE
-        + ", p.id_oferta, o.cupos, p.id_estudiante, c.id_periodo, (SELECT max_ayudantias FROM normativa.version_normativa n WHERE n.id_version = c.id_version) AS maximo" + CANDIDATOS + " ORDER BY posicion")
-        .params(Alcance.valores()).param("reemplaza", id).query(Fila.class).list();
-    return new Reemplazos(d.estudiante(), d.asignatura(), d.convocatoria(), filas.stream()
-        .map(f -> new Candidato(f.idPostulacion(), f.estudiante(), f.posicion(), f.puntaje(), impedimento(f.idOferta(), f.cupos(), f.idEstudiante(), f.idPeriodo(), f.maximo()))).toList());
-  }
-
   @Transactional(readOnly = true)
   public Propuesta propuestaDeReemplazo(int idReemplazada, int idPostulacion) {
     record Dejada(String estudiante, LocalDate siguiente) {}
@@ -155,7 +131,7 @@ public class ConsultaAyudantias {
         .orElseThrow(() -> ReglaException.noEncontrado("La ayudantía no existe o no ha terminado."));
     Map<String, Object> valores = Alcance.valores();
     valores.put("reemplaza", idReemplazada);
-    Propuesta p = propuesta(CANDIDATOS, valores, idPostulacion, dejada.estudiante());
+    Propuesta p = propuesta(REEMPLAZO, valores, idPostulacion, dejada.estudiante());
     if (!dejada.siguiente().isAfter(p.periodoDesde())) return p;
     // El día en que alguien deja el cupo todavía es suyo
     LocalDate inicio = p.fechaInicio().isBefore(dejada.siguiente()) ? dejada.siguiente() : p.fechaInicio();
@@ -169,7 +145,7 @@ public class ConsultaAyudantias {
                (SELECT max_ayudantias FROM normativa.version_normativa n WHERE n.id_version = c.id_version) AS max_ayudantias, k.id_unidad, soporte.fn_fecha_local() AS hoy,
                (SELECT id_docente FROM academico.responsable_asignatura r WHERE r.id_asignatura = o.id_asignatura AND r.id_periodo = c.id_periodo LIMIT 1) AS id_responsable
         """ + entre + " AND p.id_postulacion = :id").params(valores).param("id", idPostulacion).query(Ganador.class).optional()
-        .orElseThrow(() -> ReglaException.noEncontrado(reemplazaA == null ? "Este ganador ya fue designado o no está en tu carrera." : "Este estudiante ya no puede ocupar el cupo."));
+        .orElseThrow(() -> ReglaException.noEncontrado(reemplazaA == null ? "Este ganador ya fue designado o no está en tu carrera." : "Este cupo ya se ocupó o le toca a otro estudiante, por el orden de la calificación final."));
     var modalidades = jdbc.sql("SELECT id_modalidad AS id, nombre, horas_min, horas_max FROM normativa.modalidad WHERE id_version = :version AND (:practica OR NOT practica_laboral) ORDER BY id_modalidad")
         .param("version", g.idVersion()).param("practica", g.practicaLaboral()).query(Modalidad.class).list();
     var docentes = docentes(g.idUnidad());
@@ -213,16 +189,23 @@ public class ConsultaAyudantias {
   }
 
   private String impedimento(int idOferta, int cupos, int idEstudiante, int idPeriodo, int maxAyudantias) {
-    record Activas(int enAsignatura, int delEstudiante) {}
-    Activas a = jdbc.sql("""
-        SELECT count(*) FILTER (WHERE p.id_oferta = :oferta) AS en_asignatura, count(*) FILTER (WHERE p.id_estudiante = :estudiante AND c.id_periodo = :periodo) AS del_estudiante
-          FROM ayudantia.ayudantia a JOIN seleccion.postulacion p USING (id_postulacion) JOIN seleccion.oferta o USING (id_oferta) JOIN seleccion.convocatoria c USING (id_convocatoria)
-         WHERE a.estado = 'ACTIVA' AND (p.id_oferta = :oferta OR p.id_estudiante = :estudiante)""")
-        .param("oferta", idOferta).param("estudiante", idEstudiante).param("periodo", idPeriodo).query(Activas.class).single();
-    if (a.delEstudiante() >= maxAyudantias) {
-      return maxAyudantias == 1 ? "Ya tiene una ayudantía activa en este período." : "Ya tiene las " + maxAyudantias + " ayudantías activas que se permiten por período.";
-    }
-    return a.enAsignatura() >= cupos ? "Los cupos de la asignatura ya están ocupados." : null;
+    String maximo = maximoAlcanzado(idEstudiante, idPeriodo, maxAyudantias);
+    return maximo != null ? maximo : cuposOcupados(idOferta, cupos);
+  }
+
+  /** Por qué el estudiante no puede tener otra ayudantía en el período; nulo si puede (RN-13). */
+  String maximoAlcanzado(int idEstudiante, int idPeriodo, int maximo) {
+    int activas = jdbc.sql("""
+        SELECT count(*) FROM ayudantia.ayudantia a JOIN seleccion.postulacion p USING (id_postulacion) JOIN seleccion.oferta o USING (id_oferta) JOIN seleccion.convocatoria c USING (id_convocatoria)
+         WHERE a.estado = 'ACTIVA' AND p.id_estudiante = :estudiante AND c.id_periodo = :periodo""").param("estudiante", idEstudiante).param("periodo", idPeriodo).query(Integer.class).single();
+    if (activas < maximo) return null;
+    return maximo == 1 ? "Ya tiene una ayudantía activa en este período." : "Ya tiene las " + maximo + " ayudantías activas que se permiten por período.";
+  }
+
+  String cuposOcupados(int idOferta, int cupos) {
+    int activas = jdbc.sql("SELECT count(*) FROM ayudantia.ayudantia a JOIN seleccion.postulacion p USING (id_postulacion) WHERE a.estado = 'ACTIVA' AND p.id_oferta = :oferta")
+        .param("oferta", idOferta).query(Integer.class).single();
+    return activas >= cupos ? "Los cupos de la asignatura ya están ocupados." : null;
   }
 
   private static final String NOMBRE = "u.apellidos || ' ' || u.nombres AS estudiante";

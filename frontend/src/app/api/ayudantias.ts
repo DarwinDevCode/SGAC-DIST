@@ -54,6 +54,14 @@ export class ApiAyudantias {
   }
   respaldo(id: number): Observable<Blob> { return pedirArchivo(this.http, `${API}/${id}/terminacion/respaldo`); }
   reemplazos(id: string | number): Observable<Reemplazos> { return this.http.get<Reemplazos>(`${API}/${id}/reemplazos`); }
+  /** Quien tenía el turno no acepta o no puede: le toca al siguiente. */
+  descartarCandidato(id: number, idPostulacion: number, motivo: string, archivo: File | null): Observable<Reemplazos> {
+    const cuerpo = conDatos({ motivo });
+    if (archivo) cuerpo.append('archivo', archivo, archivo.name);
+    return this.http.post<Reemplazos>(`${API}/${id}/reemplazos/${idPostulacion}/descarte`, cuerpo);
+  }
+  restituirCandidato(id: number, idPostulacion: number): Observable<Reemplazos> { return this.http.delete<Reemplazos>(`${API}/${id}/reemplazos/${idPostulacion}/descarte`); }
+  respaldoDeDescarte(id: number, idPostulacion: number): Observable<Blob> { return pedirArchivo(this.http, `${API}/${id}/reemplazos/${idPostulacion}/descarte/respaldo`); }
   propuestaDeReemplazo(id: string | number, idPostulacion: string | number): Observable<PropuestaDeDesignacion> { return this.http.get<PropuestaDeDesignacion>(`${API}/${id}/reemplazos/${idPostulacion}`); }
   informeFinal(id: number, n: NuevoInformeFinal): Observable<Cierre> { return this.http.put<Cierre>(`${API}/${id}/informe-final`, n); }
   certificados(filtros: Record<string, string | number>): Observable<PaginaCertificados> { return this.http.get<PaginaCertificados>(`${API}/certificados`, { params: conValor(filtros) }); }

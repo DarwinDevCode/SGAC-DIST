@@ -1,6 +1,7 @@
 package ec.edu.uteq.sgac.ayudantias;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 
 import ec.edu.uteq.sgac.comun.eventos.Topologia;
@@ -25,6 +26,7 @@ import org.springframework.amqp.core.MessageBuilder;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /** CU-32 y CU-40 a CU-44: incumplimientos, terminación, reemplazo, informe final y certificado (RF-034 a RF-039). */
@@ -131,28 +133,84 @@ class CierreTest extends PruebaDeAyudantias {
   }
 
   @Test
-  @DisplayName("RF-036: el cupo libre lo ocupa quien alcanzó el mínimo en el mismo concurso, desde el día siguiente y una sola vez aunque se intente a la vez")
+  @DisplayName("RN-17: el cupo libre es del siguiente en la calificación final; solo él se designa, desde el día siguiente y una sola vez")
   void reemplazo() {
     int segundo = postulacion(oferta, estudiante(), "NO_GANADORA", 2);
     int tercero = postulacion(oferta, estudiante(), "NO_GANADORA", 3);
     postulacion(oferta, estudiante(), "NO_GANADORA", 20);
     assertThat(obtener(ruta() + "/reemplazos", coordinador).estado()).as("sigue activa").isEqualTo(409);
     terminar(renuncia, HOY, null, RENUNCIA);
-    var candidatos = obtener(ruta() + "/reemplazos", coordinador).cuerpo().get("candidatos");
-    assertThat(candidatos.size()).as("quien no alcanzó el mínimo no aparece").isEqualTo(2);
-    assertThat(candidatos.get(0).get("idPostulacion").asInt()).isEqualTo(segundo);
+    var orden = obtener(ruta() + "/reemplazos", coordinador).cuerpo();
+    assertThat(orden.get("impedimento").isNull()).isTrue();
+    assertThat(situaciones(orden)).as("quien no alcanzó el mínimo no aparece").containsExactly(segundo + " SIGUIENTE", tercero + " EN_ESPERA");
     var p = obtener(ruta() + "/reemplazos/" + segundo, coordinador).cuerpo();
     assertThat(p.get("periodoDesde").asString()).isEqualTo(HOY.plusDays(1).toString());
     assertThat(p.get("impedimento").isNull()).as(p.toString()).isTrue();
 
+    assertThat(obtener(ruta() + "/reemplazos/" + tercero, coordinador).detalle()).contains("le toca a otro estudiante");
+    assertThat(enviar(RUTA, coordinador, designacion(tercero, HOY.plusDays(1), id)).estado()).as("no se salta el orden").isEqualTo(404);
+    assertThatThrownBy(() -> sql("INSERT INTO ayudantia.ayudantia (id_postulacion, id_modalidad, horas_semanales, fecha_inicio, id_reemplaza_a, id_designada_por) VALUES (%d, %d, 6, '%s', %d, %d)", tercero, version,
+        HOY.plusDays(1), id, docente)).as("tampoco en la base").hasMessageContaining("RN-17: el reemplazo sigue el orden");
     assertThat(enviar(RUTA, coordinador, designacion(segundo, HOY, id)).error("fechaInicio")).isNotEmpty();
     assertThat(enviar(RUTA, coordinador, designacion(segundo, HOY.plusDays(1), null)).estado()).as("sin indicar a quién reemplaza no es ganador").isEqualTo(404);
-    var intentos = IntStream.of(segundo, tercero).mapToObj(x -> CompletableFuture.supplyAsync(() -> enviar(RUTA, coordinador, designacion(x, HOY.plusDays(1), id)).estado())).toList();
+    var intentos = IntStream.range(0, 3).mapToObj(i -> CompletableFuture.supplyAsync(() -> enviar(RUTA, coordinador, designacion(segundo, HOY.plusDays(1), id)).estado())).toList();
     assertThat(intentos.stream().map(CompletableFuture::join).filter(e -> e == 201)).as("solo uno ocupa el cupo").hasSize(1);
     var cierre = obtener(ruta() + "/cierre", coordinador).cuerpo();
     assertThat(cierre.get("reemplazadaPor").get("id").asInt()).isPositive();
     assertThat(cierre.get("acciones").get("reemplazo").asBoolean()).isFalse();
-    assertThat(obtener(ruta() + "/reemplazos", coordinador).cuerpo().get("candidatos").size()).isZero();
+    orden = obtener(ruta() + "/reemplazos", coordinador).cuerpo();
+    assertThat(orden.get("impedimento").asString()).isEqualTo("El cupo ya se ocupó.");
+    assertThat(situaciones(orden)).containsExactly(segundo + " DESIGNADO", tercero + " EN_ESPERA");
+  }
+
+  @Test
+  @DisplayName("RN-17: si a quien le toca no acepta o no puede, se registra el motivo, con documento si existe, y le toca al siguiente")
+  void descarte() throws Exception {
+    int segundo = postulacion(oferta, estudiante(), "NO_GANADORA", 2);
+    int tercero = postulacion(oferta, estudiante(), "NO_GANADORA", 3);
+    terminar(renuncia, HOY, null, RENUNCIA);
+    assertThat(descartar(tercero, "No contesta", null).estado()).as("todavía no le toca").isEqualTo(409);
+    assertThat(descartar(segundo, " ", null).error("motivo")).isEqualTo("Escribe el motivo.");
+    long antes = archivosEn("reemplazos");
+    var carta = new Archivo("no-acepta.pdf", "%PDF-1.4 no acepto".getBytes(StandardCharsets.US_ASCII));
+    var r = descartar(segundo, "Trabaja en ese horario", carta);
+    assertThat(r.estado()).as(r.cuerpo().toString()).isEqualTo(201);
+    assertThat(situaciones(r.cuerpo())).containsExactly(segundo + " DESCARTADO", tercero + " SIGUIENTE");
+    var descarte = r.cuerpo().get("candidatos").get(0).get("descarte");
+    assertThat(descarte.get("motivo").asString()).isEqualTo("Trabaja en ese horario");
+    assertThat(descarte.get("respaldo").asString()).isEqualTo("no-acepta.pdf");
+    String ruta = ruta() + "/reemplazos/" + segundo + "/descarte";
+    assertThat(descargar(ruta + "/respaldo", coordinador)).isEqualTo(carta.contenido());
+    assertThat(obtener(ruta + "/respaldo", coordinador(carrera(unidad))).estado()).as("de otra carrera").isEqualTo(404);
+    assertThat(borrar(ruta, responsable).estado()).as("solo el coordinador").isEqualTo(403);
+    assertThat(enviar(RUTA, coordinador, designacion(segundo, HOY.plusDays(1), id)).estado()).isEqualTo(404);
+
+    assertThat(situaciones(borrar(ruta, coordinador).cuerpo())).as("un registro equivocado se corrige").containsExactly(segundo + " SIGUIENTE", tercero + " EN_ESPERA");
+    assertThat(archivosEn("reemplazos")).isEqualTo(antes);
+    assertThat(borrar(ruta, coordinador).estado()).isEqualTo(404);
+    assertThat(descartar(segundo, "No acepta", null).estado()).isEqualTo(201);
+    assertThat(enviar(RUTA, coordinador, designacion(tercero, HOY.plusDays(1), id)).estado()).isEqualTo(201);
+    assertThat(borrar(ruta, coordinador).detalle()).isEqualTo("El cupo ya se ocupó.");
+    assertThat(situaciones(obtener(ruta() + "/reemplazos", coordinador).cuerpo())).as("queda a la vista por qué").containsExactly(segundo + " DESCARTADO", tercero + " DESIGNADO");
+    assertThat(PROPIETARIO.sql("SELECT operacion FROM soporte.auditoria WHERE tabla = 'ayudantia.candidato_descartado' AND id_registro = :cual ORDER BY id_auditoria").param("cual", id + "/" + segundo)
+        .query(String.class).list()).containsExactly("INSERT", "DELETE", "INSERT");
+  }
+
+  @Test
+  @DisplayName("RN-13 y RN-17: quien ya tiene el máximo de ayudantías no está disponible y le toca al siguiente; sin candidatos no se designa a nadie")
+  void candidatosNoDisponibles() {
+    int ocupado = estudiante();
+    int segundo = postulacion(oferta, ocupado, "NO_GANADORA", 2);
+    int tercero = postulacion(oferta, estudiante(), "NO_GANADORA", 3);
+    int periodo = PROPIETARIO.sql("SELECT id_periodo FROM seleccion.convocatoria JOIN seleccion.oferta USING (id_convocatoria) WHERE id_oferta = " + oferta).query(Integer.class).single();
+    int otra = oferta(convocatoria(carrera, periodo, version), asignatura(carrera), version, 1);
+    ayudantia(postulacion(otra, ocupado, "GANADORA", 1), version, docente, HOY.minusDays(60));
+    terminar(renuncia, HOY, null, RENUNCIA);
+    var orden = obtener(ruta() + "/reemplazos", coordinador).cuerpo();
+    assertThat(situaciones(orden)).containsExactly(segundo + " NO_DISPONIBLE", tercero + " SIGUIENTE");
+    assertThat(orden.get("candidatos").get(0).get("impedimento").asString()).isEqualTo("Ya tiene una ayudantía activa en este período.");
+    assertThat(situaciones(descartar(tercero, "No contesta", null).cuerpo())).containsExactly(segundo + " NO_DISPONIBLE", tercero + " DESCARTADO");
+    assertThat(enviar(RUTA, coordinador, designacion(tercero, HOY.plusDays(1), id)).estado()).isEqualTo(404);
   }
 
   @Test
@@ -253,6 +311,14 @@ class CierreTest extends PruebaDeAyudantias {
   }
 
   // --- Datos ---
+
+  private static List<String> situaciones(JsonNode orden) {
+    return orden.get("candidatos").valueStream().map(c -> c.get("idPostulacion").asInt() + " " + c.get("situacion").asString()).toList();
+  }
+
+  private Respuesta descartar(int postulacion, String motivo, Archivo documento) {
+    return conArchivo(ruta() + "/reemplazos/" + postulacion + "/descarte", coordinador, Map.of("motivo", motivo), documento);
+  }
 
   private String ruta() {
     return RUTA + "/" + id;
